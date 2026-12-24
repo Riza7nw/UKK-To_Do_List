@@ -2,11 +2,12 @@
 // app.js — logika halaman Dashboard (dashboard.html)
 // Fitur: cek login, logout, tambah/lihat/edit/hapus tugas,
 //        status tugas, subtugas, sampah, cari, filter, urutkan, statistik,
-//        paginasi, papan Kanban, kalender, animasi
+//        paginasi, papan Kanban, kalender, pengingat, animasi
 // =========================================================
 import { auth, db, hapusSalinanLokal } from "./firebase.js";
 import { buatElemen, formatTanggal } from "./bantu.js";
 import { gambarKalender, jumlahDiBulan } from "./kalender.js";
+import { aturLencana, matikanPengingat, siapkanPengingat } from "./pengingat.js";
 import {
   onAuthStateChanged, signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -98,6 +99,7 @@ onAuthStateChanged(auth, (u) => {
   document.body.classList.remove("memuat");   // tampilkan isi halaman
   tampilkanNama();
   muatTugas();
+  siapkanPengingat(user.uid, tampilkanToast);
 });
 
 async function tampilkanNama() {
@@ -128,6 +130,12 @@ function salamWaktu() {
 // =========================================================
 document.getElementById("btnLogout").addEventListener("click", () => {
   tampilkanKonfirmasi("Keluar dari TugasKu?", "Kamu bisa masuk lagi kapan saja.", async () => {
+    try {
+      const batasWaktu = new Promise((lanjut) => setTimeout(lanjut, 3000));   // jaringan jelek → tetap keluar
+      await Promise.race([matikanPengingat(user.uid), batasWaktu]);
+    } catch (err) {
+      console.warn("Pengingat belum terhapus dari server:", err);
+    }
     await hapusSalinanLokal();   // sebelum signOut, karena setelah itu halaman langsung berpindah
     await signOut(auth);
     window.location.href = "index.html";
@@ -775,6 +783,7 @@ function hitungStatistik() {
   ubahAngka("persenText", persen, "%");
 
   aturMatahari(persen);
+  aturLencana(tugasAktif.filter((t) => !t.selesai && t.deadline && t.deadline <= hariIni).length);
   document.getElementById("ringkasTeks").textContent = buatRingkasan(total, belum, terlambat);
 }
 

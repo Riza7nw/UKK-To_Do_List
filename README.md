@@ -22,6 +22,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 - **Sampah** — tugas yang dihapus bisa dipulihkan; *Hapus Permanen* baru menghapus data dari database.
 - **Kalender** — deadline per bulan, tugas bisa diseret ke tanggal lain.
 - **Bisa dipasang di HP** — sebagai aplikasi (PWA), tetap terbuka tanpa internet.
+- **Pengingat deadline** — notifikasi setiap pagi (sekitar 06.00 WIB), walau aplikasinya ditutup.
 - **Konfirmasi hapus** — jendela Batal / Konfirmasi sebelum tugas dihapus.
 - **Mode terang dan gelap** — pilihan tersimpan di browser.
 - **Realtime** — perubahan data langsung tampil tanpa refresh.
@@ -54,6 +55,10 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── js/auth.js        → logika login & daftar
 ├── js/app.js         → logika dashboard
 ├── js/kalender.js    → tampilan kalender
+├── js/pengingat.js   → tombol lonceng (notifikasi deadline)
+├── js/kunci-notifikasi.js → kunci publik notifikasi
+├── api/pengingat.js  → pengirim pengingat harian (dijadwalkan di vercel.json)
+├── uji/              → pengujian otomatis (npm test)
 ├── js/bantu.js       → fungsi kecil yang dipakai bersama
 ├── js/pasang.js      → ajakan memasang aplikasi
 ├── js/latar.js       → pemandangan bergerak di latar

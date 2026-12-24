@@ -8,7 +8,7 @@ const SIMPANAN = "tugasku-1";
 const FILE_APLIKASI = [
   "index.html", "register.html", "dashboard.html", "css/style.css",
   "js/tema.js", "js/latar.js", "js/pasang.js", "js/firebase.js", "js/auth.js",
-  "js/app.js", "js/bantu.js", "js/kalender.js",
+  "js/app.js", "js/bantu.js", "js/kalender.js", "js/pengingat.js", "js/kunci-notifikasi.js",
   "manifest.webmanifest", "ikon/ikon.svg", "ikon/ikon-180.png", "ikon/ikon-192.png"
 ];
 const FIREBASE = "https://www.gstatic.com/firebasejs/10.12.2/firebase-";
@@ -64,3 +64,33 @@ async function simpananDulu(request) {
   if (jawaban.ok || jawaban.type === "opaque") await simpanan.put(request, jawaban.clone());
   return jawaban;
 }
+
+// ---------------- Pengingat deadline (dikirim oleh api/pengingat.js) ----------------
+self.addEventListener("push", (e) => {
+  let pesan = { judul: "TugasKu", isi: "Ada deadline yang perlu dicek." };
+  try {
+    pesan = e.data.json();
+  } catch (err) {
+    // isi tidak terbaca → tetap tampilkan pesan umum (iPhone mewajibkan ada notifikasi)
+  }
+
+  const kerja = [self.registration.showNotification(pesan.judul, {
+    body: pesan.isi,
+    icon: "/ikon/ikon-192.png",
+    tag: "pengingat"   // pengingat baru menggantikan yang lama
+  })];
+  if ("setAppBadge" in self.navigator && pesan.lencana > 0) {
+    kerja.push(self.navigator.setAppBadge(pesan.lencana).catch(() => {}));
+  }
+  e.waitUntil(Promise.all(kerja));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((jendela) => {
+      if (jendela.length > 0) return jendela[0].focus();
+      return self.clients.openWindow("/dashboard.html");
+    })
+  );
+});
