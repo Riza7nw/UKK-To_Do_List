@@ -58,41 +58,65 @@ async function tanyaAsisten(isiForm) {
 }
 
 // Tombol mikrofon hanya muncul jika browser bisa mengubah suara menjadi teks.
-// Di aplikasi iPhone yang terpasang fitur itu tidak bisa diandalkan → pakai mikrofon di keyboard.
+// Di aplikasi iPhone fitur ini kadang ditolak atau diam saja, jadi selalu ada petunjuk cadangan.
+const PAKAI_KEYBOARD = "Tombol Bicara tidak didukung di sini. Ketuk kotaknya, lalu pakai mikrofon di keyboard.";
+const PESAN_SUARA = {
+  "not-allowed": "Izin mikrofon belum diberikan. Kamu juga bisa pakai mikrofon di keyboard.",
+  "service-not-allowed": PAKAI_KEYBOARD,
+  "language-not-supported": PAKAI_KEYBOARD,
+  "audio-capture": "Mikrofon tidak ditemukan",
+  "network": "Pengenal suara butuh internet"
+};
+
 function siapkanMikrofon() {
   const Pengenal = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!Pengenal || navigator.standalone) return;
+  if (!Pengenal) return;
 
   const pengenal = new Pengenal();
-  let mendengar = false;
+  let aktif = false;
+  let batasMulai;   // menjaga jika browser tidak pernah mulai mendengarkan
   pengenal.lang = "id-ID";
+
+  function selesai(pesan) {
+    clearTimeout(batasMulai);
+    aktif = false;
+    btnBicara.setAttribute("aria-pressed", "false");
+    if (pesan) status.textContent = pesan;
+  }
+
+  pengenal.onstart = () => {
+    clearTimeout(batasMulai);
+    status.textContent = "Mendengarkan…";
+  };
   pengenal.onresult = (e) => {
     inputUcapan.value = e.results[0][0].transcript.slice(0, inputUcapan.maxLength);
-    status.textContent = "Sudah benar? Ketuk Isi form.";
+    selesai("Sudah benar? Ketuk Isi form.");
   };
   pengenal.onerror = (e) => {
-    status.textContent = e.error === "not-allowed" ? "Izin mikrofon belum diberikan" : "Suaranya belum terdengar jelas. Coba lagi";
+    if (aktif) selesai(PESAN_SUARA[e.error] || "Suaranya belum terdengar jelas. Coba lagi");
   };
-  pengenal.onstart = () => aturMendengar(true);
-  pengenal.onend = () => aturMendengar(false);
-
-  function aturMendengar(aktif) {
-    mendengar = aktif;
-    btnBicara.setAttribute("aria-pressed", aktif);
-    if (aktif) status.textContent = "Mendengarkan…";
-    else if (status.textContent === "Mendengarkan…") status.textContent = "";
-  }
+  pengenal.onend = () => {
+    if (aktif) selesai("Suaranya belum terdengar. Coba lagi");   // berhenti tanpa hasil
+  };
 
   btnBicara.classList.remove("tersembunyi");
   btnBicara.addEventListener("click", () => {
-    if (mendengar) {
-      pengenal.stop();
+    if (aktif) {
+      pengenal.stop();   // hasilnya menyusul lewat onresult atau onend
       return;
     }
+    aktif = true;
+    btnBicara.setAttribute("aria-pressed", "true");
+    status.textContent = "Menyiapkan mikrofon…";
+    batasMulai = setTimeout(() => {
+      selesai(PAKAI_KEYBOARD);
+      pengenal.abort();
+    }, 15000);   // cukup lama untuk menjawab permintaan izin mikrofon
     try {
       pengenal.start();
     } catch (err) {
-      console.warn("Mikrofon:", err);   // masih bersiap dari ketukan sebelumnya
+      console.warn("Mikrofon:", err);
+      selesai("Mikrofon belum siap. Coba lagi");
     }
   });
 }
