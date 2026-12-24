@@ -245,12 +245,17 @@
 
     <form id="formFokus" class="saat-siap">
       <fieldset class="pilihan-jenis">
-        <legend class="khusus-pembaca">Lama fokus dalam menit</legend>
+        <legend class="khusus-pembaca">Pilihan cepat lama fokus</legend>
         <label><input type="radio" name="menit" value="5"><span>5 mnt</span></label>
         <label><input type="radio" name="menit" value="15"><span>15 mnt</span></label>
         <label><input type="radio" name="menit" value="25" checked><span>25 mnt</span></label>
         <label><input type="radio" name="menit" value="45"><span>45 mnt</span></label>
       </fieldset>
+      <div class="fokus-menit">
+        <label for="menitFokus">Atau atur sendiri<span class="khusus-pembaca">, dalam menit</span></label>
+        <input type="number" id="menitFokus" inputmode="numeric" min="1" max="1440" step="1" value="25" required>
+        <span aria-hidden="true">menit</span>
+      </div>
       <button type="submit" class="btn btn-primary btn-block">Mulai Fokus</button>
       <p class="fokus-info">Jika lonceng 🔔 aktif, kamu dikabari saat waktunya habis walau layar dikunci. Bisa telat sekitar satu menit.</p>
     </form>
