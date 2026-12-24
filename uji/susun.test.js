@@ -29,3 +29,8 @@ test("hanya layanan notifikasi resmi yang diterima", () => {
   assert.ok(alamatAman("https://fcm.googleapis.com/fcm/send/x"));
   for (const x of ["http://web.push.apple.com/a", "https://jahat.com/push.apple.com", "https://xpush.apple.com.jahat.com", "https://evilpush.apple.com.co", "https://169.254.169.254/", "bukan url", undefined]) assert.ok(!alamatAman(x), String(x));
 });
+
+test("jam lebih awal disebut lebih dulu, beserta modalnya", () => {
+  const p = susunPesan([t("Bebas", "2026-12-24"), t("Meeting", "2026-12-24", { jam: "15:00", modal: 150000 }), t("Piket", "2026-12-24", { jam: "07:00" })], PAGI);
+  assert.equal(p.isi, "Hari ini: 07.00 Piket, 15.00 Meeting (modal Rp150.000), +1 lagi");
+});

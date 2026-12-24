@@ -1826,6 +1826,13 @@ body::before {
   font-weight: var(--tebal-biasa);
 }
 
+/* Safari iPhone mengecilkan kolom tanggal & jam yang masih kosong */
+input[type="date"],
+input[type="time"] {
+  min-width: 0;
+  min-height: 46px;
+}
+
 /* layar sentuh: di bawah 16px, iPhone otomatis memperbesar halaman saat mengetik */
 @media (pointer: coarse) {
   input, select, textarea { font-size: 16px !important; }

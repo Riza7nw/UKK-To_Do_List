@@ -28,7 +28,7 @@ test("bulanan: tanggal 31 menyesuaikan bulan pendek lalu kembali", () => {
 test("penerus menyalin isi, mengosongkan centang, tanpa status lama", () => {
   const p = buatPenerus({ id: "0001", judul: "Kas", prioritas: "tinggi", kategori: "Sekolah", deadline: "2027-01-31",
     ulang: "bulanan", selesai: true, penerus: null, subtugas: [{ teks: "a", selesai: true }] }, "2027-01-31");
-  assert.deepEqual(p, { judul: "Kas", deskripsi: "", prioritas: "tinggi", kategori: "Sekolah", deadline: "2027-02-28",
+  assert.deepEqual(p, { judul: "Kas", deskripsi: "", prioritas: "tinggi", kategori: "Sekolah", deadline: "2027-02-28", jam: null,
     ulang: "bulanan", ulangTanggal: 31, modal: 0, modalKantong: null, subtugas: [{ teks: "a", selesai: false }] });
 });
 

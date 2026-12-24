@@ -22,6 +22,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 - **Sampah** — tugas yang dihapus bisa dipulihkan; *Hapus Permanen* baru menghapus data dari database.
 - **Kalender** — deadline per bulan, tugas bisa diseret ke tanggal lain.
 - **Bisa dipasang di HP** — sebagai aplikasi (PWA), tetap terbuka tanpa internet.
+- **Jam pada jadwal** — tugas bisa diberi jam; urutan, kalender, tanda terlambat, dan pengingat ikut menyesuaikan.
 - **Keuangan** — kantong uang, catatan masuk / keluar / pindah, dan modal per tugas yang otomatis tercatat saat tugas selesai.
 - **Tugas berulang** — tiap hari, Senin–Jumat, minggu, atau bulan; tugas berikutnya dibuat otomatis setelah selesai.
 - **Pengingat deadline** — notifikasi setiap pagi (sekitar 06.00 WIB), walau aplikasinya ditutup.

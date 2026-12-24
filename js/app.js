@@ -6,7 +6,9 @@
 //        tugas berulang, modal dari kantong uang, animasi
 // =========================================================
 import { db, tungguTerkirim } from "./firebase.js";
-import { buatElemen, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang } from "./bantu.js";
+import {
+  bandingkanWaktu, buatElemen, formatJam, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang, sudahLewat
+} from "./bantu.js";
 import { gambarKalender, jumlahDiBulan } from "./kalender.js";
 import { berulang, buatPenerus, teksUlang } from "./ulang.js";
 import { aturLencana } from "./pengingat.js";
@@ -25,6 +27,7 @@ const inputDeskripsi = document.getElementById("deskripsi");
 const inputPrioritas = document.getElementById("prioritas");
 const inputKategori  = document.getElementById("kategori");
 const inputDeadline  = document.getElementById("deadline");
+const inputJam       = document.getElementById("jam");
 const inputUlang     = document.getElementById("ulang");
 const inputModal     = document.getElementById("modalUang");
 const inputKantong   = document.getElementById("modalKantong");
@@ -104,9 +107,8 @@ async function tampilkanNama() {
 
 // Aplikasi di HP bisa terbuka berhari-hari, jadi "hari ini" diperiksa saat dibuka lagi
 document.addEventListener("visibilitychange", () => {
-  const sekarang = kunciTanggal(new Date());
-  if (document.hidden || user === null || sekarang === hariIni) return;
-  hariIni = sekarang;
+  if (document.hidden || user === null) return;
+  hariIni = kunciTanggal(new Date());
   tampilkanNama();
   render();
 });
@@ -197,6 +199,12 @@ formTugas.addEventListener("submit", async (e) => {
     return;
   }
 
+  if (inputJam.value !== "" && deadline === null) {
+    tampilkanToast("Isi tanggal deadline untuk jam ini", true);
+    inputDeadline.focus();
+    return;
+  }
+
   const modal = bacaRupiah(inputModal.value);
   if (modal > 0 && inputKantong.value === "") {
     tampilkanToast("Pilih kantong untuk modalnya", true);
@@ -210,6 +218,7 @@ formTugas.addEventListener("submit", async (e) => {
     prioritas: inputPrioritas.value,
     kategori: inputKategori.value,
     deadline: deadline,
+    jam: inputJam.value || null,
     ulang: inputUlang.value,
     modal: modal,
     modalKantong: modal > 0 ? inputKantong.value : null
@@ -311,6 +320,7 @@ function mulaiEdit(id) {
     inputDeadline.value = "";
   }
 
+  inputJam.value = t.jam || "";
   inputUlang.value = t.ulang || "tidak";
   inputModal.value = t.modal ? t.modal.toLocaleString("id-ID") : "";
   inputKantong.value = cariKantong(t.modalKantong) ? t.modalKantong : "";
@@ -767,7 +777,7 @@ function bandingkan(a, b) {
   } else if (urutkan.value === "prioritas") {
     selisih = NILAI_PRIORITAS[a.prioritas] - NILAI_PRIORITAS[b.prioritas];
   } else {
-    selisih = bandingkanDeadline(a, b);
+    selisih = bandingkanWaktu(a, b);   // deadline terdekat di atas
   }
 
   if (selisih !== 0) {
@@ -776,15 +786,6 @@ function bandingkan(a, b) {
 
   // 4. Jika masih seri → yang dibuat duluan di atas
   return a.dibuat - b.dibuat;
-}
-
-// Deadline terdekat di atas, tugas tanpa deadline paling bawah
-function bandingkanDeadline(a, b) {
-  let deadlineA = a.deadline;
-  let deadlineB = b.deadline;
-  if (!deadlineA) deadlineA = "9999-12-31";
-  if (!deadlineB) deadlineB = "9999-12-31";
-  return deadlineA.localeCompare(deadlineB);
 }
 
 // Setiap cari/filter/urutkan berubah → kembali ke halaman 1 lalu tampilkan ulang
@@ -813,6 +814,8 @@ function hitungStatistik() {
 
   // Tampilkan jumlah isi sampah di dropdown, contoh: "🗑 Sampah (3)"
   document.getElementById("opsiSampah").textContent = "🗑 Sampah (" + jumlahSampah + ")";
+
+  jumlahTerlambat = terlambat;
 
   let persen = 0;
   if (total > 0) {
@@ -877,12 +880,18 @@ function ubahAngka(id, nilaiBaru, akhiran) {
   requestAnimationFrame(langkah);
 }
 
-// Terlambat = belum selesai, punya deadline, dan deadline sudah lewat
+// Terlambat = belum selesai, punya deadline, dan deadline (beserta jamnya) sudah lewat
 function cekTerlambat(t) {
   if (t.selesai) return false;
-  if (!t.deadline) return false;
-  return t.deadline < hariIni;
+  return sudahLewat(t, new Date());
 }
+
+// Tugas yang punya jam bisa menjadi terlambat selagi halaman terbuka → periksa tiap menit
+let jumlahTerlambat = 0;
+setInterval(() => {
+  const jumlah = semuaTugas.filter((t) => cekTerlambat(t) && !diSampah(t)).length;
+  if (!document.hidden && jumlah !== jumlahTerlambat) render();
+}, 60 * 1000);
 
 // =========================================================
 // 9. TAMPILKAN DAFTAR TUGAS + PAGINASI
@@ -1097,6 +1106,8 @@ async function pindahDeadline(id, tanggal) {
   const ubahan = { deadline: tanggal, updatedAt: serverTimestamp() };
   if (tanggal !== null) {
     ubahan.ulangTanggal = Number(tanggal.slice(8));
+  } else {
+    ubahan.jam = null;   // jam tanpa tanggal tidak ada artinya
   }
   try {
     await ubahDokumen(dokumenTugas(id), ubahan);
@@ -1357,7 +1368,7 @@ function buatItemTugas(t) {
   badges.appendChild(buatBadge("Prioritas " + t.prioritas, t.prioritas));
   badges.appendChild(buatBadge(t.kategori, "abu"));
   if (t.deadline) {
-    badges.appendChild(buatBadge("📅 " + formatTanggal(t.deadline), "abu"));
+    badges.appendChild(buatBadge("📅 " + formatTanggal(t.deadline) + (t.jam ? ", " + formatJam(t.jam) : ""), "abu"));
   }
   if (t.modal > 0) {
     const k = cariKantong(t.modalKantong);

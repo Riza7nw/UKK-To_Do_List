@@ -4,6 +4,8 @@
 // Semua jumlah dalam rupiah bulat.
 // =========================================================
 
+import { bandingkanWaktu } from "./bantu.js";
+
 // 150000 → "Rp150.000"
 export function formatRupiah(jumlah) {
   const angka = Math.abs(jumlah).toLocaleString("id-ID");
@@ -45,7 +47,7 @@ export function hitungKekurangan(tugas, kantong) {
 
   const kurang = {};
   tugas.filter((t) => butuhModal(t) && t.modalKantong in sisa)
-    .sort((a, b) => (a.deadline || "9999").localeCompare(b.deadline || "9999"))
+    .sort(bandingkanWaktu)
     .forEach((t) => {
       const tersedia = Math.max(sisa[t.modalKantong], 0);
       if (tersedia < t.modal) kurang[t.id] = t.modal - tersedia;

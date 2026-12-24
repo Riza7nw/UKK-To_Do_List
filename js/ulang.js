@@ -61,6 +61,7 @@ export function buatPenerus(t, hariIni) {
     prioritas: t.prioritas,
     kategori: t.kategori,
     deadline: deadlineBerikutnya(t, hariIni),
+    jam: t.jam || null,
     ulang: t.ulang,
     ulangTanggal: tanggalAsli(t),
     modal: t.modal || 0,

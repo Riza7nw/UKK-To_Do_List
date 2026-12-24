@@ -38,3 +38,24 @@ export function rapikanKolomUang(input) {
     input.value = angka === "" ? "" : Number(angka).toLocaleString("id-ID");
   });
 }
+
+// ---------------- Waktu tugas: field deadline "2026-11-20" dan jam "15:00" (boleh kosong) ----------------
+
+// "15:00" → "15.00"
+export function formatJam(jam) {
+  return jam.replace(":", ".");
+}
+
+// Urutan waktu: yang lebih dulu di atas. Tanpa jam = akhir hari, tanpa deadline = paling bawah.
+export function bandingkanWaktu(a, b) {
+  const kunci = (t) => (t.deadline || "9999-12-31") + " " + (t.jam || "99:99");
+  return kunci(a).localeCompare(kunci(b));
+}
+
+// Deadline (dan jamnya, jika ada) sudah lewat?
+export function sudahLewat(t, sekarang) {
+  if (!t.deadline) return false;
+  const hariIni = kunciTanggal(sekarang);
+  if (t.deadline !== hariIni || !t.jam) return t.deadline < hariIni;
+  return t.jam < sekarang.toTimeString().slice(0, 5);   // "14:30"
+}

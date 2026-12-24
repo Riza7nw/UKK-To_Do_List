@@ -7,7 +7,7 @@
 //   aksi.edit(id)                  → buka form edit
 //   aksi.gambarUlang()             → render ulang
 // =========================================================
-import { buatElemen, kunciTanggal } from "./bantu.js";
+import { bandingkanWaktu, buatElemen, formatJam, kunciTanggal, sudahLewat } from "./bantu.js";
 
 const NAMA_HARI = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const MAKS_PER_KOTAK = 3;   // tugas yang ditulis di satu kotak tanggal, sisanya "+2 lagi"
@@ -18,6 +18,7 @@ let tanggalDipilih = kunciTanggal(sekarang);
 let arahGeser = "";         // "maju" / "mundur": animasi sekali saat bulan berganti
 
 export function gambarKalender(wadah, list, aksi) {
+  list = [...list].sort((a, b) => a.selesai - b.selesai || bandingkanWaktu(a, b));   // jam lebih awal di atas
   // Kelompokkan tugas per tanggal: { "2026-12-24": [tugas, tugas] }
   const perTanggal = {};
   const tanpaDeadline = [];
@@ -123,7 +124,7 @@ function buatKotak(tanggal, kunci, tugas, luarBulan, aksi) {
     tanggal.toLocaleDateString("id-ID", { day: "numeric", month: "long" }) + ", " + tugas.length + " tugas");
   kotak.appendChild(nomor);
 
-  tugas.slice(0, MAKS_PER_KOTAK).forEach((t) => kotak.appendChild(buatKeping("span", t, kunci)));
+  tugas.slice(0, MAKS_PER_KOTAK).forEach((t) => kotak.appendChild(buatKeping("span", t)));
   if (tugas.length > MAKS_PER_KOTAK) {
     kotak.appendChild(buatElemen("span", "kal-lagi", "+" + (tugas.length - MAKS_PER_KOTAK) + " lagi"));
   }
@@ -141,18 +142,19 @@ function buatKotak(tanggal, kunci, tugas, luarBulan, aksi) {
 }
 
 // ---------------- Keping tugas yang bisa diseret ----------------
-function buatKeping(tag, t, kunci) {
+function buatKeping(tag, t) {
   let status = t.prioritas;
   if (t.selesai) {
     status = "selesai";
-  } else if (kunci && kunci < kunciTanggal(new Date())) {
+  } else if (sudahLewat(t, new Date())) {
     status = "terlambat";
   } else if (t.dikerjakan) {
     status = "dikerjakan";
   }
 
-  const keping = buatElemen(tag, "keping " + status, t.judul);
-  keping.title = t.judul;
+  const teks = (t.jam ? formatJam(t.jam) + " " : "") + t.judul;
+  const keping = buatElemen(tag, "keping " + status, teks);
+  keping.title = teks;
   keping.draggable = true;
   keping.addEventListener("dragstart", (e) => {
     e.dataTransfer.setData("text/plain", t.id);
@@ -183,7 +185,7 @@ function buatRakTanpaDeadline(tugas, aksi) {
   const rak = buatElemen("section", "kal-rak", "");
   rak.appendChild(buatElemen("h4", "", "Tanpa deadline"));
   tugas.forEach((t) => {
-    const keping = buatKeping("button", t, null);
+    const keping = buatKeping("button", t);
     keping.type = "button";
     keping.addEventListener("click", () => aksi.edit(t.id));
     rak.appendChild(keping);

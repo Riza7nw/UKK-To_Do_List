@@ -3,6 +3,8 @@
 // Nama file diawali "_" agar tidak menjadi alamat publik di Vercel.
 // =========================================================
 
+import { bandingkanWaktu, formatJam } from "../js/bantu.js";
+
 // Tanggal di Indonesia (WIB) dalam format field deadline: "2026-12-24"
 export function tanggalWIB(waktu, tambahHari = 0) {
   const geser = new Date(waktu.getTime() + tambahHari * 24 * 60 * 60 * 1000);
@@ -40,11 +42,12 @@ export function susunPesan(tugas, waktu) {
   return { judul: judul, isi: baris.join("\n"), lencana: untukHariIni.length + terlambat.length };
 }
 
-// "Laporan PKL, Latihan soal, +2 lagi"
+// "15.00 Meeting (modal Rp150.000), Latihan soal, +2 lagi"
 function daftarJudul(tugas) {
-  const judul = tugas.slice(0, 2).map((t) => {
+  const judul = [...tugas].sort(bandingkanWaktu).slice(0, 2).map((t) => {
+    const jam = t.jam ? formatJam(String(t.jam)) + " " : "";
     const modal = t.modal > 0 ? " (modal Rp" + Number(t.modal).toLocaleString("id-ID") + ")" : "";
-    return String(t.judul).slice(0, 60) + modal;
+    return jam + String(t.judul).slice(0, 60) + modal;
   });
   if (tugas.length > 2) judul.push("+" + (tugas.length - 2) + " lagi");
   return judul.join(", ");
