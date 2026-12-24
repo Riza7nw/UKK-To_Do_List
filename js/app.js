@@ -2,11 +2,13 @@
 // app.js — logika halaman Dashboard (dashboard.html)
 // Fitur: cek login, logout, tambah/lihat/edit/hapus tugas,
 //        status tugas, subtugas, sampah, cari, filter, urutkan, statistik,
-//        paginasi, papan Kanban, kalender, pengingat, animasi
+//        paginasi, papan Kanban, kalender, pengingat,
+//        tugas berulang, animasi
 // =========================================================
-import { auth, db, hapusSalinanLokal } from "./firebase.js";
-import { buatElemen, formatTanggal } from "./bantu.js";
+import { auth, db, hapusSalinanLokal, tungguTerkirim } from "./firebase.js";
+import { buatElemen, formatTanggal, kunciTanggal } from "./bantu.js";
 import { gambarKalender, jumlahDiBulan } from "./kalender.js";
+import { berulang, buatPenerus, teksUlang } from "./ulang.js";
 import { aturLencana, matikanPengingat, siapkanPengingat } from "./pengingat.js";
 import {
   onAuthStateChanged, signOut
@@ -23,6 +25,7 @@ const inputDeskripsi = document.getElementById("deskripsi");
 const inputPrioritas = document.getElementById("prioritas");
 const inputKategori  = document.getElementById("kategori");
 const inputDeadline  = document.getElementById("deadline");
+const inputUlang     = document.getElementById("ulang");
 const judulForm      = document.getElementById("judulForm");
 const btnSimpan      = document.getElementById("btnSimpan");
 const btnBatal       = document.getElementById("btnBatal");
@@ -38,9 +41,9 @@ const paginasi       = document.getElementById("paginasi");
 // ---------------- Pengaturan ----------------
 const PER_HALAMAN = 5;                                    // jumlah tugas per halaman
 const NILAI_PRIORITAS = { tinggi: 1, sedang: 2, rendah: 3 }; // angka kecil = lebih penting
-const hariIni = new Date().toLocaleDateString("en-CA");   // tanggal hari ini, format YYYY-MM-DD
 
 // ---------------- Variabel global ----------------
+let hariIni = kunciTanggal(new Date());   // tanggal hari ini, format YYYY-MM-DD
 let user = null;        // user yang sedang login
 let semuaTugas = [];    // semua tugas milik user (dari Firestore)
 let editId = null;      // null = mode tambah, berisi id = mode edit
@@ -72,6 +75,7 @@ function tampilkanStatusInternet() {
   document.getElementById("pitaOffline").classList.toggle("tersembunyi", navigator.onLine);
 }
 window.addEventListener("online", tampilkanStatusInternet);
+window.addEventListener("online", () => lanjutkanTugasBerulang());
 window.addEventListener("offline", tampilkanStatusInternet);
 tampilkanStatusInternet();
 
@@ -115,6 +119,15 @@ async function tampilkanNama() {
 
   document.getElementById("sapaan").textContent = salamWaktu() + ", " + nama;
 }
+
+// Aplikasi di HP bisa terbuka berhari-hari, jadi "hari ini" diperiksa saat dibuka lagi
+document.addEventListener("visibilitychange", () => {
+  const sekarang = kunciTanggal(new Date());
+  if (document.hidden || user === null || sekarang === hariIni) return;
+  hariIni = sekarang;
+  tampilkanNama();
+  render();
+});
 
 // Salam sesuai jam sekarang
 function salamWaktu() {
@@ -171,6 +184,7 @@ function muatTugas() {
     pertamaMuat = false;
 
     render();
+    lanjutkanTugasBerulang();
   }, (err) => {
     tampilkanToast("Gagal memuat data: " + err.message, true);
   });
@@ -198,14 +212,24 @@ formTugas.addEventListener("submit", async (e) => {
   if (deadline === "") {
     deadline = null;    // deadline kosong disimpan sebagai null
   }
+  if (inputUlang.value !== "tidak" && deadline === null) {
+    tampilkanToast("Isi deadline pertama untuk tugas berulang", true);
+    inputDeadline.focus();
+    return;
+  }
 
   const data = {
     judul: judul,
     deskripsi: inputDeskripsi.value.trim(),
     prioritas: inputPrioritas.value,
     kategori: inputKategori.value,
-    deadline: deadline
+    deadline: deadline,
+    ulang: inputUlang.value
   };
+  const lama = semuaTugas.find((t) => t.id === editId);
+  if (deadline !== null && (!lama || lama.deadline !== deadline)) {
+    data.ulangTanggal = Number(deadline.slice(8));   // "2027-01-31" → 31
+  }
 
   btnSimpan.disabled = true;
   try {
@@ -229,10 +253,18 @@ formTugas.addEventListener("submit", async (e) => {
 
 // Menambah tugas dengan ID berurutan 0001, 0002, ... (mirip AUTO_INCREMENT).
 // runTransaction = baca + tulis dalam satu paket, jadi nomor tidak bisa dobel.
-async function tambahTugasBernomor(data) {
+// idAsal (opsional) = tugas berulang yang baru selesai, dan "data" adalah tugas penerusnya.
+// Hasilnya id tugas baru, atau null jika tugas asal sudah punya penerus.
+async function tambahTugasBernomor(data, idAsal) {
   const userRef = doc(db, "users", user.uid);
 
-  await runTransaction(db, async (tx) => {
+  return runTransaction(db, async (tx) => {
+    if (idAsal) {
+      const asal = await tx.get(dokumenTugas(idAsal));
+      const masihPerlu = asal.exists() && asal.data().selesai && !asal.data().penerus;
+      if (!masihPerlu) return null;   // misal sudah dibuat dari perangkat lain
+    }
+
     // 1. Baca nomor terakhir dari dokumen user
     const snapUser = await tx.get(userRef);
     let nomorTerakhir = 0;
@@ -255,6 +287,10 @@ async function tambahTugasBernomor(data) {
     data.dikerjakan = false;
     data.createdAt = serverTimestamp();
     tx.set(dokumenTugas(idTugas), data);
+    if (idAsal) {
+      tx.set(dokumenTugas(idAsal), { penerus: idTugas }, { merge: true });
+    }
+    return idTugas;
   });
 }
 
@@ -286,6 +322,8 @@ function mulaiEdit(id) {
   } else {
     inputDeadline.value = "";
   }
+
+  inputUlang.value = t.ulang || "tidak";
 
   editId = id;
   aturModeForm(true);
@@ -441,13 +479,9 @@ function diSampah(t) {
 // =========================================================
 
 // Tombol "Batal selesai": tugas kembali menjadi belum selesai
-async function toggleSelesai(id, statusSekarang) {
+async function batalSelesai(id) {
   try {
-    await ubahDokumen(dokumenTugas(id), {
-      selesai: !statusSekarang,   // ! membalik: true jadi false, false jadi true
-      dikerjakan: false,          // tugas selesai / dibuka lagi → tidak lagi "sedang dikerjakan"
-      updatedAt: serverTimestamp()
-    });
+    await bukaLagi(id, false);
   } catch (err) {
     tampilkanToast("Gagal mengubah status: " + err.message, true);
   }
@@ -484,6 +518,58 @@ async function tandaiSelesai(id) {
     kirimPesawat(titikAwal);
   } catch (err) {
     tampilkanToast("Gagal menyimpan: " + err.message, true);
+  }
+}
+
+// ---------------- Tugas berulang ----------------
+// Tugas berulang yang selesai → buat tugas berikutnya. Dipanggil setiap data berubah,
+// jadi tugas yang diselesaikan saat offline tetap berlanjut setelah tersambung lagi.
+let sedangMelanjutkan = false;
+let periksaLagi = false;   // ada perubahan baru selagi yang lama masih diproses
+
+async function lanjutkanTugasBerulang() {
+  if (sedangMelanjutkan) {
+    periksaLagi = true;
+    return;
+  }
+  if (!navigator.onLine) return;
+  const perluPenerus = (t) => t.selesai && berulang(t) && t.deadline && !t.penerus && !diSampah(t);
+  if (!semuaTugas.some(perluPenerus)) return;
+
+  sedangMelanjutkan = true;
+  try {
+    await tungguTerkirim();   // server harus tahu dulu bahwa tugasnya selesai
+    for (const t of semuaTugas.filter(perluPenerus)) {
+      const penerus = buatPenerus(t, kunciTanggal(new Date()));
+      if (await tambahTugasBernomor(penerus, t.id) !== null) {
+        tampilkanToast("Selesai ✅ Berikutnya: " + formatTanggal(penerus.deadline) + " 🔁");
+      }
+    }
+  } catch (err) {
+    tampilkanToast("Tugas berikutnya belum dibuat: " + err.message, true);   // dicoba lagi nanti
+  }
+  sedangMelanjutkan = false;
+
+  if (periksaLagi) {
+    periksaLagi = false;
+    lanjutkanTugasBerulang();
+  }
+}
+
+// Selesainya dibatalkan → tugas berikutnya ikut dibatalkan, kecuali sudah mulai dipakai
+async function bukaLagi(id, dikerjakan) {
+  const t = semuaTugas.find((tugas) => tugas.id === id);
+  const penerus = semuaTugas.find((tugas) => tugas.id === t.penerus);
+  const penerusDipakai = penerus !== undefined && Boolean(penerus.updatedAt);
+
+  const ubahan = { selesai: false, dikerjakan: dikerjakan, updatedAt: serverTimestamp() };
+  if (t.penerus && !penerusDipakai) {
+    ubahan.penerus = null;   // jika diselesaikan lagi, tugas berikutnya dibuat lagi
+  }
+  await ubahDokumen(dokumenTugas(id), ubahan);
+
+  if (penerus !== undefined && !penerusDipakai) {
+    await hapusDokumen(dokumenTugas(penerus.id));
   }
 }
 
@@ -1026,11 +1112,7 @@ async function pindahStatus(id, statusBaru) {
   }
 
   try {
-    await ubahDokumen(dokumenTugas(id), {
-      selesai: false,
-      dikerjakan: statusBaru === "dikerjakan",
-      updatedAt: serverTimestamp()
-    });
+    await bukaLagi(id, statusBaru === "dikerjakan");
   } catch (err) {
     tampilkanToast("Gagal memindahkan tugas: " + err.message, true);
   }
@@ -1049,9 +1131,17 @@ const aksiKalender = {
 async function pindahDeadline(id, tanggal) {
   const t = semuaTugas.find((tugas) => tugas.id === id);
   if (!t || (t.deadline || null) === tanggal) return;   // bukan tugas, atau tanggalnya sama
+  if (tanggal === null && berulang(t)) {
+    tampilkanToast("Tugas berulang harus punya deadline", true);
+    return;
+  }
 
+  const ubahan = { deadline: tanggal, updatedAt: serverTimestamp() };
+  if (tanggal !== null) {
+    ubahan.ulangTanggal = Number(tanggal.slice(8));
+  }
   try {
-    await ubahDokumen(dokumenTugas(id), { deadline: tanggal, updatedAt: serverTimestamp() });
+    await ubahDokumen(dokumenTugas(id), ubahan);
     if (tanggal === null) {
       tampilkanToast("Deadline dihapus");
     } else {
@@ -1311,6 +1401,9 @@ function buatItemTugas(t) {
   if (t.deadline) {
     badges.appendChild(buatBadge("📅 " + formatTanggal(t.deadline), "abu"));
   }
+  if (berulang(t) && t.deadline) {
+    badges.appendChild(buatBadge("🔁 " + teksUlang(t), "abu"));
+  }
   if (t.selesai) {
     badges.appendChild(buatBadge("Selesai", "hijau"));
   }
@@ -1340,7 +1433,7 @@ function buatItemTugas(t) {
     // Tugas yang sudah selesai: bisa dibatalkan jika salah tandai
     if (t.selesai) {
       const btnBatalSelesai = buatElemen("button", "btn-kecil btn-batal-selesai", "Batal selesai");
-      btnBatalSelesai.addEventListener("click", () => toggleSelesai(t.id, true));
+      btnBatalSelesai.addEventListener("click", () => batalSelesai(t.id));
       aksi.appendChild(btnBatalSelesai);
     }
 

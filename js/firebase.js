@@ -32,6 +32,11 @@ export const db = initializeFirestore(app, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
 });
 
+// Menunggu semua perubahan di perangkat sampai ke server
+export function tungguTerkirim() {
+  return waitForPendingWrites(db);
+}
+
 // Dipanggil saat logout: hapus salinan tugas dari perangkat, supaya tidak tertinggal
 // di HP / komputer yang dipakai bersama.
 export async function hapusSalinanLokal() {

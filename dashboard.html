@@ -109,8 +109,22 @@
             </div>
           </div>
 
-          <label for="deadline">Deadline</label>
-          <input type="date" id="deadline">
+          <div class="baris-2">
+            <div>
+              <label for="deadline">Deadline</label>
+              <input type="date" id="deadline">
+            </div>
+            <div>
+              <label for="ulang">Ulangi</label>
+              <select id="ulang">
+                <option value="tidak">Tidak</option>
+                <option value="harian">Tiap hari</option>
+                <option value="harikerja">Senin–Jumat</option>
+                <option value="mingguan">Tiap minggu</option>
+                <option value="bulanan">Tiap bulan</option>
+              </select>
+            </div>
+          </div>
 
           <div class="form-aksi">
             <button type="submit" id="btnSimpan" class="btn btn-primary">+ Tambah Tugas</button>
