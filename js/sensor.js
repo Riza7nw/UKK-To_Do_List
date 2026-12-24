@@ -17,6 +17,11 @@ export function rupiahLayar(jumlah) {
   return disensor ? "Rp•••••" : formatRupiah(jumlah);
 }
 
+// Menutupi nominal di teks yang sudah terlanjur tampil
+export function tutupiNominal(teks) {
+  return disensor ? teks.replace(/Rp[\d.]*\d/g, "Rp•••••") : teks;
+}
+
 // Tombol mata ada di panel Keuangan dan Statistik, dan mengatur semua panel sekaligus
 const daftarTombol = document.querySelectorAll(".btn-sensor");
 const daftarGambarUlang = [];

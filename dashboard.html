@@ -30,6 +30,7 @@
   <link rel="modulepreload" href="js/dompet.js">
   <link rel="modulepreload" href="js/sensor.js">
   <link rel="modulepreload" href="js/asisten.js">
+  <link rel="modulepreload" href="js/obrolan.js">
   <link rel="modulepreload" href="js/pengingat.js">
   <link rel="modulepreload" href="js/kunci-notifikasi.js">
   <link rel="modulepreload" href="js/kalender.js">
@@ -474,6 +475,25 @@
         </div>
       </div>
       <button type="submit" class="btn btn-primary btn-block">Simpan Kantong</button>
+    </form>
+  </dialog>
+
+  <!-- OBROLAN ASISTEN AI (dibuka tombol "✨ Asisten") -->
+  <button type="button" id="btnObrolan" class="btn btn-ghost tombol-asisten">✨ Asisten</button>
+  <dialog id="dialogObrolan" class="lembar obrolan" aria-labelledby="judulObrolan">
+    <div class="list-header">
+      <h2 id="judulObrolan">Asisten</h2>
+      <button type="button" id="btnTutupObrolan" class="btn-kecil btn-edit">Tutup</button>
+    </div>
+    <div id="isiObrolan" class="isi-obrolan" role="log" aria-label="Percakapan" tabindex="0"></div>
+    <form id="formObrolan">
+      <p id="statusObrolan" class="asisten-status" role="status"></p>
+      <div class="baris-kirim">
+        <textarea id="ucapanObrolan" rows="1" maxlength="300" enterkeyhint="send" placeholder="Tulis pesan" aria-label="Pesan untuk asisten"></textarea>
+        <button type="button" id="btnBicaraObrolan" class="btn-bulat tersembunyi" aria-label="Bicara" aria-pressed="false">🎤</button>
+        <button type="submit" id="btnKirim" class="btn-bulat btn-kirim" aria-label="Kirim">↑</button>
+      </div>
+      <p class="asisten-info">Pesanmu dikirim ke layanan AI pihak ketiga (FableAI). Jangan tulis data rahasia.</p>
     </form>
   </dialog>
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BATAS_PENGGUNA, BATAS_SEMUA, bacaJawaban, bacaJawabanUang, pakaiJatah, susunPerintah, susunPerintahUang } from "../api/_asisten.js";
+import { BATAS_PENGGUNA, BATAS_SEMUA, bacaJawaban, bacaJawabanUang, bacaObrolan, obrolanJanggal, pakaiJatah, rapikanPercakapan, susunPerintah, susunPerintahObrolan, susunPerintahUang } from "../api/_asisten.js";
 
 const KAMIS = new Date("2026-12-24T08:00:00Z");   // 15.00 WIB
 const baca = (isi) => bacaJawaban(JSON.stringify(isi), KAMIS);
@@ -70,6 +70,45 @@ test("catatan uang: tanggal ke belakang, isi diperiksa", () => {
   assert.equal(uang({ hari: "Kamis" }).tanggal, "2026-12-24");
   for (const rusak of [{ jumlah: null }, { jumlah: -1 }, { jumlah: 1.5 }, { jenis: "hibah" }]) assert.equal(uang(rusak), null);
   assert.equal(bacaJawabanUang("maaf", KAMIS), null);
+});
+
+test("obrolan: percakapan dirapikan, aksi diperiksa satu per satu", () => {
+  assert.equal(rapikanPercakapan([{ dari: "aku", teks: " halo " }]), "PESAN TERBARU:\nhalo");
+  assert.equal(rapikanPercakapan([{ dari: "aku", teks: "beli bensin" }, { dari: "asisten", teks: "Berapa?" }, { dari: "aku", teks: "20 ribu" }]),
+    "PERCAKAPAN SEBELUMNYA:\nPengguna: beli bensin\nAsisten: Berapa?\n\nPESAN TERBARU:\n20 ribu");
+  const banyak = Array.from({ length: 30 }, (_, i) => ({ dari: "aku", teks: "p" + i }));
+  assert.ok(!rapikanPercakapan(banyak).includes("p19\n") && rapikanPercakapan(banyak).includes("p20\n"));
+  for (const rusak of [undefined, "x", [], [null], [{ dari: "asisten", teks: "a" }], [{ dari: "aku", teks: "x".repeat(301) }]]) {
+    assert.equal(rapikanPercakapan(rusak), null);
+  }
+
+  const obrolan = (isi) => bacaObrolan(JSON.stringify(isi), KAMIS);
+  const hasil = obrolan({ balasan: "", aksi: [
+    { aksi: "tugas", judul: "Les", hari: "Senin" }, { aksi: "uang", jenis: "keluar", jumlah: 20000, catatan: "Bensin" },
+    { aksi: "uang", jenis: "keluar", jumlah: null }, { aksi: "selesai", judul: "PKL" }, { aksi: "lihat", tentang: "saldo" }
+  ] });
+  assert.deepEqual(hasil.aksi.map((a) => a.aksi), ["tugas", "uang", "selesai", "lihat"]);
+  assert.deepEqual([hasil.aksi[0].deadline, hasil.aksi[1].tanggal], ["2026-12-28", "2026-12-24"]);
+  assert.deepEqual(obrolan({ balasan: "Hai", aksi: [{ aksi: "hapus" }, { aksi: "constructor" }, null, { aksi: "lihat", tentang: "rahasia" }] }), { balasan: "Hai", aksi: [] });
+  assert.deepEqual(bacaObrolan("Halo juga!", KAMIS), { balasan: "Halo juga!", aksi: [] });
+  assert.equal(bacaObrolan('"balasan": "", "aksi": [{"aksi": "selesai", "judul": "PKL"}]', KAMIS).aksi[0].judul, "PKL");   // tanpa { }
+  assert.equal(obrolan({ balasan: "Sudah kucatat!", aksi: [{ aksi: "selesai", judul: "PKL" }] }).balasan, "");
+  assert.equal(obrolan({ balasan: "Jajannya berapa?", aksi: [{ aksi: "selesai", judul: "PKL" }] }).balasan, "Jajannya berapa?");
+
+  assert.equal(obrolan({ balasan: "Santai, udah kusembunyikan tugasnya", aksi: [] }), null);   // mengaku-ngaku
+  assert.equal(obrolan({ balasan: "...", aksi: [] }), null);
+
+  const janggal = (isi, teks) => obrolanJanggal(isi && obrolan(isi), rapikanPercakapan([{ dari: "aku", teks }]));
+  const les = { balasan: "", aksi: [{ aksi: "tugas", judul: "Les" }] };
+  assert.equal(janggal(null, "halo"), true);
+  assert.equal(janggal(les, "Besok les"), true);
+  assert.equal(janggal(les, "ingatkan les"), false);
+  assert.equal(janggal({ balasan: "Semangat!", aksi: [] }, "PKL udah kelar"), true);
+  assert.equal(janggal({ balasan: "Halo!", aksi: [] }, "halo"), false);
+  assert.equal(janggal({ balasan: "Coba buka Keuangan", aksi: [] }, "saldo berapa"), true);
+
+  for (const rusak of ["", '{"balasan": "terpot', "{}"]) assert.equal(bacaObrolan(rusak, KAMIS), null);
+  assert.match(susunPerintahObrolan(KAMIS), /Rabu = 2026-12-23 \(kemarin\)[\s\S]*"kategori"[\s\S]*"keKantong"/);
 });
 
 function dbPalsu(data = {}) {

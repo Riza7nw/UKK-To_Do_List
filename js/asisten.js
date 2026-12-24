@@ -1,10 +1,8 @@
 // =========================================================
-// asisten.js — kotak "Tulis atau ucapkan saja" di halaman Tugas dan Keuangan.
+// asisten.js — kotak "Tulis atau ucapkan saja" di form Tugas dan Keuangan.
 // Kalimat dikirim ke /api/asisten, hasilnya hanya MENGISI form.
 // Data baru tersimpan setelah pengguna memeriksa dan mengetuk tombol simpannya.
 // =========================================================
-import { tampilkanToast } from "./umum.js";
-
 // jenis = "tugas" atau "uang", tombolSimpan = nama tombol di form yang diisi,
 // isiForm(hasil) dijalankan setelah AI memahami kalimatnya dan mengembalikan catatan untuk pengguna
 export function siapkanAsisten(user, jenis, tombolSimpan, isiForm) {
@@ -15,40 +13,42 @@ export function siapkanAsisten(user, jenis, tombolSimpan, isiForm) {
     e.preventDefault();
     tanyaAsisten(kotak, user, jenis, tombolSimpan, isiForm);
   });
-  siapkanMikrofon(kotak);
+  siapkanMikrofon(kotak, "Sudah benar? Ketuk Isi form.");
 }
 
 async function tanyaAsisten({ ucapan: inputUcapan, btnIsi, status }, user, jenis, tombolSimpan, isiForm) {
   const ucapan = inputUcapan.value.trim();
   if (ucapan === "" || btnIsi.disabled) return;
-  if (!navigator.onLine) {
-    tampilkanToast("Asisten butuh internet", true);
-    return;
-  }
-
   btnIsi.disabled = true;
   status.textContent = "Sedang memahami kalimatmu…";
+  const jawaban = await hubungiAsisten(user, { jenis: jenis, ucapan: ucapan });
+  btnIsi.disabled = false;
+  if (jawaban.gagal) {
+    status.textContent = jawaban.gagal;
+    return;
+  }
+  const catatan = isiForm(jawaban[jenis]);
+  inputUcapan.value = "";
+  status.textContent = "Form sudah terisi. Periksa dulu, lalu ketuk " + tombolSimpan + "."
+    + (catatan ? " " + catatan : "") + " Sisa hari ini: " + jawaban.sisa + ".";
+}
+
+// Hasilnya jawaban server, atau { gagal: pesan untuk pengguna }
+export async function hubungiAsisten(user, isi) {
+  if (!navigator.onLine) return { gagal: "Asisten butuh internet" };
   try {
     const jawaban = await fetch("/api/asisten", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + await user.getIdToken() },
-      body: JSON.stringify({ ucapan: ucapan, jenis: jenis }),
+      body: JSON.stringify(isi),
       signal: AbortSignal.timeout(50000)
     });
-    const isi = await jawaban.json().catch(() => ({}));
-    if (!jawaban.ok) {
-      status.textContent = isi.pesan || "Asisten sedang bermasalah. Coba lagi nanti";
-      return;
-    }
-    const catatan = isiForm(isi[jenis]);
-    inputUcapan.value = "";
-    status.textContent = "Form sudah terisi. Periksa dulu, lalu ketuk " + tombolSimpan + "."
-      + (catatan ? " " + catatan : "") + " Sisa hari ini: " + isi.sisa + ".";
+    const data = await jawaban.json().catch(() => ({}));
+    if (jawaban.ok && data[isi.jenis]) return data;
+    return { gagal: data.pesan || "Asisten sedang bermasalah. Coba lagi nanti" };
   } catch (err) {
     console.warn("Asisten:", err);
-    status.textContent = "Asisten tidak bisa dihubungi. Coba lagi nanti";
-  } finally {
-    btnIsi.disabled = false;
+    return { gagal: "Asisten tidak bisa dihubungi. Coba lagi nanti" };
   }
 }
 
@@ -63,7 +63,8 @@ const PESAN_SUARA = {
   "network": "Pengenal suara butuh internet"
 };
 
-function siapkanMikrofon({ ucapan: inputUcapan, btnBicara, status }) {
+// pesanSelesai = petunjuk setelah suaranya menjadi teks
+export function siapkanMikrofon({ ucapan: inputUcapan, btnBicara, status }, pesanSelesai) {
   const Pengenal = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Pengenal) return;
 
@@ -85,7 +86,7 @@ function siapkanMikrofon({ ucapan: inputUcapan, btnBicara, status }) {
   };
   pengenal.onresult = (e) => {
     inputUcapan.value = e.results[0][0].transcript.slice(0, inputUcapan.maxLength);
-    selesai("Sudah benar? Ketuk Isi form.");
+    selesai(pesanSelesai);
   };
   pengenal.onerror = (e) => {
     if (aktif) selesai(PESAN_SUARA[e.error] || "Suaranya belum terdengar jelas. Coba lagi");

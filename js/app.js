@@ -15,6 +15,7 @@ import { aturLencana } from "./pengingat.js";
 import { bacaRupiah, hitungKekurangan } from "./uang.js";
 import { rupiahLayar, siapkanSensor } from "./sensor.js";
 import { siapkanAsisten } from "./asisten.js";
+import { daftarkanAksi } from "./obrolan.js";
 import { bukaFokus, siapkanFokus } from "./fokus.js";
 import { buangTransaksi, kabariBatas, koleksiUang, tulisTransaksi } from "./dompet.js";
 import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast, tungguJikaOnline } from "./umum.js";
@@ -372,6 +373,102 @@ function isiDariAsisten(t) {
   return inputKantong.value === "" ? "Pilih juga kantong untuk modalnya." : "";
 }
 
+// ---------------- Lewat obrolan asisten (kartunya digambar obrolan.js) ----------------
+const MAKS_BARIS_OBROLAN = 6;
+daftarkanAksi({ tugas: catatTugas, selesai: selesaikanLewatObrolan, lihatTugas: lihatTugas });
+
+// idKantong = kantong modal yang dipilih pengguna, "" = tanpa modal
+async function catatTugas(t, idKantong) {
+  if (!navigator.onLine) return { gagal: true, judul: "Belum dicatat", rincian: "Butuh internet untuk menambah tugas baru." };
+  if (idKantong === undefined) idKantong = t.modal > 0 ? cocokkanKantong(t.kantong, kantong) : "";
+  if (t.modal > 0 && idKantong === "" && kantong.length > 0) {
+    return {
+      judul: "Modal " + rupiahLayar(t.modal) + " untuk \"" + t.judul + "\" dari kantong mana?",
+      pilihan: [...kantong.map((k) => ({ teks: k.ikon + " " + k.nama, pilih: () => catatTugas(t, k.id) })),
+        { teks: "Tanpa modal", pilih: () => catatTugas({ ...t, modal: 0 }) }]
+    };
+  }
+
+  const modal = idKantong === "" ? 0 : t.modal;
+  const data = {
+    judul: t.judul, deskripsi: t.deskripsi, prioritas: t.prioritas, kategori: t.kategori,
+    deadline: t.deadline, jam: t.jam, ulang: t.ulang, modal: modal, modalKantong: modal > 0 ? idKantong : null
+  };
+  if (t.deadline !== null) data.ulangTanggal = Number(t.deadline.slice(8));
+  const id = await tambahTugasBernomor(data);
+  halaman = 1;
+
+  const rincian = [t.deadline ? formatWaktuDekat(t, new Date()) : "Tanpa tanggal"];
+  if (berulang(t)) rincian.push(teksUlang(t));
+  if (modal > 0) rincian.push("Modal " + rupiahLayar(modal) + " dari " + cariKantong(idKantong).nama);
+  else if (t.modal > 0) rincian.push("Modalnya belum dicatat karena belum ada kantong");
+  return {
+    judul: "✅ " + t.judul,
+    rincian: rincian.join(" · "),
+    batalkan: () => ubahDokumen(dokumenTugas(id), { dihapus: true, dihapusPada: serverTimestamp() })
+  };
+}
+
+// Tugas dicari di sini dari kata yang disebut, karena AI tidak melihat daftar tugas
+async function selesaikanLewatObrolan({ judul }) {
+  const aktif = semuaTugas.filter((t) => !t.selesai && !diSampah(t));
+  const kata = (teks) => teks.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const dicari = kata(judul);
+  const cocok = aktif.filter((t) => {
+    const isi = kata(t.judul);
+    return dicari.every((k) => isi.includes(k)) || isi.every((k) => dicari.includes(k));
+  });
+  const persis = cocok.filter((t) => t.judul.toLowerCase() === judul.toLowerCase());
+  const hasil = persis.length === 1 ? persis : cocok.sort(bandingkanWaktu);
+
+  if (hasil.length === 0) return { gagal: true, judul: "Tugas \"" + judul + "\" tidak ditemukan", rincian: "Coba sebut judulnya seperti di daftar." };
+  if (hasil.length === 1) return tandaiLewatObrolan(hasil[0].id);
+  return {
+    judul: "Yang mana yang selesai?",
+    pilihan: hasil.slice(0, MAKS_BARIS_OBROLAN).map((t) => ({
+      teks: t.judul + (t.deadline ? " (" + formatWaktuDekat(t, new Date()) + ")" : ""), pilih: () => tandaiLewatObrolan(t.id)
+    }))
+  };
+}
+
+async function tandaiLewatObrolan(id) {
+  const t = semuaTugas.find((tugas) => tugas.id === id);
+  if (!t || t.selesai || diSampah(t)) return { gagal: true, judul: "Tugas ini sudah selesai atau dihapus" };
+  const pakaiModal = await simpanSelesai(t);
+  return {
+    judul: "✅ " + t.judul,
+    rincian: "Ditandai selesai" + (pakaiModal ? " · " + rupiahLayar(t.modal) + " dicatat keluar" : ""),
+    batalkan: async () => {
+      if (semuaTugas.some((tugas) => tugas.id === id && tugas.selesai)) await bukaLagi(id, false);
+    }
+  };
+}
+
+async function lihatTugas({ tentang }) {
+  const sekarang = new Date();
+  const hari = (selisih) => kunciTanggal(new Date(sekarang.getFullYear(), sekarang.getMonth(), sekarang.getDate() + selisih));
+  const akhirMinggu = hari((7 - sekarang.getDay()) % 7);   // Minggu
+  const [nama, cocok] = {
+    tugas_hari_ini: ["hari ini", (t) => t.deadline === hari(0)],
+    tugas_besok: ["besok", (t) => t.deadline === hari(1)],
+    tugas_minggu_ini: ["minggu ini", (t) => t.deadline >= hari(0) && t.deadline <= akhirMinggu],
+    tugas_terlambat: ["yang terlambat", cekTerlambat],
+    tugas_semua: ["yang belum selesai", () => true]
+  }[tentang];
+
+  const aktif = semuaTugas.filter((t) => !t.selesai && !diSampah(t));
+  const hasil = aktif.filter((t) => (t.deadline || tentang === "tugas_semua") && cocok(t)).sort(bandingkanWaktu);
+  const terlambat = aktif.filter((t) => cekTerlambat(t) && !hasil.includes(t)).length;
+  const catatan = [];
+  if (hasil.length > MAKS_BARIS_OBROLAN) catatan.push("Menampilkan " + MAKS_BARIS_OBROLAN + " yang terdekat.");
+  if (terlambat > 0) catatan.push("Ada " + terlambat + " tugas lain yang terlambat.");
+  return {
+    judul: hasil.length === 0 ? "Tidak ada tugas " + nama : hasil.length + " tugas " + nama,
+    rincian: catatan.join(" "),
+    daftar: hasil.slice(0, MAKS_BARIS_OBROLAN).map((t) => ({ teks: t.judul, rincian: t.deadline ? formatWaktuDekat(t, sekarang) : "Tanpa tanggal" }))
+  };
+}
+
 // Kosongkan form dan kembali ke mode Tambah
 function resetForm() {
   formTugas.reset();
@@ -514,25 +611,31 @@ async function tandaiSelesai(id) {
   const t = semuaTugas.find((tugas) => tugas.id === id);
   if (t.selesai) return;   // misal tombolnya diketuk dua kali
 
-  const ubahan = { selesai: true, dikerjakan: false, selesaiPada: serverTimestamp(), updatedAt: serverTimestamp() };
-  const pakaiModal = t.modal > 0 && cariKantong(t.modalKantong) !== undefined;
   try {
-    const batch = writeBatch(db);
-    if (pakaiModal) {
-      const catatan = { jenis: "keluar", jumlah: t.modal, kantong: t.modalKantong,
-                        tanggal: kunciTanggal(new Date()), catatan: t.judul, tugas: id };
-      tulisTransaksi(batch, user.uid, "tugas-" + id, catatan, [t.modalKantong]);
-      ubahan.modalTercatat = { jumlah: t.modal, kantong: t.modalKantong };
-    }
-    batch.update(dokumenTugas(id), ubahan);
-    await tungguJikaOnline(batch.commit());
+    const pakaiModal = await simpanSelesai(t);
     tampilkanToast(pakaiModal ? "Selesai ✅ " + rupiahLayar(t.modal) + " dicatat keluar" : "Tugas selesai ✅",
       false, () => batalSelesai(id));
     kirimPesawat(titikAwal);
-    if (pakaiModal) kabariBatas(user);
   } catch (err) {
     tampilkanToast("Gagal menyimpan: " + err.message, true);
   }
+}
+
+// Hasilnya true jika modalnya ikut dicatat keluar
+async function simpanSelesai(t) {
+  const ubahan = { selesai: true, dikerjakan: false, selesaiPada: serverTimestamp(), updatedAt: serverTimestamp() };
+  const pakaiModal = t.modal > 0 && cariKantong(t.modalKantong) !== undefined;
+  const batch = writeBatch(db);
+  if (pakaiModal) {
+    const catatan = { jenis: "keluar", jumlah: t.modal, kantong: t.modalKantong,
+                      tanggal: kunciTanggal(new Date()), catatan: t.judul, tugas: t.id };
+    tulisTransaksi(batch, user.uid, "tugas-" + t.id, catatan, [t.modalKantong]);
+    ubahan.modalTercatat = { jumlah: t.modal, kantong: t.modalKantong };
+  }
+  batch.update(dokumenTugas(t.id), ubahan);
+  await tungguJikaOnline(batch.commit());
+  if (pakaiModal) kabariBatas(user);
+  return pakaiModal;
 }
 
 // ---------------- Tugas berulang ----------------

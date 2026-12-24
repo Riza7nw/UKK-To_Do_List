@@ -6,6 +6,7 @@ import { db } from "./firebase.js";
 import { buatElemen, cocokkanKantong, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang } from "./bantu.js";
 import { bacaFilePindahan, bacaPersen, bacaRupiah, butuhModal, pengaruh, periksaBatas, ringkasBulan } from "./uang.js";
 import { siapkanAsisten } from "./asisten.js";
+import { daftarkanAksi } from "./obrolan.js";
 import { rupiahLayar, siapkanSensor } from "./sensor.js";
 import { ringkasMinggu } from "./minggu.js";
 import { buangTransaksi, kabariBatas, koleksiUang, tulisTransaksi } from "./dompet.js";
@@ -176,6 +177,57 @@ formUang.addEventListener("submit", async (e) => {
   if (peringatan !== "") kabariBatas(user);   // notifikasi layar kunci, di semua perangkat
 });
 
+// ---------------- Lewat obrolan asisten (kartunya digambar obrolan.js) ----------------
+daftarkanAksi({ uang: catatLewatObrolan, lihatUang: lihatUang });
+
+// dari & ke = kantong yang sudah dipilih pengguna lewat tombol
+async function catatLewatObrolan(u, dari = cocokkanKantong(u.kantong, kantong), ke = u.keKantong === "" ? "" : cocokkanKantong(u.keKantong, kantong)) {
+  const uangnya = rupiahLayar(u.jumlah) + (u.catatan ? " (" + u.catatan + ")" : "");
+  if (kantong.length === 0) return { gagal: true, judul: "Belum dicatat", rincian: "Buat kantong dulu di menu Keuangan, tempat uangmu dicatat." };
+  const tanya = (kalimat, daftar, pilih) => ({
+    judul: uangnya + " " + kalimat, pilihan: daftar.map((k) => ({ teks: k.ikon + " " + k.nama, pilih: () => pilih(k.id) }))
+  });
+  if (dari === "") return tanya(u.jenis === "masuk" ? "masuk ke kantong mana?" : "dari kantong mana?", kantong, (id) => catatLewatObrolan(u, id, ke));
+  const lainnya = kantong.filter((k) => k.id !== dari);
+  if (u.jenis === "pindah" && lainnya.length === 0) return { gagal: true, judul: "Belum dicatat", rincian: "Kantongmu baru satu, jadi belum bisa dipindah." };
+  if (u.jenis === "pindah" && (ke === "" || ke === dari)) return tanya("pindah ke kantong mana?", lainnya, (id) => catatLewatObrolan(u, dari, id));
+
+  const t = { jenis: u.jenis, jumlah: u.jumlah, kantong: dari, tanggal: u.tanggal, catatan: u.catatan };
+  if (t.jenis === "pindah") t.keKantong = ke;
+  const salah = periksaTransaksi(t);
+  if (salah !== null) return { gagal: true, judul: "Belum dicatat: " + uangnya, rincian: salah };
+
+  const peringatan = peringatanBatas(t);   // dihitung sebelum catatannya masuk ke daftar
+  const ref = doc(koleksiUang(user.uid, "transaksi"));
+  await tulis((batch) => tulisTransaksi(batch, user.uid, ref.id, t, idKantong()));
+  halaman = 1;
+  gambarRiwayat();
+  if (peringatan !== "") kabariBatas(user);
+
+  const tempat = { masuk: "Masuk ke ", keluar: "Keluar dari ", pindah: "Pindah dari " }[t.jenis] + cariKantong(dari).nama
+    + (t.jenis === "pindah" ? " ke " + cariKantong(ke).nama : "");
+  return {
+    judul: "✅ " + (t.catatan ? t.catatan + " " : "") + rupiahLayar(t.jumlah),
+    rincian: tempat + " · " + formatTanggal(t.tanggal) + peringatan,
+    batalkan: async () => {
+      // Sudah dihapus dari Riwayat → jangan mengembalikan uangnya dua kali
+      if ((await getDoc(ref)).exists()) await tulis((batch) => buangTransaksi(batch, user.uid, ref.id, t, idKantong()));
+    }
+  };
+}
+
+async function lihatUang({ tentang }) {
+  if (tentang === "batas_belanja") {
+    if (batasMingguan === 0) return { judul: "Belum ada batas belanja", rincian: "Kamu bisa mengaturnya di menu Keuangan." };
+    return { judul: "Batas belanja minggu ini", rincian: kalimatBatas() };
+  }
+  if (kantong.length === 0) return { judul: "Belum ada kantong", rincian: "Buat dulu di menu Keuangan." };
+  return {
+    judul: "Total uangmu " + rupiahLayar(kantong.reduce((jumlah, k) => jumlah + k.saldo, 0)),
+    daftar: kantong.map((k) => ({ teks: k.ikon + " " + k.nama, rincian: rupiahLayar(k.saldo) }))
+  };
+}
+
 // Hasilnya pesan kesalahan, atau null jika boleh disimpan
 function periksaTransaksi(t) {
   if (t.jumlah <= 0) return "Isi jumlah uangnya dulu";
@@ -187,12 +239,16 @@ function periksaTransaksi(t) {
   return null;
 }
 
+async function tulis(isiBatch) {
+  const batch = writeBatch(db);
+  isiBatch(batch);
+  await tungguJikaOnline(batch.commit());
+}
+
 // Jalankan satu paket perubahan. Hasilnya true jika berhasil.
 async function simpan(isiBatch) {
   try {
-    const batch = writeBatch(db);
-    isiBatch(batch);
-    await tungguJikaOnline(batch.commit());
+    await tulis(isiBatch);
     return true;
   } catch (err) {
     tampilkanToast("Gagal menyimpan: " + err.message, true);
@@ -357,10 +413,16 @@ function gambarBatas() {
   batang.style.width = b.persen + "%";
   batang.className = "batas-" + b.tingkat;
 
+  ambil("teksBatas").textContent = kalimatBatas();
+}
+
+function kalimatBatas() {
+  const minggu = mingguIni();
+  const b = periksaBatas(minggu.keluar, batasMingguan, batasPersen);
   const awalan = { aman: "", hampir: "⚠️ Sudah " + b.persen + "%. ", lewat: "🚨 Batas terlewati. " }[b.tingkat];
   const sisa = b.sisa < 0 ? "Lebih " + rupiahLayar(-b.sisa) + "."
     : "Sisa " + rupiahLayar(b.sisa) + " sampai " + formatTanggal(minggu.sampai) + ".";
-  ambil("teksBatas").textContent = awalan + "Terpakai " + rupiahLayar(minggu.keluar) + " dari " + rupiahLayar(batasMingguan)
+  return awalan + "Terpakai " + rupiahLayar(minggu.keluar) + " dari " + rupiahLayar(batasMingguan)
     + ". " + sisa;
 }
 
