@@ -79,6 +79,7 @@ self.addEventListener("push", (e) => {
     body: pesan.isi,
     icon: "/ikon/ikon-192.png",
     tag: pesan.tag || "pengingat",   // pengingat baru menggantikan yang lama
+    vibrate: [400, 200, 400, 200, 400],   // Android. Di iPhone bunyi dan getarnya mengikuti pengaturan HP
     data: { halaman: pesan.halaman }
   })];
   if ("setAppBadge" in self.navigator && pesan.lencana > 0) {
