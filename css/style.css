@@ -2222,9 +2222,9 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
 .fokus-status { color: var(--teks-pudar); font-weight: var(--tebal-biasa); }
 .fokus-waktu  { margin: 20px 0; font-size: clamp(4rem, 24vw, 7rem); font-weight: var(--tebal-sekali); font-variant-numeric: tabular-nums; letter-spacing: -.04em; line-height: 1; }
 .fokus-waktu.panjang { font-size: clamp(3rem, 17vw, 5rem); }
-.fokus-menit  { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px 0; }
-.fokus-menit label { margin: 0; }
-.fokus-menit input { width: 92px; text-align: center; font-variant-numeric: tabular-nums; }
+.fokus-lama   { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+.fokus-lama label { margin: 0; color: var(--teks-pudar); font-size: var(--ukuran-sm); }
+.fokus-lama input { margin-top: 4px; text-align: center; font-variant-numeric: tabular-nums; }
 .fokus-info   { margin-top: 18px; color: var(--teks-pudar); font-size: var(--ukuran-sm); }
 .fokus .btn-ghost { margin-top: 12px; }
 .fokus .pilihan-jenis { grid-template-columns: repeat(4, 1fr); }

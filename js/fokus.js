@@ -10,13 +10,18 @@ import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase
 const ambil = (id) => document.getElementById(id);
 const jendela = ambil("fokus");
 const KUNCI = "tugasku-fokus";
-const KUNCI_MENIT = "tugasku-fokus-menit";   // lama fokus yang terakhir dipakai
-const inputMenit = ambil("menitFokus");       // penentu lamanya, tombol pilihan cepat hanya mengisi kotak ini
+const KUNCI_LAMA = "tugasku-fokus-detik";   // lama fokus yang terakhir dipakai, dalam detik
+const PALING_LAMA = 24 * 60 * 60;           // detik
 const BASI = 60 * 60 * 1000;   // sesi yang habis lebih dari sejam lalu tidak ditampilkan lagi
+
+// Tiga kotak ini penentu lamanya, tombol pilihan cepat hanya mengisinya
+const inputJam = ambil("jamFokus");
+const inputMenit = ambil("menitFokus");
+const inputDetik = ambil("detikFokus");
 
 let uid = null;
 let aksi = null;
-let sesi = null;         // { uid, id, judul, menit, sampai, sisa } — sisa terisi (milidetik) saat dijeda
+let sesi = null;         // { uid, id, judul, menit, sampai, sisa } — menit boleh pecahan; sisa terisi (milidetik) saat dijeda
 let detak;               // setInterval
 let suara = null;        // AudioContext
 let kunciLayar = null;   // supaya layar tidak mati sendiri
@@ -33,10 +38,10 @@ export function siapkanFokus(user, aksiHalaman) {
 
 export function bukaFokus(t) {
   sesi = { uid: uid, id: t.id, judul: t.judul, menit: 0, sampai: 0, sisa: 0 };   // menit 0 = belum dimulai
-  try { inputMenit.value = localStorage.getItem(KUNCI_MENIT) || 25; } catch (err) { /* tidak bisa diakses */ }
-  if (!inputMenit.validity.valid) inputMenit.value = 25;
+  let terakhir = null;
+  try { terakhir = Number(localStorage.getItem(KUNCI_LAMA)); } catch (err) { /* tidak bisa diakses */ }
+  isiLama(terakhir >= 1 && terakhir <= PALING_LAMA ? terakhir : 25 * 60);
   jendela.showModal();
-  tandaiPilihan();
   tampilkan();
 }
 
@@ -73,7 +78,7 @@ function tampilkan() {
 
 function gambarWaktu() {
   const k = keadaan();
-  const sisa = { siap: menitDipilih() * 60000, jeda: sesi.sisa, habis: 0, jalan: sesi.sampai - Date.now() }[k];
+  const sisa = { siap: detikDipilih() * 1000, jeda: sesi.sisa, habis: 0, jalan: sesi.sampai - Date.now() }[k];
   const teks = formatSisa(sisa);
   ambil("fokusWaktu").textContent = teks;
   ambil("fokusWaktu").classList.toggle("panjang", teks.length > 5);   // ada jamnya → hurufnya lebih kecil
@@ -87,27 +92,42 @@ function periksaWaktu() {
   bunyikan();
 }
 
-const menitDipilih = () => (inputMenit.validity.valid ? Number(inputMenit.value) : 0);
+// Lama yang dipilih dalam detik, 0 jika belum benar. Kotak kosong dihitung 0, dan 90 menit juga boleh.
+function detikDipilih() {
+  const total = Number(inputJam.value) * 3600 + Number(inputMenit.value) * 60 + Number(inputDetik.value);
+  const benar = [inputJam, inputMenit, inputDetik].every((kotak) => !kotak.validity.badInput && !kotak.validity.rangeUnderflow && !kotak.validity.stepMismatch);
+  return benar && total >= 1 && total <= PALING_LAMA ? total : 0;
+}
 
-// Tombol pilihan cepat menyala hanya jika sama dengan isi kotak
-function tandaiPilihan() {
-  document.getElementsByName("menit").forEach((pilihan) => { pilihan.checked = pilihan.value === inputMenit.value; });
+function isiLama(detik) {
+  inputJam.value = Math.floor(detik / 3600);
+  inputMenit.value = Math.floor(detik / 60) % 60;
+  inputDetik.value = detik % 60;
+  periksaLama();
+}
+
+// Tombol pilihan cepat menyala hanya jika sama dengan isi kotaknya
+function periksaLama() {
+  const detik = detikDipilih();
+  inputMenit.setCustomValidity(detik === 0 ? "Isi lama fokus antara 1 detik dan 24 jam" : "");
+  document.getElementsByName("menit").forEach((pilihan) => { pilihan.checked = Number(pilihan.value) * 60 === detik; });
   gambarWaktu();
 }
 
 // ---------------- Tombol ----------------
-inputMenit.addEventListener("input", tandaiPilihan);
-document.getElementsByName("menit").forEach((pilihan) => pilihan.addEventListener("change", () => {
-  inputMenit.value = pilihan.value;
-  gambarWaktu();
-}));
+[inputJam, inputMenit, inputDetik].forEach((kotak) => {
+  kotak.addEventListener("input", periksaLama);
+  kotak.addEventListener("focus", () => kotak.select());   // langsung bisa ditimpa
+});
+document.getElementsByName("menit").forEach((pilihan) => pilihan.addEventListener("change", () => isiLama(Number(pilihan.value) * 60)));
 
 ambil("formFokus").addEventListener("submit", (e) => {
   e.preventDefault();
   suara = suara || siapkanSuara();   // iPhone hanya mengizinkan suara yang disiapkan saat tombol diketuk
-  sesi.menit = menitDipilih();
-  try { localStorage.setItem(KUNCI_MENIT, sesi.menit); } catch (err) { /* tidak bisa disimpan */ }
-  jalankan(sesi.menit * 60000);
+  const detik = detikDipilih();
+  try { localStorage.setItem(KUNCI_LAMA, detik); } catch (err) { /* tidak bisa disimpan */ }
+  sesi.menit = detik / 60;
+  jalankan(detik * 1000);
   aksi.mulai(sesi.id);
 });
 

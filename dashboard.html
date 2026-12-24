@@ -251,10 +251,10 @@
         <label><input type="radio" name="menit" value="25" checked><span>25 mnt</span></label>
         <label><input type="radio" name="menit" value="45"><span>45 mnt</span></label>
       </fieldset>
-      <div class="fokus-menit">
-        <label for="menitFokus">Atau atur sendiri<span class="khusus-pembaca">, dalam menit</span></label>
-        <input type="number" id="menitFokus" inputmode="numeric" min="1" max="1440" step="1" value="25" required>
-        <span aria-hidden="true">menit</span>
+      <div class="fokus-lama" role="group" aria-label="Atur lama fokus sendiri">
+        <label>Jam<input type="number" id="jamFokus" inputmode="numeric" min="0" step="1" value="0"></label>
+        <label>Menit<input type="number" id="menitFokus" inputmode="numeric" min="0" step="1" value="25"></label>
+        <label>Detik<input type="number" id="detikFokus" inputmode="numeric" min="0" step="1" value="0"></label>
       </div>
       <button type="submit" class="btn btn-primary btn-block">Mulai Fokus</button>
       <p class="fokus-info">Jika lonceng 🔔 aktif, kamu dikabari saat waktunya habis walau layar dikunci. Bisa telat sekitar satu menit.</p>
