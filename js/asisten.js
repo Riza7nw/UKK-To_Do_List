@@ -1,7 +1,7 @@
 // =========================================================
-// asisten.js — kotak "Tulis atau ucapkan saja" di atas form tugas.
+// asisten.js — kotak "Tulis atau ucapkan saja" di halaman Tugas dan Keuangan.
 // Kalimat dikirim ke /api/asisten, hasilnya hanya MENGISI form.
-// Tugas baru tersimpan setelah pengguna memeriksa dan mengetuk Tambah Tugas.
+// Data baru tersimpan setelah pengguna memeriksa dan mengetuk tombol simpannya.
 // =========================================================
 import { tampilkanToast } from "./umum.js";
 
@@ -11,19 +11,17 @@ const btnIsi      = document.getElementById("btnIsi");
 const btnBicara   = document.getElementById("btnBicara");
 const status      = document.getElementById("statusAsisten");
 
-let user = null;
-
-// isiForm(tugas) dijalankan setelah AI memahami kalimatnya
-export function siapkanAsisten(userLogin, isiForm) {
-  user = userLogin;
+// jenis = "tugas" atau "uang", tombolSimpan = nama tombol di form yang diisi,
+// isiForm(hasil) dijalankan setelah AI memahami kalimatnya dan mengembalikan catatan untuk pengguna
+export function siapkanAsisten(user, jenis, tombolSimpan, isiForm) {
   formAsisten.addEventListener("submit", (e) => {
     e.preventDefault();
-    tanyaAsisten(isiForm);
+    tanyaAsisten(user, jenis, tombolSimpan, isiForm);
   });
   siapkanMikrofon();
 }
 
-async function tanyaAsisten(isiForm) {
+async function tanyaAsisten(user, jenis, tombolSimpan, isiForm) {
   const ucapan = inputUcapan.value.trim();
   if (ucapan === "" || btnIsi.disabled) return;
   if (!navigator.onLine) {
@@ -37,7 +35,7 @@ async function tanyaAsisten(isiForm) {
     const jawaban = await fetch("/api/asisten", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + await user.getIdToken() },
-      body: JSON.stringify({ ucapan: ucapan }),
+      body: JSON.stringify({ ucapan: ucapan, jenis: jenis }),
       signal: AbortSignal.timeout(50000)
     });
     const isi = await jawaban.json().catch(() => ({}));
@@ -45,9 +43,9 @@ async function tanyaAsisten(isiForm) {
       status.textContent = isi.pesan || "Asisten sedang bermasalah. Coba lagi nanti";
       return;
     }
-    const catatan = isiForm(isi.tugas);
+    const catatan = isiForm(isi[jenis]);
     inputUcapan.value = "";
-    status.textContent = "Form sudah terisi. Periksa dulu, lalu ketuk Tambah Tugas."
+    status.textContent = "Form sudah terisi. Periksa dulu, lalu ketuk " + tombolSimpan + "."
       + (catatan ? " " + catatan : "") + " Sisa hari ini: " + isi.sisa + ".";
   } catch (err) {
     console.warn("Asisten:", err);

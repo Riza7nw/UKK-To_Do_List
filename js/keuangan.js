@@ -3,8 +3,9 @@
 // Fitur: kantong uang, uang masuk / keluar / pindah, riwayat, modal tugas
 // =========================================================
 import { db } from "./firebase.js";
-import { buatElemen, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang } from "./bantu.js";
+import { buatElemen, cocokkanKantong, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang } from "./bantu.js";
 import { bacaFilePindahan, bacaRupiah, butuhModal, formatRupiah, pengaruh, ringkasBulan } from "./uang.js";
+import { siapkanAsisten } from "./asisten.js";
 import { buangTransaksi, koleksiUang, tulisTransaksi } from "./dompet.js";
 import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast, tungguJikaOnline } from "./umum.js";
 import {
@@ -49,6 +50,7 @@ bukaHalaman((u) => {
     render();
   }, gagalMuat);
   muatRiwayat();
+  siapkanAsisten(user, "uang", "Catat", isiDariAsisten);
 });
 
 function muatRiwayat() {
@@ -97,6 +99,21 @@ function aturFormUang() {
   const jenis = ambilJenis();
   ambil("barisKe").classList.toggle("tersembunyi", jenis !== "pindah");
   ambil("labelDari").textContent = { masuk: "Masuk ke kantong", keluar: "Dari kantong", pindah: "Dari kantong" }[jenis];
+}
+
+// Isi form dari hasil asisten AI. Belum dicatat, pengguna memeriksanya dulu.
+function isiDariAsisten(t) {
+  formUang.elements.jenis.value = t.jenis;
+  aturFormUang();
+  inputJumlah.value  = t.jumlah.toLocaleString("id-ID");
+  inputCatatan.value = t.catatan;
+  inputTanggal.value = t.tanggal;
+  inputDari.value    = cocokkanKantong(t.kantong, kantong);
+  inputKe.value      = t.keKantong === "" ? "" : cocokkanKantong(t.keKantong, kantong);
+
+  if (kantong.length === 0) return "Buat kantong dulu.";
+  const lengkap = inputDari.value !== "" && (t.jenis !== "pindah" || inputKe.value !== "");
+  return lengkap ? "" : "Pilih juga kantongnya.";
 }
 
 formUang.addEventListener("submit", async (e) => {

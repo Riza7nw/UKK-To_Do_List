@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BATAS_PENGGUNA, BATAS_SEMUA, bacaJawaban, pakaiJatah, susunPerintah } from "../api/_asisten.js";
+import { BATAS_PENGGUNA, BATAS_SEMUA, bacaJawaban, bacaJawabanUang, pakaiJatah, susunPerintah, susunPerintahUang } from "../api/_asisten.js";
 
 const KAMIS = new Date("2026-12-24T08:00:00Z");   // 15.00 WIB
 const baca = (isi) => bacaJawaban(JSON.stringify(isi), KAMIS);
@@ -21,7 +21,7 @@ test("jawaban lengkap terbaca walau dibungkus teks lain", () => {
 });
 
 test("isi yang salah dibuang, bukan dipercaya", () => {
-  const t = baca({ judul: "x".repeat(200), deadline: "2026-02-31", jam: "25:00", modal: -5, prioritas: "super", kategori: 1, ulang: "harian" });
+  const t = baca({ judul: "x".repeat(200), deadline: "2026-02-31", jam: "25:00", modal: -5, prioritas: "super", kategori: 1, ulang: "bulanan" });
   assert.equal(t.judul.length, 100);
   assert.deepEqual([t.deadline, t.jam, t.modal, t.prioritas, t.kategori, t.ulang], [null, null, 0, "sedang", "Lainnya", "tidak"]);
   assert.equal(baca({ judul: "a", deadline: "2026-12-21" }).deadline, null);   // sudah lewat
@@ -29,6 +29,47 @@ test("isi yang salah dibuang, bukan dipercaya", () => {
   assert.equal(baca({ judul: " " }), null);
   assert.equal(bacaJawaban("Maaf, saya tidak bisa.", KAMIS), null);
   assert.equal(bacaJawaban("", KAMIS), null);
+});
+
+test("tanggal dihitung server dari nama hari atau angka tanggal", () => {
+  const mulai = (isi) => {
+    const t = bacaJawaban(JSON.stringify({ judul: "Piket", deadline: null, ...isi }), KAMIS);
+    return [t.deadline, t.jam, t.ulang].join(" ");
+  };
+  const jumat = { ulang: "mingguan", hari: "Jumat", jam: "07:00" };
+  assert.equal(mulai(jumat), "2026-12-25 07:00 mingguan");                                 // AI lupa tanggal
+  assert.equal(mulai({ ...jumat, deadline: "2027-01-01" }), "2026-12-25 07:00 mingguan");  // AI loncat seminggu
+  assert.equal(mulai({ ...jumat, hari: null, deadline: "2027-01-08" }), "2027-01-08 07:00 mingguan");
+  assert.equal(mulai({ ...jumat, deadline: "2027-01-08" }), "2027-01-08 07:00 mingguan");  // "mulai 8 Januari"
+  assert.equal(mulai({ ...jumat, angkaTanggal: 8, deadline: "2027-01-01" }), "2027-01-08 07:00 mingguan");
+  assert.equal(bacaJawaban('"judul": "Dokter", "deadline": "2027-01-03"', KAMIS).deadline, "2027-01-03");   // tanpa { }
+  assert.equal(mulai({ hari: "Senin", deadline: "2027-01-04" }), "2026-12-28  tidak");
+  assert.equal(mulai({ hari: "Kamis", jam: "17:00" }), "2026-12-24 17:00 tidak");
+  assert.equal(mulai({ hari: "Kamis", jam: "07:00" }), "2026-12-31 07:00 tidak");
+  assert.equal(mulai({ ulang: "harian", jam: "05:00" }), "2026-12-25 05:00 harian");
+  assert.equal(mulai({ ulang: "bulanan", angkaTanggal: 5, deadline: "2026-12-31" }), "2027-01-05  bulanan");
+  assert.equal(mulai({ angkaTanggal: 5, deadline: "2027-03-05" }), "2027-03-05  tidak");   // bulannya disebut
+  assert.equal(mulai({ ulang: "bulanan", angkaTanggal: 31 }), "2026-12-31  bulanan");
+  assert.equal(mulai({ ulang: "mingguan", hari: "entah" }), "  tidak");
+  assert.equal(mulai({}), "  tidak");
+});
+
+test("catatan uang: tanggal ke belakang, isi diperiksa", () => {
+  const p = susunPerintahUang(KAMIS);
+  assert.match(p, /Rabu = 2026-12-23 \(kemarin\)/);
+  assert.doesNotMatch(p, /besok/);
+
+  const uang = (isi) => bacaJawabanUang(JSON.stringify({ jenis: "keluar", jumlah: 50000, ...isi }), KAMIS);
+  assert.deepEqual(uang({ kantong: "Dompet", keKantong: "Bank", catatan: "Bensin", tanggal: "2026-12-23" }),
+    { jenis: "keluar", jumlah: 50000, kantong: "Dompet", keKantong: "", catatan: "Bensin", tanggal: "2026-12-23" });
+  assert.equal(uang({ jenis: "pindah", keKantong: "Bank" }).keKantong, "Bank");
+  assert.equal(uang({ tanggal: "2026-12-30" }).tanggal, "2026-12-24");   // belum terjadi
+  assert.equal(uang({ hari: "Senin", tanggal: "2026-12-14" }).tanggal, "2026-12-21");   // AI loncat seminggu
+  assert.equal(uang({ angkaTanggal: 20, tanggal: "2026-12-13" }).tanggal, "2026-12-20");
+  assert.equal(uang({ angkaTanggal: 20, tanggal: "2026-11-20" }).tanggal, "2026-11-20");
+  assert.equal(uang({ hari: "Kamis" }).tanggal, "2026-12-24");
+  for (const rusak of [{ jumlah: null }, { jumlah: -1 }, { jumlah: 1.5 }, { jenis: "hibah" }]) assert.equal(uang(rusak), null);
+  assert.equal(bacaJawabanUang("maaf", KAMIS), null);
 });
 
 function dbPalsu(data = {}) {

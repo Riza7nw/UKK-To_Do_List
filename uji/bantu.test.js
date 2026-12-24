@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bandingkanWaktu, sudahLewat } from "../js/bantu.js";
+import { bandingkanWaktu, cocokkanKantong, sudahLewat } from "../js/bantu.js";
 
 test("urutan: tanggal, jam, lalu yang tanpa jam dan tanpa deadline", () => {
   const list = [{ id: 1 }, { id: 2, deadline: "2026-12-24" }, { id: 3, deadline: "2026-12-24", jam: "15:00" },
@@ -17,4 +17,13 @@ test("terlambat memperhitungkan jam hanya di hari yang sama", () => {
   assert.equal(lewat("2026-12-25", "08:00"), false);
   assert.equal(lewat("2026-12-23", "23:00"), true);
   assert.equal(lewat(null), false);
+});
+
+test("kantong dicocokkan dari namanya, tidak pernah menebak yang salah", () => {
+  const satu = [{ id: "a", nama: "Dompet" }];
+  const dua = [...satu, { id: "b", nama: "Bank" }];
+  assert.equal(cocokkanKantong("dompet", dua), "a");
+  assert.equal(cocokkanKantong("", satu), "a");
+  assert.equal(cocokkanKantong("", dua), "");
+  assert.equal(cocokkanKantong("gopay", satu), "");
 });

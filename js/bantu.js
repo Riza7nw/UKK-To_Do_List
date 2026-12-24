@@ -31,6 +31,14 @@ export function isiPilihanKantong(select, kantong, teksKosong) {
   if (kantong.some((k) => k.id === dipilih)) select.value = dipilih;
 }
 
+// Id kantong dari nama yang disebut ke asisten. Dicocokkan di sini supaya daftar kantong tidak
+// perlu dikirim ke AI. Tidak disebut dan kantongnya cuma satu → kantong itu. "" = harus dipilih sendiri.
+export function cocokkanKantong(nama, kantong) {
+  if (nama === "") return kantong.length === 1 ? kantong[0].id : "";
+  const cocok = kantong.find((k) => k.nama.toLowerCase() === nama.toLowerCase());
+  return cocok ? cocok.id : "";
+}
+
 // Kolom uang: beri titik ribuan selagi mengetik, "150000" → "150.000"
 export function rapikanKolomUang(input) {
   input.addEventListener("input", () => {

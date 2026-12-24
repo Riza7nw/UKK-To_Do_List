@@ -52,6 +52,17 @@
 
       <!-- CATAT UANG -->
       <section class="card">
+        <form id="formAsisten" class="asisten">
+          <label for="ucapan">✨ Tulis atau ucapkan saja</label>
+          <textarea id="ucapan" rows="2" maxlength="300" placeholder="Contoh: beli bensin 50 ribu dari Dompet"></textarea>
+          <div class="asisten-aksi">
+            <button type="submit" id="btnIsi" class="btn btn-ghost">Isi form</button>
+            <button type="button" id="btnBicara" class="btn btn-ghost tersembunyi" aria-pressed="false">🎤 Bicara</button>
+          </div>
+          <p id="statusAsisten" class="asisten-status" role="status"></p>
+          <p class="asisten-info">Kalimatmu dikirim ke layanan AI pihak ketiga (FableAI). Jangan tulis data rahasia.</p>
+        </form>
+
         <h2>Catat Uang</h2>
         <form id="formUang">
           <fieldset class="pilihan-jenis">

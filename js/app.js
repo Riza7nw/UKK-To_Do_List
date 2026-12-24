@@ -7,7 +7,7 @@
 // =========================================================
 import { db, tungguTerkirim } from "./firebase.js";
 import {
-  bandingkanWaktu, buatElemen, formatJam, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang, sudahLewat
+  bandingkanWaktu, buatElemen, cocokkanKantong, formatJam, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang, sudahLewat
 } from "./bantu.js";
 import { gambarKalender, jumlahDiBulan } from "./kalender.js";
 import { berulang, buatPenerus, teksUlang } from "./ulang.js";
@@ -90,7 +90,7 @@ bukaHalaman((u) => {
   tampilkanNama();
   muatTugas();
   muatKantong();
-  siapkanAsisten(u, isiDariAsisten);
+  siapkanAsisten(u, "tugas", "Tambah Tugas", isiDariAsisten);
 });
 
 async function tampilkanNama() {
@@ -347,12 +347,8 @@ function isiDariAsisten(t) {
   if (!t.modal) return "";
   if (kantong.length === 0) return "Modalnya belum terisi karena kamu belum punya kantong di Keuangan.";
 
-  // Kantong dicocokkan di sini, supaya nama kantong tidak perlu dikirim ke AI
   inputModal.value = t.modal.toLocaleString("id-ID");
-  const nama = t.kantong.toLowerCase();
-  let cocok = kantong.find((k) => k.nama.toLowerCase() === nama);
-  if (nama === "" && kantong.length === 1) cocok = kantong[0];   // tidak disebut, dan pilihannya cuma satu
-  if (cocok) inputKantong.value = cocok.id;
+  inputKantong.value = cocokkanKantong(t.kantong, kantong);
   return inputKantong.value === "" ? "Pilih juga kantong untuk modalnya." : "";
 }
 
