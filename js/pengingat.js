@@ -1,6 +1,6 @@
 // =========================================================
-// pengingat.js — tombol lonceng: notifikasi deadline setiap pagi
-// Perangkat didaftarkan di users/{uid}.perangkat, lalu api/pengingat.js yang mengirim.
+// pengingat.js — tombol lonceng: notifikasi deadline setiap pagi dan menjelang jam tugas
+// Perangkat didaftarkan di users/{uid}.perangkat, lalu api/pengingat.js dan api/pengingat-jam.js yang mengirim.
 // =========================================================
 import { db } from "./firebase.js";
 import { KUNCI_PUBLIK } from "./kunci-notifikasi.js";
@@ -63,7 +63,7 @@ async function gantiPengingat(uid, kabari) {
     throw err;
   }
   gambarTombol(true);
-  kabari("Pengingat aktif 🔔 Dikirim sekitar jam 6 pagi jika ada deadline");
+  kabari("Pengingat aktif 🔔 Dikirim sekitar jam 6 pagi, dan 10 menit sebelum jam tugas");
 }
 
 // Dipanggil juga saat logout, supaya pengingat akun lama tidak muncul lagi di perangkat ini

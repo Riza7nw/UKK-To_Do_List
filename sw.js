@@ -78,7 +78,7 @@ self.addEventListener("push", (e) => {
   const kerja = [self.registration.showNotification(pesan.judul, {
     body: pesan.isi,
     icon: "/ikon/ikon-192.png",
-    tag: "pengingat"   // pengingat baru menggantikan yang lama
+    tag: pesan.tag || "pengingat"   // pengingat baru menggantikan yang lama
   })];
   if ("setAppBadge" in self.navigator && pesan.lencana > 0) {
     kerja.push(self.navigator.setAppBadge(pesan.lencana).catch(() => {}));
