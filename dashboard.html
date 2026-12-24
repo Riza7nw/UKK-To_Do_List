@@ -8,6 +8,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/tema.js"></script>
+  <script defer src="js/latar.js"></script>
 </head>
 <body class="memuat">
 
@@ -15,21 +17,34 @@
   <header class="topbar">
     <div class="brand"><span class="brand-icon">✓</span> TugasKu</div>
     <div class="topbar-kanan">
-      <span id="sapaan" class="sapaan">Halo!</span>
+      <button type="button" id="btnTema" class="btn-tema"></button>
       <button id="btnLogout" class="btn btn-ghost">Keluar</button>
     </div>
   </header>
 
   <main class="container app">
 
-    <!-- RINGKASAN: progres + statistik -->
-    <section class="ringkasan">
-      <div class="ringkasan-progres">
-        <p class="ringkasan-judul">Progres tugasmu</p>
-        <div class="progress"><div id="progressBar" class="progress-bar"></div></div>
-        <strong id="persenText" class="persen">0%</strong>
+    <!-- SAPAAN + MATAHARI PROGRES (makin banyak tugas selesai, makin tinggi) -->
+    <section class="hero">
+      <div class="hero-teks">
+        <h1 id="sapaan">Halo!</h1>
+        <p id="ringkasTeks"></p>
       </div>
 
+      <div id="jalur" class="jalur" role="progressbar" aria-label="Tugas selesai"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 100A100 100 0 0 1 100 0"/>
+        </svg>
+        <div id="matahari" class="matahari">
+          <strong id="persenText" class="persen">0%</strong>
+          <small>selesai</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 ANGKA STATISTIK -->
+    <section aria-label="Statistik tugas">
       <dl class="stats">
         <div class="stat">
           <dt>Total</dt>
@@ -97,6 +112,10 @@
         <div class="list-header">
           <h2>Daftar Tugas</h2>
           <span id="infoJumlah" class="info-jumlah"></span>
+          <div class="pilih-tampilan" role="group" aria-label="Tampilan tugas">
+            <button type="button" id="btnDaftar">Daftar</button>
+            <button type="button" id="btnPapan">Papan</button>
+          </div>
         </div>
 
         <div class="toolbar">
@@ -132,6 +151,61 @@
 
     </div>
   </main>
+
+  <!-- ILUSTRASI DAFTAR KOSONG
+       <template> tidak tampil di halaman; app.js menyalinnya saat daftar kosong.
+       Warnanya diatur di style.css bagian 9 (class gambar-...). -->
+
+  <!-- belum ada tugas: jendela kelas, buku tulis, dan pensil -->
+  <template id="gambarBelumAda">
+    <svg viewBox="0 0 200 140" aria-hidden="true">
+      <rect class="gambar-langit" x="46" y="10" width="108" height="84" rx="8"/>
+      <circle class="gambar-cahaya" cx="126" cy="38" r="13"/>
+      <rect class="gambar-garis" x="46" y="10" width="108" height="84" rx="8"/>
+      <path class="gambar-garis" d="M100 10V94M46 52H154"/>
+      <path class="gambar-garis" d="M24 128H176"/>
+      <path class="gambar-kertas" d="M58 80h76a5 5 0 0 1 5 5v43H53V85a5 5 0 0 1 5-5z"/>
+      <path class="gambar-garis" d="M82 94h42M82 106h42M82 118h24"/>
+      <path class="gambar-tinta" d="M62 94l3 3 6-7"/>
+      <path class="gambar-kertas" d="M150 122l22-34 8 5-22 34-9 3z"/>
+    </svg>
+  </template>
+
+  <!-- pencarian / filter tidak menemukan apa-apa: kertas dan kaca pembesar -->
+  <template id="gambarTidakCocok">
+    <svg viewBox="0 0 200 140" aria-hidden="true">
+      <rect class="gambar-kertas" x="46" y="14" width="84" height="110" rx="8"/>
+      <path class="gambar-garis" d="M62 36h52M62 52h36M62 68h24M62 84h20"/>
+      <circle class="gambar-langit" cx="122" cy="80" r="28"/>
+      <circle class="gambar-garis" cx="122" cy="80" r="28"/>
+      <path class="gambar-tinta" d="M143 101l22 22"/>
+      <path class="gambar-garis" d="M114 72l16 16M130 72l-16 16"/>
+    </svg>
+  </template>
+
+  <!-- sampah kosong: tempat sampah bersih -->
+  <template id="gambarSampahKosong">
+    <svg viewBox="0 0 200 140" aria-hidden="true">
+      <path class="gambar-garis" d="M40 128H160"/>
+      <path class="gambar-kertas" d="M66 46h68l-7 82H73z"/>
+      <path class="gambar-garis" d="M86 64l3 46M114 64l-3 46"/>
+      <path class="gambar-garis" d="M58 46h84M86 46v-8a5 5 0 0 1 5-5h18a5 5 0 0 1 5 5v8"/>
+      <path class="gambar-cahaya" d="M160 22l4 11 11 4-11 4-4 11-4-11-11-4 11-4z"/>
+      <path class="gambar-cahaya" d="M38 62l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>
+    </svg>
+  </template>
+
+  <!-- JENDELA KONFIRMASI (muncul saat klik Hapus / Hapus Permanen) -->
+  <div id="modal" class="modal-latar tersembunyi">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalJudul" aria-describedby="modalPesan">
+      <h2 id="modalJudul">Hapus tugas?</h2>
+      <p id="modalPesan" class="modal-pesan"></p>
+      <div class="modal-aksi">
+        <button type="button" id="modalBatal" class="btn btn-ghost">Batal</button>
+        <button type="button" id="modalKonfirmasi" class="btn btn-bahaya">Konfirmasi</button>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" class="toast"></div>
 
