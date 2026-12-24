@@ -4,8 +4,9 @@
 // =========================================================
 import { db } from "./firebase.js";
 import { buatElemen, cocokkanKantong, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang } from "./bantu.js";
-import { bacaFilePindahan, bacaPersen, bacaRupiah, butuhModal, formatRupiah, pengaruh, periksaBatas, ringkasBulan } from "./uang.js";
+import { bacaFilePindahan, bacaPersen, bacaRupiah, butuhModal, pengaruh, periksaBatas, ringkasBulan } from "./uang.js";
 import { siapkanAsisten } from "./asisten.js";
+import { rupiahLayar, siapkanSensor } from "./sensor.js";
 import { ringkasMinggu } from "./minggu.js";
 import { buangTransaksi, kabariBatas, koleksiUang, tulisTransaksi } from "./dompet.js";
 import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast, tungguJikaOnline } from "./umum.js";
@@ -26,6 +27,8 @@ const inputIkon    = ambil("ikonKantong");
 const inputTarget  = ambil("targetKantong");
 const inputSaldo   = ambil("saldoAwal");
 const filterRiwayat = ambil("filterRiwayat");
+const dialogUang    = ambil("dialogUang");
+const dialogKantong = ambil("dialogKantong");
 
 const PER_HALAMAN = 5;   // jumlah catatan per halaman riwayat
 const PER_MUAT = 200;   // jumlah transaksi yang diambil sekali muat
@@ -34,6 +37,8 @@ let user = null;
 let kantong = [];
 let transaksi = [];
 let tugas = [];
+let kantongTerbuka = null;       // kantong yang tombol Edit dan Hapus-nya sedang tampil
+let catatanTerbuka = null;       // catatan riwayat yang tombol Hapus-nya sedang tampil
 let editKantong = null;          // null = kantong baru, berisi id = sedang diedit
 let batasMingguan = 0;           // 0 = tanpa batas
 let batasPersen = 80;            // mulai diperingatkan saat terpakai sekian persen
@@ -100,6 +105,17 @@ rapikanKolomUang(inputTarget);
 rapikanKolomUang(inputSaldo);
 inputTanggal.value = kunciTanggal(new Date());
 
+ambil("btnBukaCatat").addEventListener("click", () => {
+  if (kantong.length === 0) {
+    bukaFormKantong(null);
+    tampilkanToast("Buat kantong dulu, tempat uangmu dicatat");
+    return;
+  }
+  dialogUang.showModal();
+  dialogUang.scrollTop = 0;
+});
+ambil("btnBatalUang").addEventListener("click", () => dialogUang.close());
+
 const ambilJenis = () => formUang.elements.jenis.value;
 
 formUang.addEventListener("change", (e) => {
@@ -153,6 +169,7 @@ formUang.addEventListener("submit", async (e) => {
 
   inputJumlah.value = "";
   inputCatatan.value = "";
+  dialogUang.close();
   halaman = 1;   // supaya catatan baru terlihat
   gambarRiwayat();
   tampilkanToast({ masuk: "Uang masuk", keluar: "Uang keluar", pindah: "Pindah kantong" }[t.jenis] + " dicatat ✅" + peringatan);
@@ -166,7 +183,7 @@ function periksaTransaksi(t) {
   if (!dari) return "Pilih kantongnya dulu";
   if (t.jenis === "pindah" && !cariKantong(t.keKantong)) return "Pilih kantong tujuannya dulu";
   if (t.jenis === "pindah" && t.kantong === t.keKantong) return "Kantong asal dan tujuan harus berbeda";
-  if (t.jenis !== "masuk" && t.jumlah > dari.saldo) return "Saldo " + dari.nama + " hanya " + formatRupiah(dari.saldo);
+  if (t.jenis !== "masuk" && t.jumlah > dari.saldo) return "Saldo " + dari.nama + " hanya " + rupiahLayar(dari.saldo);
   return null;
 }
 
@@ -201,12 +218,12 @@ function bukaFormKantong(k) {
     inputTarget.value = k.target ? k.target.toLocaleString("id-ID") : "";
   }
   ambil("barisSaldoAwal").classList.toggle("tersembunyi", k !== null);
-  formKantong.classList.remove("tersembunyi");
-  inputNama.focus();
+  ambil("judulKantong").textContent = k === null ? "Kantong Baru" : "Edit Kantong";
+  dialogKantong.showModal();
 }
 
 function tutupFormKantong() {
-  formKantong.classList.add("tersembunyi");
+  dialogKantong.close();
   editKantong = null;
 }
 
@@ -236,14 +253,15 @@ formKantong.addEventListener("submit", async (e) => {
     }
   });
   if (!berhasil) return;
-  tampilkanToast(editKantong === null ? "Kantong dibuat ✅" : "Kantong diperbarui ✏️");
+  const pesan = editKantong === null ? "Kantong dibuat ✅" : "Kantong diperbarui ✏️";
   tutupFormKantong();
+  tampilkanToast(pesan);   // setelah form ditutup, supaya toast-nya tidak ikut tertutup
 });
 
 function hapusKantong(k) {
   let pesan = "Riwayat transaksinya tetap ada, tapi kantong ini tidak bisa dikembalikan.";
   if (k.saldo !== 0) {
-    pesan = "Saldonya masih " + formatRupiah(k.saldo) + " dan akan hilang dari total uangmu. Pindahkan dulu jika masih dipakai. " + pesan;
+    pesan = "Saldonya masih " + rupiahLayar(k.saldo) + " dan akan hilang dari total uangmu. Pindahkan dulu jika masih dipakai. " + pesan;
   }
   tampilkanKonfirmasi("Hapus kantong \"" + k.nama + "\"?", pesan, async () => {
     if (await simpan((batch) => batch.delete(doc(koleksiUang(user.uid, "kantong"), k.id)))) {
@@ -253,11 +271,32 @@ function hapusKantong(k) {
   });
 }
 
+// Kartu atau baris yang diketuk untuk menampilkan tombolnya. kunci dipakai untuk mengembalikan fokus.
+function bisaDibuka(elemen, kunci, terbuka, aksi) {
+  elemen.classList.add("bisa-dibuka");
+  elemen.tabIndex = 0;
+  elemen.dataset.fokus = kunci;
+  elemen.setAttribute("role", "button");
+  elemen.setAttribute("aria-expanded", terbuka);
+  const jalankan = () => {
+    aksi();
+    const baru = document.querySelector("[data-fokus=\"" + kunci + "\"]");   // sudah digambar ulang
+    if (baru !== null) baru.focus({ preventScroll: true });
+  };
+  elemen.addEventListener("click", jalankan);
+  elemen.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    jalankan();
+  });
+}
+
 function buatKartuKantong(k) {
   const kartu = buatElemen("article", "kantong", "");
   kartu.appendChild(buatElemen("span", "kantong-ikon", k.ikon));
-  kartu.appendChild(buatElemen("h3", "", k.nama));
-  kartu.appendChild(buatElemen("strong", k.saldo < 0 ? "minus" : "", formatRupiah(k.saldo)));
+  const nama = buatElemen("h3", "", k.nama);
+  kartu.appendChild(nama);
+  kartu.appendChild(buatElemen("strong", k.saldo < 0 ? "minus" : "", rupiahLayar(k.saldo)));
 
   if (k.target) {
     const persen = Math.min(Math.max(Math.round(k.saldo / k.target * 100), 0), 100);
@@ -266,18 +305,25 @@ function buatKartuKantong(k) {
     isi.style.width = persen + "%";
     garis.appendChild(isi);
     kartu.appendChild(garis);
-    kartu.appendChild(buatElemen("p", "", persen + "% dari " + formatRupiah(k.target)));
+    kartu.appendChild(buatElemen("p", "", persen + "% dari " + rupiahLayar(k.target)));
   }
 
   // Uang yang sudah direncanakan untuk tugas
   const rencana = tugas.filter((t) => butuhModal(t) && t.modalKantong === k.id);
   if (rencana.length > 0) {
     const perlu = rencana.reduce((jumlah, t) => jumlah + t.modal, 0);
-    kartu.appendChild(buatElemen("p", "", "Untuk " + rencana.length + " tugas: " + formatRupiah(perlu)));
+    kartu.appendChild(buatElemen("p", "", "Untuk " + rencana.length + " tugas: " + rupiahLayar(perlu)));
     if (perlu > k.saldo) {
-      kartu.appendChild(buatElemen("p", "minus", "Kurang " + formatRupiah(perlu - k.saldo)));
+      kartu.appendChild(buatElemen("p", "minus", "Kurang " + rupiahLayar(perlu - k.saldo)));
     }
   }
+
+  bisaDibuka(nama, "kantong-" + k.id, kantongTerbuka === k.id, () => {
+    kantongTerbuka = kantongTerbuka === k.id ? null : k.id;
+    render();
+  });
+  if (kantongTerbuka !== k.id) return kartu;
+  kartu.classList.add("terbuka");
 
   const aksi = buatElemen("div", "aksi", "");
   const btnEdit = buatElemen("button", "btn-kecil btn-edit", "Edit");
@@ -312,9 +358,9 @@ function gambarBatas() {
   batang.className = "batas-" + b.tingkat;
 
   const awalan = { aman: "", hampir: "⚠️ Sudah " + b.persen + "%. ", lewat: "🚨 Batas terlewati. " }[b.tingkat];
-  const sisa = b.sisa < 0 ? "Lebih " + formatRupiah(-b.sisa) + "."
-    : "Sisa " + formatRupiah(b.sisa) + " sampai " + formatTanggal(minggu.sampai) + ".";
-  ambil("teksBatas").textContent = awalan + "Terpakai " + formatRupiah(minggu.keluar) + " dari " + formatRupiah(batasMingguan)
+  const sisa = b.sisa < 0 ? "Lebih " + rupiahLayar(-b.sisa) + "."
+    : "Sisa " + rupiahLayar(b.sisa) + " sampai " + formatTanggal(minggu.sampai) + ".";
+  ambil("teksBatas").textContent = awalan + "Terpakai " + rupiahLayar(minggu.keluar) + " dari " + rupiahLayar(batasMingguan)
     + ". " + sisa;
 }
 
@@ -323,8 +369,8 @@ function peringatanBatas(t) {
   const minggu = mingguIni();
   if (batasMingguan === 0 || t.jenis !== "keluar" || t.tanggal < minggu.mulai || t.tanggal > minggu.sampai) return "";
   const b = periksaBatas(minggu.keluar + t.jumlah, batasMingguan, batasPersen);
-  if (b.tingkat === "lewat") return " 🚨 Batas minggu ini lewat " + formatRupiah(-b.sisa);
-  if (b.tingkat === "hampir") return " ⚠️ Sisa batas minggu ini " + formatRupiah(b.sisa);
+  if (b.tingkat === "lewat") return " 🚨 Batas minggu ini lewat " + rupiahLayar(-b.sisa);
+  if (b.tingkat === "hampir") return " ⚠️ Sisa batas minggu ini " + rupiahLayar(b.sisa);
   return "";
 }
 
@@ -416,13 +462,19 @@ function buatBarisRiwayat(t, idPilihan) {
   if (t.jenis === "pindah") perubahan = idPilihan === "" ? 0 : pengaruh(t)[idPilihan];
   const tanda = perubahan > 0 ? "+" : perubahan < 0 ? "−" : "";
   const warna = perubahan > 0 ? "masuk" : perubahan < 0 ? "keluar" : "";
-  baris.appendChild(buatElemen("span", "transaksi-jumlah " + warna, tanda + formatRupiah(t.jumlah)));
+  baris.appendChild(buatElemen("span", "transaksi-jumlah " + warna, tanda + rupiahLayar(t.jumlah)));
 
-  const btnHapus = buatElemen("button", "subtugas-hapus", "✕");
-  btnHapus.setAttribute("aria-label", "Hapus catatan " + (t.catatan || t.jenis) + " " + formatRupiah(t.jumlah));
+  bisaDibuka(teks, "catatan-" + t.id, catatanTerbuka === t.id, () => {
+    catatanTerbuka = catatanTerbuka === t.id ? null : t.id;
+    gambarRiwayat();
+  });
+  if (catatanTerbuka !== t.id) return baris;
+
+  const btnHapus = buatElemen("button", "btn-kecil btn-hapus", "Hapus");
+  btnHapus.setAttribute("aria-label", "Hapus catatan " + (t.catatan || t.jenis));
   btnHapus.addEventListener("click", () => tampilkanKonfirmasi(
     "Hapus catatan ini?",
-    formatRupiah(t.jumlah) + " di " + tempat + ". Saldo kantong akan dihitung ulang.",
+    rupiahLayar(t.jumlah) + " di " + tempat + ". Saldo kantong akan dihitung ulang.",
     () => hapusCatatan(t)
   ));
   baris.appendChild(btnHapus);
@@ -454,7 +506,7 @@ ambil("filePindahan").addEventListener("change", async (e) => {
     if (!navigator.onLine) throw new Error("Butuh internet untuk memindahkan data");
     if (data.kantong.some((k) => cariKantong(k.id))) throw new Error("Data ini sudah pernah dipindahkan");
 
-    const rincian = data.kantong.map((k) => k.nama + " " + formatRupiah(k.saldo)).join(", ");
+    const rincian = data.kantong.map((k) => k.nama + " " + rupiahLayar(k.saldo)).join(", ");
     tampilkanKonfirmasi("Pindahkan data ini?", data.transaksi.length + " catatan. Saldo: " + rincian + ".", () => pindahkanData(data));
   } catch (err) {
     e.target.value = "";
@@ -483,13 +535,14 @@ async function pindahkanData(data) {
 function render() {
   const total = kantong.reduce((jumlah, k) => jumlah + k.saldo, 0);
   const bulanIni = ringkasBulan(transaksi, kunciTanggal(new Date()).slice(0, 7));
-  ambil("totalUang").textContent = formatRupiah(total);
-  ambil("ringkasUang").textContent = "Bulan ini masuk " + formatRupiah(bulanIni.masuk) + ", keluar " + formatRupiah(bulanIni.keluar) + ".";
+  ambil("totalUang").textContent = rupiahLayar(total);
+  ambil("ringkasUang").textContent = "Bulan ini masuk " + rupiahLayar(bulanIni.masuk) + ", keluar " + rupiahLayar(bulanIni.keluar) + ".";
 
   const wadah = ambil("daftarKantong");
   wadah.innerHTML = "";
   kantong.forEach((k) => wadah.appendChild(buatKartuKantong(k)));
   ambil("kantongKosong").classList.toggle("tersembunyi", kantong.length > 0);
+  ambil("pindahan").classList.toggle("tersembunyi", kantong.length > 0);   // hanya untuk yang baru mulai
 
   isiPilihanKantong(inputDari, kantong, "Pilih kantong");
   isiPilihanKantong(inputKe, kantong, "Pilih kantong");
@@ -497,3 +550,5 @@ function render() {
   gambarRiwayat();
   gambarBatas();
 }
+
+siapkanSensor(render);

@@ -42,7 +42,12 @@
     <section class="hero">
       <div class="hero-teks">
         <p>Total uangmu</p>
-        <h1 id="totalUang">Rp0</h1>
+        <div class="baris-total">
+          <h1 id="totalUang">Rp0</h1>
+          <button type="button" id="btnSensor" class="btn-tema btn-sensor" aria-label="Sembunyikan nominal" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path class="coret" d="M4 4l16 16"/></svg>
+          </button>
+        </div>
         <p id="ringkasUang"></p>
       </div>
     </section>
@@ -72,124 +77,131 @@
       </form>
     </section>
 
-    <div class="grid-utama">
+    <div class="grid-utama dua-kolom">
 
-      <!-- CATAT UANG -->
+      <!-- KANTONG -->
       <section class="card">
-        <form id="formAsisten" class="asisten">
-          <label for="ucapan">✨ Tulis atau ucapkan saja</label>
-          <textarea id="ucapan" rows="2" maxlength="300" placeholder="Contoh: beli bensin 50 ribu dari Dompet"></textarea>
-          <div class="asisten-aksi">
-            <button type="submit" id="btnIsi" class="btn btn-ghost">Isi form</button>
-            <button type="button" id="btnBicara" class="btn btn-ghost tersembunyi" aria-pressed="false">🎤 Bicara</button>
-          </div>
-          <p id="statusAsisten" class="asisten-status" role="status"></p>
-          <p class="asisten-info">Kalimatmu dikirim ke layanan AI pihak ketiga (FableAI). Jangan tulis data rahasia.</p>
-        </form>
+        <div class="list-header">
+          <h2>Kantong</h2>
+          <button type="button" id="btnKantongBaru" class="btn-kecil btn-edit">+ Kantong</button>
+        </div>
 
-        <h2>Catat Uang</h2>
-        <form id="formUang">
-          <fieldset class="pilihan-jenis">
-            <legend class="khusus-pembaca">Jenis catatan</legend>
-            <label><input type="radio" name="jenis" value="keluar" checked><span>Keluar</span></label>
-            <label><input type="radio" name="jenis" value="masuk"><span>Masuk</span></label>
-            <label><input type="radio" name="jenis" value="pindah"><span>Pindah</span></label>
-          </fieldset>
+        <p id="kantongKosong" class="riwayat-kosong">Belum ada kantong. Buat satu dulu, misalnya "Transport" atau "Jajan".</p>
+        <div id="daftarKantong" class="daftar-kantong"></div>
 
-          <label for="jumlah">Jumlah (Rp)</label>
-          <input type="text" id="jumlah" class="kolom-jumlah" inputmode="numeric" placeholder="0" autocomplete="off">
-
-          <label for="dariKantong" id="labelDari">Dari kantong</label>
-          <select id="dariKantong"></select>
-
-          <div id="barisKe" class="tersembunyi">
-            <label for="keKantong">Ke kantong</label>
-            <select id="keKantong"></select>
-          </div>
-
-          <label for="catatan">Catatan</label>
-          <input type="text" id="catatan" maxlength="100" placeholder="Contoh: Makan siang">
-
-          <label for="tanggal">Tanggal</label>
-          <input type="date" id="tanggal">
-
-          <div class="form-aksi">
-            <button type="submit" id="btnCatat" class="btn btn-primary">Catat</button>
-          </div>
-        </form>
+        <details id="pindahan" class="pindahan tersembunyi">
+          <summary>Pindahkan data dari CuanQuest</summary>
+          <label for="filePindahan">Pilih file pindahan (.json)</label>
+          <input type="file" id="filePindahan" accept=".json,application/json">
+        </details>
       </section>
 
-      <div class="kolom-uang">
-        <!-- KANTONG -->
-        <section class="card">
-          <div class="list-header">
-            <h2>Kantong</h2>
-            <button type="button" id="btnKantongBaru" class="btn-kecil btn-edit">+ Kantong</button>
-          </div>
+      <!-- RIWAYAT -->
+      <section class="card" id="kartuRiwayat">
+        <div class="list-header">
+          <h2>Riwayat</h2>
+          <select id="filterRiwayat" class="filter-riwayat" aria-label="Pilih kantong"></select>
+        </div>
+        <div id="riwayat"></div>
+        <nav id="paginasiRiwayat" class="paginasi paginasi-riwayat tersembunyi" aria-label="Halaman riwayat">
+          <button type="button" id="btnLebihBaru" class="btn-halaman" aria-label="Halaman sebelumnya, lebih baru">‹ Baru</button>
+          <span id="infoHalaman" role="status"></span>
+          <button type="button" id="btnLebihLama" class="btn-halaman" aria-label="Halaman berikutnya, lebih lama">Lama ›</button>
+        </nav>
+        <button type="button" id="btnMuatLagi" class="btn btn-ghost btn-block tersembunyi">Muat lebih lama</button>
+      </section>
 
-          <form id="formKantong" class="form-kantong tersembunyi">
-            <div class="baris-2">
-              <div>
-                <label for="namaKantong">Nama kantong *</label>
-                <input type="text" id="namaKantong" maxlength="40" placeholder="Contoh: Transport" required>
-              </div>
-              <div>
-                <label for="ikonKantong">Ikon</label>
-                <select id="ikonKantong">
-                  <option value="💰">💰 Uang</option>
-                  <option value="🏦">🏦 Tabungan</option>
-                  <option value="🚌">🚌 Transport</option>
-                  <option value="🍜">🍜 Makan</option>
-                  <option value="🎒">🎒 Sekolah</option>
-                  <option value="🛍️">🛍️ Belanja</option>
-                  <option value="🎮">🎮 Hiburan</option>
-                  <option value="🚨">🚨 Darurat</option>
-                </select>
-              </div>
-            </div>
-            <div class="baris-2">
-              <div id="barisSaldoAwal">
-                <label for="saldoAwal">Saldo sekarang (Rp)</label>
-                <input type="text" id="saldoAwal" inputmode="numeric" placeholder="0" autocomplete="off">
-              </div>
-              <div>
-                <label for="targetKantong">Target (Rp)</label>
-                <input type="text" id="targetKantong" inputmode="numeric" placeholder="Opsional" autocomplete="off">
-              </div>
-            </div>
-            <div class="form-aksi">
-              <button type="submit" class="btn btn-primary">Simpan Kantong</button>
-              <button type="button" id="btnBatalKantong" class="btn btn-ghost">Batal</button>
-            </div>
-          </form>
-
-          <p id="kantongKosong" class="riwayat-kosong">Belum ada kantong. Buat satu dulu, misalnya "Transport" atau "Jajan".</p>
-          <div id="daftarKantong" class="daftar-kantong"></div>
-
-          <details class="pindahan">
-            <summary>Pindahkan data dari CuanQuest</summary>
-            <label for="filePindahan">Pilih file pindahan (.json)</label>
-            <input type="file" id="filePindahan" accept=".json,application/json">
-          </details>
-        </section>
-
-        <!-- RIWAYAT -->
-        <section class="card" id="kartuRiwayat">
-          <div class="list-header">
-            <h2>Riwayat</h2>
-            <select id="filterRiwayat" class="filter-riwayat" aria-label="Pilih kantong"></select>
-          </div>
-          <div id="riwayat"></div>
-          <nav id="paginasiRiwayat" class="paginasi paginasi-riwayat tersembunyi" aria-label="Halaman riwayat">
-            <button type="button" id="btnLebihBaru" class="btn-halaman" aria-label="Halaman sebelumnya, lebih baru">‹ Baru</button>
-            <span id="infoHalaman" role="status"></span>
-            <button type="button" id="btnLebihLama" class="btn-halaman" aria-label="Halaman berikutnya, lebih lama">Lama ›</button>
-          </nav>
-          <button type="button" id="btnMuatLagi" class="btn btn-ghost btn-block tersembunyi">Muat lebih lama</button>
-        </section>
-      </div>
     </div>
+    <button type="button" id="btnBukaCatat" class="btn btn-primary tombol-tambah">+ Catat</button>
   </main>
+
+  <!-- FORM CATAT UANG (dibuka tombol "+ Catat") -->
+  <dialog id="dialogUang" class="lembar" aria-labelledby="judulUang">
+    <div class="list-header">
+      <h2 id="judulUang">Catat Uang</h2>
+      <button type="button" id="btnBatalUang" class="btn-kecil btn-edit">Batal</button>
+    </div>
+
+    <form id="formAsisten" class="asisten">
+      <label for="ucapan">✨ Tulis atau ucapkan saja</label>
+      <textarea id="ucapan" rows="2" maxlength="300" placeholder="Contoh: beli bensin 50 ribu dari Dompet"></textarea>
+      <div class="asisten-aksi">
+        <button type="submit" id="btnIsi" class="btn btn-ghost">Isi form</button>
+        <button type="button" id="btnBicara" class="btn btn-ghost tersembunyi" aria-pressed="false">🎤 Bicara</button>
+      </div>
+      <p id="statusAsisten" class="asisten-status" role="status"></p>
+      <p class="asisten-info">Kalimatmu dikirim ke layanan AI pihak ketiga (FableAI). Jangan tulis data rahasia.</p>
+    </form>
+
+    <form id="formUang">
+      <fieldset class="pilihan-jenis">
+        <legend class="khusus-pembaca">Jenis catatan</legend>
+        <label><input type="radio" name="jenis" value="keluar" checked><span>Keluar</span></label>
+        <label><input type="radio" name="jenis" value="masuk"><span>Masuk</span></label>
+        <label><input type="radio" name="jenis" value="pindah"><span>Pindah</span></label>
+      </fieldset>
+
+      <label for="jumlah">Jumlah (Rp)</label>
+      <input type="text" id="jumlah" class="kolom-jumlah" inputmode="numeric" placeholder="0" autocomplete="off">
+
+      <label for="dariKantong" id="labelDari">Dari kantong</label>
+      <select id="dariKantong"></select>
+
+      <div id="barisKe" class="tersembunyi">
+        <label for="keKantong">Ke kantong</label>
+        <select id="keKantong"></select>
+      </div>
+
+      <label for="catatan">Catatan</label>
+      <input type="text" id="catatan" maxlength="100" placeholder="Contoh: Makan siang">
+
+      <label for="tanggal">Tanggal</label>
+      <input type="date" id="tanggal">
+
+      <button type="submit" id="btnCatat" class="btn btn-primary btn-block">Catat</button>
+    </form>
+  </dialog>
+
+  <!-- FORM KANTONG BARU / EDIT -->
+  <dialog id="dialogKantong" class="lembar" aria-labelledby="judulKantong">
+    <div class="list-header">
+      <h2 id="judulKantong">Kantong Baru</h2>
+      <button type="button" id="btnBatalKantong" class="btn-kecil btn-edit">Batal</button>
+    </div>
+
+    <form id="formKantong">
+      <div class="baris-2">
+        <div>
+          <label for="namaKantong">Nama kantong *</label>
+          <input type="text" id="namaKantong" maxlength="40" placeholder="Contoh: Transport" required>
+        </div>
+        <div>
+          <label for="ikonKantong">Ikon</label>
+          <select id="ikonKantong">
+            <option value="💰">💰 Uang</option>
+            <option value="🏦">🏦 Tabungan</option>
+            <option value="🚌">🚌 Transport</option>
+            <option value="🍜">🍜 Makan</option>
+            <option value="🎒">🎒 Sekolah</option>
+            <option value="🛍️">🛍️ Belanja</option>
+            <option value="🎮">🎮 Hiburan</option>
+            <option value="🚨">🚨 Darurat</option>
+          </select>
+        </div>
+      </div>
+      <div class="baris-2">
+        <div id="barisSaldoAwal">
+          <label for="saldoAwal">Saldo sekarang (Rp)</label>
+          <input type="text" id="saldoAwal" inputmode="numeric" placeholder="0" autocomplete="off">
+        </div>
+        <div>
+          <label for="targetKantong">Target (Rp)</label>
+          <input type="text" id="targetKantong" inputmode="numeric" placeholder="Opsional" autocomplete="off">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Simpan Kantong</button>
+    </form>
+  </dialog>
 
   <div id="modal" class="modal-latar tersembunyi">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalJudul" aria-describedby="modalPesan">

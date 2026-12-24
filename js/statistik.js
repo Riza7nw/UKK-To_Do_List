@@ -5,7 +5,7 @@
 import { buatElemen, kunciTanggal } from "./bantu.js";
 import { koleksiUang } from "./dompet.js";
 import { awalMinggu, ringkasMinggu } from "./minggu.js";
-import { formatRupiah } from "./uang.js";
+import { rupiahLayar, siapkanSensor } from "./sensor.js";
 import { bukaHalaman, tampilkanToast } from "./umum.js";
 import { onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -47,7 +47,7 @@ function gagalMuat(err) {
 function render() {
   daftar = ringkasMinggu(tugas, transaksi, new Date(), JUMLAH_MINGGU);
   gambarGrafik(ambil("grafikTugas"), ["selesai"], String);
-  gambarGrafik(ambil("grafikUang"), ["masuk", "keluar"], formatRupiah);
+  gambarGrafik(ambil("grafikUang"), ["masuk", "keluar"], rupiahLayar);
   gambarTabel();
   pilihMinggu(daftar.some((m) => m.mulai === dipilih) ? dipilih : awalMinggu(new Date()));
 }
@@ -66,10 +66,10 @@ function pilihMinggu(mulai) {
   };
   tulis("selesai", String);
   tulis("terlambat", String);
-  tulis("masuk", formatRupiah);
-  tulis("keluar", formatRupiah);
-  ambil("legendaMasuk").textContent = formatRupiah(minggu.masuk);     // di HP ringkasannya jauh di atas grafik
-  ambil("legendaKeluar").textContent = formatRupiah(minggu.keluar);
+  tulis("masuk", rupiahLayar);
+  tulis("keluar", rupiahLayar);
+  ambil("legendaMasuk").textContent = rupiahLayar(minggu.masuk);     // di HP ringkasannya jauh di atas grafik
+  ambil("legendaKeluar").textContent = rupiahLayar(minggu.keluar);
 
   document.querySelectorAll(".grafik-minggu").forEach((tombol) => {
     tombol.setAttribute("aria-pressed", tombol.dataset.minggu === mulai);
@@ -127,7 +127,7 @@ function gambarTabel() {
     const judul = buatElemen("th", "", rentang(m));
     judul.scope = "row";
     baris.appendChild(judul);
-    [m.selesai, m.terlambat, formatRupiah(m.masuk), formatRupiah(m.keluar)]
+    [m.selesai, m.terlambat, rupiahLayar(m.masuk), rupiahLayar(m.keluar)]
       .forEach((nilai) => baris.appendChild(buatElemen("td", "", nilai)));
     isi.appendChild(baris);
   });
@@ -142,3 +142,5 @@ document.addEventListener("visibilitychange", () => {
   dipilih = awalMinggu(new Date());
   render();
 });
+
+siapkanSensor(render);

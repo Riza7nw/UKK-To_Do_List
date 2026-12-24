@@ -24,6 +24,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 - **Bisa dipasang di HP** — sebagai aplikasi (PWA), tetap terbuka tanpa internet.
 - **Notifikasi per jam** — 10 menit sebelum dan tepat pada jam tugas. Dipicu tiap menit oleh cron-job.org lewat `api/pengingat-jam.js`.
 - **Batas belanja mingguan** — peringatan dan notifikasi saat uang keluar mencapai persen pilihan pengguna dan saat melewati batas.
+- **Sensor nominal** — tombol mata menutupi semua angka uang di layar, dan pilihannya diingat di perangkat.
 - **Statistik mingguan** — tugas selesai, terlambat, uang masuk dan keluar selama 6 minggu terakhir.
 - **Mode fokus** — hitung mundur untuk satu tugas, dengan notifikasi saat waktunya habis walau layar dikunci.
 - **Asisten AI** — tulis atau ucapkan satu kalimat, form tugas atau catatan uangnya terisi otomatis untuk diperiksa sebelum disimpan. Dibatasi 20 kali sehari per akun.
@@ -66,6 +67,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── keuangan.html     → halaman keuangan
 ├── js/keuangan.js    → logika halaman keuangan
 ├── js/uang.js        → hitungan uang (rupiah, saldo, kekurangan modal)
+├── js/sensor.js      → menutupi nominal uang di layar
 ├── js/dompet.js      → menyimpan transaksi dan saldo bersamaan
 ├── js/umum.js        → login, logout, konfirmasi, dan toast untuk semua halaman
 ├── js/asisten.js     → kotak asisten AI

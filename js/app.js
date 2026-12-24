@@ -12,7 +12,8 @@ import {
 import { gambarKalender, jumlahDiBulan } from "./kalender.js";
 import { berulang, buatPenerus, teksUlang } from "./ulang.js";
 import { aturLencana } from "./pengingat.js";
-import { bacaRupiah, formatRupiah, hitungKekurangan } from "./uang.js";
+import { bacaRupiah, hitungKekurangan } from "./uang.js";
+import { rupiahLayar } from "./sensor.js";
 import { siapkanAsisten } from "./asisten.js";
 import { bukaFokus, siapkanFokus } from "./fokus.js";
 import { buangTransaksi, kabariBatas, koleksiUang, tulisTransaksi } from "./dompet.js";
@@ -525,7 +526,7 @@ async function tandaiSelesai(id) {
     }
     batch.update(dokumenTugas(id), ubahan);
     await tungguJikaOnline(batch.commit());
-    tampilkanToast(pakaiModal ? "Selesai ✅ " + formatRupiah(t.modal) + " dicatat keluar" : "Tugas selesai ✅",
+    tampilkanToast(pakaiModal ? "Selesai ✅ " + rupiahLayar(t.modal) + " dicatat keluar" : "Tugas selesai ✅",
       false, () => batalSelesai(id));
     kirimPesawat(titikAwal);
     if (pakaiModal) kabariBatas(user);
@@ -1471,7 +1472,7 @@ function buatItemTugas(t) {
     badges.appendChild(buatBadge("Prioritas tinggi", "tinggi"));
   }
   if (kekurangan[t.id]) {
-    badges.appendChild(buatBadge("Modal kurang " + formatRupiah(kekurangan[t.id]), "merah"));
+    badges.appendChild(buatBadge("Modal kurang " + rupiahLayar(kekurangan[t.id]), "merah"));
   }
   const langkah = ambilSubtugas(t.id);
   if (langkah.length > 0 && !terbuka) {
@@ -1490,7 +1491,7 @@ function buatItemTugas(t) {
     }
     if (t.modal > 0) {
       const k = cariKantong(t.modalKantong);
-      badges.appendChild(buatBadge("💰 " + formatRupiah(t.modal) + (k ? " dari " + k.nama : ""), ""));
+      badges.appendChild(buatBadge("💰 " + rupiahLayar(t.modal) + (k ? " dari " + k.nama : ""), ""));
     }
     if (berulang(t) && t.deadline) {
       badges.appendChild(buatBadge("🔁 " + teksUlang(t), ""));

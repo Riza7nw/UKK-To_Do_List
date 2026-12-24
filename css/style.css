@@ -520,7 +520,7 @@ option {
 /* lengkungan halus seperti iOS. Browser yang belum mengenal corner-shape memakai lengkungan biasa */
 .auth-card, .card, .stats, .pasang, .modal, .lembar, .tugas, .kolom, .kantong, .cek,
 input, select, textarea,
-.tugas-isi.bisa-diklik, .subtugas-hapus, .kal-geser, .kal-kisi, .kal-rak, .btn-halaman, .pita-offline, .pilihan-jenis, .pilihan-jenis span, .form-kantong, .grafik-minggu { corner-shape: squircle; }
+.tugas-isi.bisa-diklik, .subtugas-hapus, .kal-geser, .kal-kisi, .kal-rak, .btn-halaman, .pita-offline, .pilihan-jenis, .pilihan-jenis span, .grafik-minggu { corner-shape: squircle; }
 
 /* lengkungan squircle terlihat lebih kecil daripada lengkungan biasa, jadi radiusnya diperbesar */
 @supports (corner-shape: squircle) {
@@ -2010,7 +2010,23 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
 /* halaman Keuangan */
 .halaman-uang      { --horison: calc(250px + var(--aman-atas)); }
 .halaman-uang .hero h1 { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.kolom-uang        { display: grid; gap: var(--jarak-panel); min-width: 0; }
+.grid-utama.dua-kolom { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* tombol mata: menyensor semua nominal */
+.baris-total { display: flex; align-items: center; gap: 12px; }
+.btn-sensor  { flex: none; color: var(--teks); }
+.btn-sensor svg    { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.btn-sensor .coret { display: none; }
+.btn-sensor[aria-pressed="true"] .coret { display: inline; }
+.btn-sensor:hover  { transform: none; }
+
+/* ketuk kantong atau catatan untuk menampilkan tombolnya */
+.bisa-dibuka { cursor: pointer; }
+.kantong { position: relative; }
+.kantong h3.bisa-dibuka::after { content: ""; position: absolute; inset: 0; }   /* seluruh kartu bisa diketuk */
+.kantong .aksi { position: relative; z-index: 1; }
+.kantong.terbuka { background: var(--panel-tipis); }
+.kantong .btn-kecil, .transaksi .btn-kecil { min-height: 44px; }
 
 /* pilihan Keluar | Masuk | Pindah */
 .pilihan-jenis {
@@ -2071,15 +2087,6 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
 .kantong .minus   { color: var(--merah); }
 .kantong .subtugas-garis { width: 100%; }
 .kantong .aksi    { display: flex; grid-column: 1 / -1; justify-content: flex-start; gap: 4px; margin: 8px 0 0 -8px; }
-
-.form-kantong {
-  margin-bottom: 18px;
-  padding: 4px 16px 16px;
-  border-radius: var(--radius);
-  background: var(--panel-tipis);
-}
-.form-kantong input,
-.form-kantong select { background-color: var(--panel); }
 
 .pindahan         { margin-top: 16px; font-size: var(--ukuran-md); }
 .pindahan summary { cursor: pointer; color: var(--teks-pudar); }
@@ -2229,8 +2236,9 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
 
 /* --- tablet: layar ≤ 900px --- */
 @media (max-width: 900px) {
-  .grid-utama {
-    grid-template-columns: 1fr;            /* form & daftar ditumpuk */
+  .grid-utama,
+  .grid-utama.dua-kolom {
+    grid-template-columns: minmax(0, 1fr);            /* form & daftar ditumpuk */
   }
 }
 
