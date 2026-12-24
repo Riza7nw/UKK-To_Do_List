@@ -16,9 +16,9 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 - **Subtugas** — pecah satu tugas menjadi langkah kecil yang bisa dicentang.
 - **Papan Kanban** — tiga kolom status, tugas bisa diseret antar kolom.
 - **Cari, filter, dan urutkan** — berdasarkan judul, status, kategori, deadline, waktu dibuat, atau prioritas.
-- **Statistik** — total, selesai, belum selesai, terlambat, dan progres dalam persen yang ditunjukkan oleh tinggi matahari.
-- **Penanda deadline** — label *Terlambat* dan *Hari ini*.
-- **Paginasi** — 5 tugas per halaman.
+- **Ringkasan** — jumlah tugas yang belum selesai dan terlambat di bawah sapaan, serta progres dalam persen yang ditunjukkan oleh tinggi matahari.
+- **Penanda deadline** — daftar dikelompokkan menjadi *Terlambat*, *Hari ini*, *Berikutnya*, dan *Tanpa deadline*.
+- **Paginasi** — 10 tugas per halaman.
 - **Sampah** — tugas yang dihapus bisa dipulihkan; *Hapus Permanen* baru menghapus data dari database.
 - **Kalender** — deadline per bulan, tugas bisa diseret ke tanggal lain.
 - **Bisa dipasang di HP** — sebagai aplikasi (PWA), tetap terbuka tanpa internet.

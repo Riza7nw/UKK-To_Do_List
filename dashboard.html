@@ -58,117 +58,16 @@
       </div>
     </section>
 
-    <!-- 4 ANGKA STATISTIK -->
-    <section aria-label="Statistik tugas">
-      <dl class="stats">
-        <div class="stat">
-          <dt>Total</dt>
-          <dd id="statTotal">0</dd>
-        </div>
-        <div class="stat stat-selesai">
-          <dt>Selesai</dt>
-          <dd id="statSelesai">0</dd>
-        </div>
-        <div class="stat stat-belum">
-          <dt>Belum selesai</dt>
-          <dd id="statBelum">0</dd>
-        </div>
-        <div class="stat stat-terlambat">
-          <dt>Terlambat</dt>
-          <dd id="statTerlambat">0</dd>
-        </div>
-      </dl>
-    </section>
-
     <p id="pitaOffline" class="pita-offline tersembunyi" role="status">Sedang offline. Perubahan disimpan di perangkat dan dikirim saat tersambung lagi.</p>
 
-    <div class="grid-utama">
-
-      <!-- FORM TAMBAH / EDIT -->
-      <section class="card">
-        <form id="formAsisten" class="asisten">
-          <label for="ucapan">✨ Tulis atau ucapkan saja</label>
-          <textarea id="ucapan" rows="2" maxlength="300" placeholder="Contoh: besok meeting jam 3 sore, butuh modal 150 ribu"></textarea>
-          <div class="asisten-aksi">
-            <button type="submit" id="btnIsi" class="btn btn-ghost">Isi form</button>
-            <button type="button" id="btnBicara" class="btn btn-ghost tersembunyi" aria-pressed="false">🎤 Bicara</button>
-          </div>
-          <p id="statusAsisten" class="asisten-status" role="status"></p>
-          <p class="asisten-info">Kalimatmu dikirim ke layanan AI pihak ketiga (FableAI). Jangan tulis data rahasia.</p>
-        </form>
-
-        <h2 id="judulForm">Tambah Tugas</h2>
-        <form id="formTugas">
-          <label for="judul">Judul tugas *</label>
-          <input type="text" id="judul" placeholder="Contoh: Kerjakan laporan PKL" maxlength="100" required>
-
-          <label for="deskripsi">Deskripsi</label>
-          <textarea id="deskripsi" rows="3" placeholder="Catatan tambahan (opsional)"></textarea>
-
-          <div class="baris-2">
-            <div>
-              <label for="prioritas">Prioritas</label>
-              <select id="prioritas">
-                <option value="rendah">Rendah</option>
-                <option value="sedang" selected>Sedang</option>
-                <option value="tinggi">Tinggi</option>
-              </select>
-            </div>
-            <div>
-              <label for="kategori">Kategori</label>
-              <select id="kategori">
-                <option value="Sekolah">Sekolah</option>
-                <option value="Pribadi">Pribadi</option>
-                <option value="Kerja">Kerja</option>
-                <option value="Lainnya">Lainnya</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="baris-2">
-            <div>
-              <label for="deadline">Deadline</label>
-              <input type="date" id="deadline">
-            </div>
-            <div>
-              <label for="jam">Jam</label>
-              <input type="time" id="jam" aria-describedby="infoJam">
-            </div>
-          </div>
-          <p id="infoJam" class="asisten-info">Jika lonceng 🔔 aktif, kamu diingatkan 10 menit sebelum dan tepat pada jamnya (WIB).</p>
-
-          <label for="ulang">Ulangi</label>
-          <select id="ulang">
-            <option value="tidak">Tidak</option>
-            <option value="harian">Tiap hari</option>
-            <option value="harikerja">Senin–Jumat</option>
-            <option value="mingguan">Tiap minggu</option>
-            <option value="bulanan">Tiap bulan</option>
-          </select>
-
-          <div id="barisModal" class="baris-2 tersembunyi">
-            <div>
-              <label for="modalUang">Modal (Rp)</label>
-              <input type="text" id="modalUang" inputmode="numeric" placeholder="Opsional" autocomplete="off">
-            </div>
-            <div>
-              <label for="modalKantong">Dari kantong</label>
-              <select id="modalKantong"></select>
-            </div>
-          </div>
-
-          <div class="form-aksi">
-            <button type="submit" id="btnSimpan" class="btn btn-primary">+ Tambah Tugas</button>
-            <button type="button" id="btnBatal" class="btn btn-ghost tersembunyi">Batal</button>
-          </div>
-        </form>
-      </section>
+    <div class="grid-utama satu-kolom">
 
       <!-- DAFTAR TUGAS -->
       <section class="card">
         <div class="list-header">
-          <h2>Daftar Tugas</h2>
+          <h2>Tugas</h2>
           <span id="infoJumlah" class="info-jumlah"></span>
+          <button type="button" id="btnCari" class="btn-kecil btn-edit" aria-expanded="false" aria-controls="toolbar">Cari</button>
           <div class="pilih-tampilan" role="group" aria-label="Tampilan tugas">
             <button type="button" id="btnDaftar">Daftar</button>
             <button type="button" id="btnPapan">Papan</button>
@@ -176,23 +75,23 @@
           </div>
         </div>
 
-        <div class="toolbar">
-          <input type="search" id="inputCari" placeholder="🔍 Cari judul tugas...">
-          <select id="filterStatus">
+        <div id="toolbar" class="toolbar tersembunyi">
+          <input type="search" id="inputCari" placeholder="Cari judul tugas" aria-label="Cari judul tugas">
+          <select id="filterStatus" aria-label="Status">
             <option value="semua">Semua status</option>
             <option value="belum">Belum selesai</option>
             <option value="dikerjakan">Sedang dikerjakan</option>
             <option value="selesai">Selesai</option>
             <option value="sampah" id="opsiSampah">🗑 Sampah</option>
           </select>
-          <select id="filterKategori">
+          <select id="filterKategori" aria-label="Kategori">
             <option value="semua">Semua kategori</option>
             <option value="Sekolah">Sekolah</option>
             <option value="Pribadi">Pribadi</option>
             <option value="Kerja">Kerja</option>
             <option value="Lainnya">Lainnya</option>
           </select>
-          <select id="urutkan">
+          <select id="urutkan" aria-label="Urutan">
             <option value="deadline">Urut: Deadline</option>
             <option value="terbaru">Urut: Terbaru</option>
             <option value="terlama">Urut: Terlama</option>
@@ -208,6 +107,7 @@
       </section>
 
     </div>
+    <button type="button" id="btnTambah" class="btn btn-primary tombol-tambah">+ Tugas</button>
   </main>
 
   <!-- ILUSTRASI DAFTAR KOSONG
@@ -252,6 +152,90 @@
       <path class="gambar-cahaya" d="M38 62l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>
     </svg>
   </template>
+
+  <!-- FORM TAMBAH / EDIT (dibuka tombol "+ Tugas" atau "Edit") -->
+  <dialog id="dialogTugas" class="lembar" aria-labelledby="judulForm">
+    <div class="list-header">
+      <h2 id="judulForm">Tambah Tugas</h2>
+      <button type="button" id="btnBatal" class="btn-kecil btn-edit">Batal</button>
+    </div>
+
+    <form id="formAsisten" class="asisten">
+      <label for="ucapan">✨ Tulis atau ucapkan saja</label>
+      <textarea id="ucapan" rows="2" maxlength="300" placeholder="Contoh: besok meeting jam 3 sore, butuh modal 150 ribu"></textarea>
+      <div class="asisten-aksi">
+        <button type="submit" id="btnIsi" class="btn btn-ghost">Isi form</button>
+        <button type="button" id="btnBicara" class="btn btn-ghost tersembunyi" aria-pressed="false">🎤 Bicara</button>
+      </div>
+      <p id="statusAsisten" class="asisten-status" role="status"></p>
+      <p class="asisten-info">Kalimatmu dikirim ke layanan AI pihak ketiga (FableAI). Jangan tulis data rahasia.</p>
+    </form>
+
+    <form id="formTugas">
+      <label for="judul">Judul tugas *</label>
+      <input type="text" id="judul" placeholder="Contoh: Kerjakan laporan PKL" maxlength="100" required>
+
+      <div class="baris-2">
+        <div>
+          <label for="deadline">Deadline</label>
+          <input type="date" id="deadline">
+        </div>
+        <div>
+          <label for="jam">Jam</label>
+          <input type="time" id="jam" aria-describedby="infoJam">
+        </div>
+      </div>
+      <p id="infoJam" class="asisten-info">Jika lonceng 🔔 aktif, kamu diingatkan 10 menit sebelum dan tepat pada jamnya (WIB).</p>
+
+      <details id="detailLain">
+        <summary>Detail lainnya</summary>
+        <label for="deskripsi">Deskripsi</label>
+        <textarea id="deskripsi" rows="3" placeholder="Catatan tambahan (opsional)"></textarea>
+
+        <div class="baris-2">
+          <div>
+            <label for="prioritas">Prioritas</label>
+            <select id="prioritas">
+              <option value="rendah">Rendah</option>
+              <option value="sedang" selected>Sedang</option>
+              <option value="tinggi">Tinggi</option>
+            </select>
+          </div>
+          <div>
+            <label for="kategori">Kategori</label>
+            <select id="kategori">
+              <option value="Sekolah">Sekolah</option>
+              <option value="Pribadi">Pribadi</option>
+              <option value="Kerja">Kerja</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+        </div>
+
+        <label for="ulang">Ulangi</label>
+        <select id="ulang">
+          <option value="tidak">Tidak</option>
+          <option value="harian">Tiap hari</option>
+          <option value="harikerja">Senin–Jumat</option>
+          <option value="mingguan">Tiap minggu</option>
+          <option value="bulanan">Tiap bulan</option>
+        </select>
+
+        <div id="barisModal" class="baris-2 tersembunyi">
+          <div>
+            <label for="modalUang">Modal (Rp)</label>
+            <input type="text" id="modalUang" inputmode="numeric" placeholder="Opsional" autocomplete="off">
+          </div>
+          <div>
+            <label for="modalKantong">Dari kantong</label>
+            <select id="modalKantong"></select>
+          </div>
+        </div>
+      </details>
+
+      <button type="submit" id="btnSimpan" class="btn btn-primary btn-block">+ Tambah Tugas</button>
+    </form>
+  </dialog>
 
   <!-- MODE FOKUS (tombol "Fokus" pada tugas). Bagian yang tampil diatur data-keadaan, lihat style.css -->
   <dialog id="fokus" class="fokus" aria-labelledby="fokusJudul">

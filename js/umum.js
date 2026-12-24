@@ -104,13 +104,26 @@ document.addEventListener("keydown", (e) => {
 // ---------------- Toast ----------------
 let timerToast;
 
-export function tampilkanToast(teks, error = false) {
+// batalkan (opsional) = fungsi untuk tombol "Batalkan" di dalam toast
+export function tampilkanToast(teks, error = false, batalkan = null) {
   const toast = document.getElementById("toast");
+  // <dialog> selalu paling depan, jadi toast dipindah ke dalamnya selama dialog terbuka
+  (document.querySelector("dialog[open]") || document.body).appendChild(toast);
   toast.textContent = teks;
+  if (batalkan !== null) {
+    const tombol = document.createElement("button");
+    tombol.type = "button";
+    tombol.textContent = "Batalkan";
+    tombol.addEventListener("click", () => {
+      toast.classList.remove("tampil");
+      batalkan();
+    });
+    toast.appendChild(tombol);
+  }
   toast.className = error ? "toast tampil error" : "toast tampil";
 
   clearTimeout(timerToast);   // hentikan timer toast sebelumnya
   timerToast = setTimeout(() => {
     toast.classList.remove("tampil");
-  }, 2500);
+  }, batalkan === null ? 2500 : 6000);
 }

@@ -58,33 +58,42 @@
 
   /* ---------- 1b. Panel ---------- */
   --panel:         #ffffff;    /* panel utama */
-  --panel-tipis:   #f3f8f5;    /* input, baris tugas saat hover */
-  --panel-terang:  #edf3ff;    /* tugas yang sedang dikerjakan */
-  --panel-fokus:   #e3f0e9;    /* tombol saat hover */
+  --panel-tipis:   rgba(255, 255, 255, .55);    /* input, baris tugas saat hover */
+  --panel-terang:  rgba(222, 234, 255, .85);    /* tugas yang sedang dikerjakan */
+  --panel-fokus:   rgba(12, 60, 42, .09);    /* tombol saat hover */
   --panel-tepi:    rgba(12, 60, 42, .12);    /* garis tepi panel */
   --panel-garis:   rgba(12, 60, 42, .12);    /* garis pemisah di dalam panel */
   --tepi-input:    rgba(12, 60, 42, .24);    /* garis tepi kolom isian & dropdown */
 
+  /* kaca: dipakai panel dan bar yang melayang di atas pemandangan (lihat bagian 4) */
+  --kaca:          rgba(255, 255, 255, .76);
+  --kapsul:        rgba(255, 255, 255, .95);   /* pilihan aktif: Daftar | Papan | Kalender */
+  --kaca-tebal:    rgba(255, 255, 255, .88);   /* lembar form & jendela konfirmasi */
+  --kaca-tepi:     rgba(255, 255, 255, .75);
+  --kilau:         inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(255, 255, 255, .28);
+  --buram:         blur(22px) saturate(1.6);
+  --kilau-tombol:  inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 16px -8px rgba(4, 30, 21, .5);
+
   /* ---------- 1c. Warna utama (tinta hijau) ---------- */
-  --tinta:         #0f7a53;   /* WARNA UTAMA: tombol, link, judul brand */
-  --tinta-gelap:   #0b5f41;   /* tombol utama saat hover, sisi bawah tombol */
+  --tinta:         #0a6343;   /* WARNA UTAMA: tombol, link, judul brand */
+  --tinta-gelap:   #084f36;   /* tombol utama saat hover, sisi bawah tombol */
   --tinta-muda:    rgba(15, 122, 83, .10);  /* latar tombol Edit saat hover */
   --tinta-garis:   rgba(15, 122, 83, .40);  /* tepi kotak status */
   --teks-tombol:   #ffffff;                 /* tulisan di atas tombol berwarna */
 
   /* ---------- 1d. Warna teks ---------- */
   --teks:             #123c2e;   /* teks utama */
-  --teks-pudar:       #48635a;   /* teks keterangan */
+  --teks-pudar:       #36524a;   /* teks keterangan */
   --teks-langit:      #1f4c4a;   /* keterangan di atas langit */
   --teks-placeholder: #60776f;   /* contoh isi di dalam input */
   --putih:            #ffffff;
 
   /* ---------- 1e. Warna status ---------- */
-  --hijau:         #15803d;                  /* selesai, prioritas rendah */
-  --hijau-gelap:   #116632;                  /* tombol Selesai saat hover */
+  --hijau:         #0f6430;                  /* selesai, prioritas rendah */
+  --hijau-gelap:   #0b4d24;                  /* tombol Selesai saat hover */
   --hijau-muda:    rgba(21, 128, 61, .12);   /* latar tombol Pulihkan saat hover */
-  --merah:         #c8323a;                  /* hapus, terlambat, prioritas tinggi */
-  --merah-gelap:   #a8262d;                  /* tombol Konfirmasi saat hover */
+  --merah:         #ab2029;                  /* hapus, terlambat, prioritas tinggi */
+  --merah-gelap:   #8d1820;                  /* tombol Konfirmasi saat hover */
   --merah-muda:    rgba(200, 50, 58, .12);   /* latar label Terlambat */
   --kuning:        #d99a00;                  /* titik prioritas sedang */
   --stabilo:       #ffe680;                  /* label "Hari ini" */
@@ -94,18 +103,18 @@
   --garis-putus:   rgba(12, 60, 42, .24);    /* garis putus-putus: sampah */
 
   /* ---------- 1f. Notifikasi & jendela konfirmasi ---------- */
-  --toast-latar:   #123c2e;                  /* toast biasa */
-  --toast-error:   #b32a32;                  /* toast gagal */
+  --toast-latar:   rgba(18, 60, 46, .82);                  /* toast biasa */
+  --toast-error:   rgba(160, 32, 42, .88);                  /* toast gagal */
   --toast-tepi:    rgba(255, 255, 255, .18);
-  --latar-modal:   rgba(8, 40, 30, .55);     /* lapisan gelap di belakang modal */
+  --latar-modal:   rgba(8, 40, 30, .34);     /* lapisan gelap di belakang modal */
 
   /* ---------- 1g. Bayangan ---------- */
-  --bayangan:            0 14px 30px -12px rgba(6, 48, 32, .38);  /* panel */
+  --bayangan:            0 18px 40px -16px rgba(6, 48, 32, .34);  /* panel */
   --bayangan-modal:      0 26px 60px rgba(4, 30, 21, .38);
   --bayangan-toast:      0 12px 28px rgba(4, 30, 21, .32);
 
   /* ---------- 1h. Huruf ---------- */
-  --font:          "Plus Jakarta Sans", system-ui, sans-serif;
+  --font:          -apple-system, "Plus Jakarta Sans", system-ui, sans-serif;
   --ukuran-dasar:  15px;      /* teks biasa, input, tombol */
   --ukuran-xs:     .8rem;     /* label kecil di bawah judul tugas */
   --ukuran-sm:     .85rem;    /* label form, tombol kecil, keterangan */
@@ -135,14 +144,16 @@
   --matahari-besar: 88px;     /* garis tengah matahari */
 
   /* ---------- 1j. Sudut melengkung ---------- */
-  --radius-besar:  18px;      /* panel, modal */
-  --radius:        12px;      /* baris tugas, toast */
-  --radius-kecil:  9px;       /* input, tombol */
+  --radius-besar:  28px;      /* panel, modal */
+  --radius:        18px;      /* baris tugas, toast */
+  --radius-kecil:  14px;       /* input, tombol */
   --radius-pil:    99px;      /* label bulat */
+  --bentuk-ikon:   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M100.0 50.0L99.8 72.1L99.3 79.1L98.4 84.0L97.2 87.9L95.6 91.0L93.5 93.5L91.0 95.6L87.9 97.2L84.0 98.4L79.1 99.3L72.1 99.8L50.0 100.0L27.9 99.8L20.9 99.3L16.0 98.4L12.1 97.2L9.0 95.6L6.5 93.5L4.4 91.0L2.8 87.9L1.6 84.0L0.7 79.1L0.2 72.1L0.0 50.0L0.2 27.9L0.7 20.9L1.6 16.0L2.8 12.1L4.4 9.0L6.5 6.5L9.0 4.4L12.1 2.8L16.0 1.6L20.9 0.7L27.9 0.2L50.0 0.0L72.1 0.2L79.1 0.7L84.0 1.6L87.9 2.8L91.0 4.4L93.5 6.5L95.6 9.0L97.2 12.1L98.4 16.0L99.3 20.9L99.8 27.9Z'/%3E%3C/svg%3E");
 
   /* ---------- 1k. Kecepatan animasi ---------- */
   --cepat:         .15s;
   --sedang:        .25s;
+  --pegas:         cubic-bezier(.34, 1.45, .64, 1);   /* sedikit memantul, seperti iOS */
   --lambat:        1.2s;      /* matahari naik */
   --awan-lambat:   110s;      /* waktu awan menyeberangi layar */
   --pesawat-lewat: 38s;       /* jarak waktu pesawat kertas melintas */
@@ -177,12 +188,18 @@
 
   /* panel */
   --panel:         #15273a;
-  --panel-tipis:   #1d3349;
-  --panel-terang:  #1f3a5f;
-  --panel-fokus:   #294560;
+  --panel-tipis:   rgba(255, 255, 255, .07);
+  --panel-terang:  rgba(92, 146, 232, .24);
+  --panel-fokus:   rgba(255, 255, 255, .13);
   --panel-tepi:    rgba(255, 255, 255, .12);
   --panel-garis:   rgba(255, 255, 255, .13);
   --tepi-input:    rgba(255, 255, 255, .28);
+
+  --kaca:          rgba(21, 39, 58, .56);
+  --kapsul:        rgba(255, 255, 255, .17);
+  --kaca-tebal:    rgba(24, 42, 62, .86);
+  --kaca-tepi:     rgba(255, 255, 255, .17);
+  --kilau:         inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -1px 0 rgba(255, 255, 255, .05);
 
   /* warna utama: hijau yang lebih terang supaya terbaca di latar gelap */
   --tinta:         #5fdca9;
@@ -210,9 +227,9 @@
   --garis-putus:   rgba(255, 255, 255, .26);
 
   /* notifikasi & jendela konfirmasi */
-  --toast-latar:   #2b4866;
-  --toast-error:   #a92b35;
-  --latar-modal:   rgba(3, 8, 18, .68);
+  --toast-latar:   rgba(43, 72, 102, .82);
+  --toast-error:   rgba(169, 43, 53, .88);
+  --latar-modal:   rgba(3, 8, 18, .46);
 
   /* bayangan */
   --bayangan:       0 14px 30px -12px rgba(0, 0, 0, .60);
@@ -278,17 +295,16 @@ a {
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--panel-tepi);
   border-radius: 50%;
-  background: var(--panel);
   font-size: 1.15rem;
   line-height: 1;
   cursor: pointer;
-  transition: background var(--cepat), transform var(--sedang) ease;
+  transition: transform .4s var(--pegas);
 }
 
+.btn-tema:active { scale: .9; }
+
 .btn-tema:hover {
-  background: var(--panel-fokus);
   transform: rotate(-18deg);
 }
 
@@ -409,7 +425,13 @@ option {
   position: fixed;
   inset: calc(var(--horison) + 36px) 0 0;
   z-index: -1;
-  background: var(--tanah);
+  /* cahaya lembut, supaya kaca di atasnya tidak terlihat polos */
+  background:
+    linear-gradient(var(--tanah), transparent 180px),
+    radial-gradient(60vmax 44vmax at 0% 22%, var(--bukit-tengah), transparent 70%),
+    radial-gradient(56vmax 48vmax at 104% 58%, var(--bukit-jauh), transparent 72%),
+    radial-gradient(50vmax 36vmax at 18% 108%, var(--bukit-jauh), transparent 70%),
+    var(--tanah);
 }
 
 .sekolah {
@@ -477,12 +499,45 @@ option {
 /* =========================================================
    4. PANEL & BRAND
    ========================================================= */
+/* bahan kaca: tembus, buram, dan tepinya berkilau */
 .auth-card,
 .card,
-.stats {
-  background: var(--panel);
-  border: 1px solid var(--panel-tepi);
-  box-shadow: var(--bayangan);
+.stats,
+.menu,
+.pasang,
+.btn-tema,
+.topbar .btn-ghost {
+  background: var(--kaca);
+  border: 1px solid var(--kaca-tepi);
+  box-shadow: var(--kilau), var(--bayangan);
+  -webkit-backdrop-filter: var(--buram);
+  backdrop-filter: var(--buram);
+}
+
+/* di halaman login, matahari/bulan ada tepat di belakang kotaknya: kacanya lebih tebal supaya tulisan jelas */
+.auth-card { background: var(--kaca-tebal); }
+
+/* lengkungan halus seperti iOS. Browser yang belum mengenal corner-shape memakai lengkungan biasa */
+.auth-card, .card, .stats, .pasang, .modal, .lembar, .tugas, .kolom, .kantong, .cek,
+input, select, textarea,
+.tugas-isi.bisa-diklik, .subtugas-hapus, .kal-geser, .kal-kisi, .kal-rak, .btn-halaman, .pita-offline, .pilihan-jenis, .pilihan-jenis span, .form-kantong, .grafik-minggu { corner-shape: squircle; }
+
+/* lengkungan squircle terlihat lebih kecil daripada lengkungan biasa, jadi radiusnya diperbesar */
+@supports (corner-shape: squircle) {
+  :root { --radius-besar: 46px; --radius: 30px; --radius-kecil: 24px; }
+  .pasang { border-radius: 36px !important; }
+  .cek    { border-radius: 14px !important; }
+}
+
+/* ikon: bentuknya dipotong dengan gambar, jadi sama halusnya di semua browser */
+.brand-icon, .pasang img, .kantong-ikon {
+  -webkit-mask: var(--bentuk-ikon) center / 100% 100% no-repeat;
+  mask: var(--bentuk-ikon) center / 100% 100% no-repeat;
+}
+
+/* perangkat yang meminta tampilan tanpa tembus pandang */
+@media (prefers-reduced-transparency: reduce) {
+  :root, :root[data-tema="gelap"] { --kaca: var(--panel); --kaca-tebal: var(--panel); --buram: none; }
 }
 
 .brand {
@@ -588,19 +643,16 @@ textarea {
 .btn {
   padding: 11px 20px;
   border: none;
-  border-radius: var(--radius-kecil);
+  border-radius: var(--radius-pil);
   font: inherit;
   font-size: var(--ukuran-dasar);
   font-weight: var(--tebal);
   cursor: pointer;
-  transition: background var(--cepat), transform .1s;
+  transition: background var(--cepat), transform .35s var(--pegas);
 }
 
-/* ditekan: tombol turun, sisi bawahnya hilang */
-.btn:active {
-  transform: translateY(3px);
-  box-shadow: none;
-}
+/* ditekan: mengecil sedikit lalu memantul */
+.btn:active { transform: scale(.96); }
 
 .btn:disabled {
   opacity: .6;
@@ -616,7 +668,7 @@ textarea {
 .btn-primary {
   background: var(--tinta);
   color: var(--teks-tombol);
-  box-shadow: 0 4px 0 var(--tinta-gelap);
+  box-shadow: var(--kilau-tombol);
 }
 
 .btn-primary:hover {
@@ -638,7 +690,7 @@ textarea {
 .btn-bahaya {
   background: var(--merah);
   color: var(--teks-tombol);
-  box-shadow: 0 4px 0 var(--merah-gelap);
+  box-shadow: var(--kilau-tombol);
 }
 
 .btn-bahaya:hover {
@@ -647,9 +699,9 @@ textarea {
 
 /* --- tombol kecil di baris tugas --- */
 .btn-kecil {
-  padding: 6px 10px;
+  padding: 6px 12px;
   border: none;
-  border-radius: var(--radius-kecil);
+  border-radius: var(--radius-pil);
   background: transparent;
   font: inherit;
   font-size: var(--ukuran-sm);
@@ -771,10 +823,6 @@ body.memuat .app {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.topbar .btn-ghost {
-  background: var(--panel);
 }
 
 .topbar .btn-ghost:hover {
@@ -1038,23 +1086,29 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
   transform: translateX(4px);
 }
 
-/* kotak status di kiri (hanya penanda, tidak bisa diklik) */
+/* kotak centang di kiri. ::before memperluas daerah ketuknya menjadi sekitar 44px */
 .cek {
+  position: relative;
   display: grid;
+  padding: 0;
   place-items: center;
   justify-self: center;
   width: 22px;
   height: 22px;
   margin-top: 1px;
   border: 2px solid var(--tinta-garis);
-  border-radius: 7px;
-  background: var(--panel);
+  border-radius: 9px;
+  background: var(--panel-tipis);
   color: var(--teks-tombol);
   font-size: var(--ukuran-xs);
   font-weight: var(--tebal-sekali);
-  cursor: default;
+  font-family: inherit;
+  cursor: pointer;
   transition: background var(--cepat), border-color var(--cepat), transform var(--sedang) ease;
 }
+
+.cek::before { content: ""; position: absolute; inset: -13px; }
+.cek:hover   { border-color: var(--tinta); }
 
 /* judul & deskripsi tugas */
 .tugas-isi {
@@ -1076,7 +1130,7 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
   overflow-wrap: anywhere;
 }
 
-/* tugas bisa diklik untuk mulai dikerjakan */
+/* ketuk tugas untuk membuka rinciannya */
 .tugas-isi.bisa-diklik {
   cursor: pointer;
   border-radius: var(--radius-kecil);
@@ -1118,7 +1172,7 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
 .badge.sedang::before { background: var(--kuning); }
 .badge.tinggi::before { background: var(--merah); }
 .badge.tinggi         { color: var(--merah); }
-.badge.hijau          { color: var(--hijau); }
+.badge.lewat          { color: var(--merah); }
 
 /* label berbentuk pil: Hari ini, Terlambat, Sedang dikerjakan */
 .badge.kuning,
@@ -1139,6 +1193,48 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
   justify-content: flex-end;
   gap: 4px;
 }
+
+
+/* rincian tugas: tombol dan langkah hanya ada saat kartunya dibuka */
+.tugas .aksi { grid-column: 2; justify-content: flex-start; margin: 8px 0 0 -4px; }
+.tugas .aksi .btn-kecil { min-height: 44px; }
+.tugas .aksi .btn-hapus { margin-left: auto; }
+.tugas.terbuka { background: var(--panel-tipis); border-color: var(--panel-tepi); }
+
+/* judul kelompok: Terlambat, Hari ini, Berikutnya, ... */
+.kelompok { margin: 16px 0 2px 10px; color: var(--teks-pudar); font-size: var(--ukuran-sm); font-weight: var(--tebal); }
+.kelompok:first-child { margin-top: 0; }
+.kelompok-0 { color: var(--merah); }
+.kelompok-1 { color: var(--tinta); }
+.lihat-selesai { align-self: center; min-height: 44px; margin-top: 12px; }
+
+/* tombol "+ Tugas" yang selalu terlihat */
+.tombol-tambah { position: fixed; right: max(20px, calc((100vw - 1072px) / 2)); bottom: 28px; z-index: 70; min-height: 48px; }
+
+/* lembar form tambah / edit */
+.lembar {
+  width: min(520px, 100%);
+  max-width: none;
+  max-height: calc(100% - 48px);
+  margin: auto;
+  padding: 24px;
+  overflow-y: auto;
+  border: 1px solid var(--kaca-tepi);
+  border-radius: var(--radius-besar);
+  background: var(--kaca-tebal);
+  box-shadow: var(--kilau), var(--bayangan-modal);
+  color: var(--teks);
+  opacity: 0;
+  transform: translateY(60px);
+  transition: transform .42s cubic-bezier(.2, .9, .25, 1), opacity .25s ease, display .42s allow-discrete, overlay .42s allow-discrete;
+}
+/* buramnya di ::backdrop, bukan di lembar: backdrop-filter pada lembar membuat toast ikut tergulung */
+.lembar::backdrop { background: var(--latar-modal); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.lembar[open] { opacity: 1; transform: none; }
+@starting-style { .lembar[open] { opacity: 0; transform: translateY(60px); } }
+.lembar .btn-kecil { min-height: 44px; }
+.lembar summary { min-height: 44px; margin-top: 12px; padding: 12px 0; color: var(--tinta); font-size: var(--ukuran-md); font-weight: var(--tebal); cursor: pointer; }
+.lembar summary + label { margin-top: 0; }
 
 
 /* =========================================================
@@ -1366,17 +1462,33 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
 
 /* tombol Daftar | Papan */
 .pilih-tampilan {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   align-self: center;
   padding: 3px;
-  border-radius: var(--radius-kecil);
+  border-radius: var(--radius-pil);
   background: var(--panel-fokus);
 }
 
+/* kapsul yang bergeser ke pilihan aktif (--pilihan diisi app.js: 0, 1, atau 2) */
+.pilih-tampilan::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc((100% - 6px) / 3);
+  border-radius: var(--radius-pil);
+  background: var(--kapsul);
+  box-shadow: var(--kilau), 0 3px 8px -3px rgba(4, 30, 21, .4);
+  transform: translateX(calc(var(--pilihan, 0) * 100%));
+  transition: transform .4s var(--pegas);
+}
+
 .pilih-tampilan button {
+  position: relative;
+  min-height: 36px;
   padding: 6px 14px;
   border: none;
-  border-radius: 7px;
   background: none;
   color: var(--teks-pudar);
   font: inherit;
@@ -1385,16 +1497,12 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
   cursor: pointer;
 }
 
-.pilih-tampilan button[aria-pressed="true"] {
-  background: var(--panel);
-  color: var(--tinta);
-}
+.pilih-tampilan button[aria-pressed="true"] { color: var(--tinta); }
 
 .list-header h2 { flex: 1; }
 
-/* mode lebar (Papan & Kalender): selebar halaman, form pindah ke bawahnya */
-.grid-utama.mode-lebar { grid-template-columns: 1fr; }
-.mode-lebar > .card:last-child { order: -1; }
+/* halaman Tugas: daftar selebar halaman, formnya di lembar terpisah */
+.grid-utama.satu-kolom { grid-template-columns: minmax(0, 1fr); }
 
 .daftar-tugas.papan {
   display: grid;
@@ -1530,7 +1638,7 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
 }
 
 .kal-kotak:hover    { background: var(--panel-tipis); }
-.kal-kotak.luar     { background: var(--panel-tipis); }
+.kal-kotak.luar     { background: var(--panel); opacity: .7; }
 .kal-kotak.dipilih  { box-shadow: inset 0 0 0 2px var(--tinta); }
 .kal-kotak.sasaran  { background: var(--panel-fokus); box-shadow: inset 0 0 0 2px var(--tinta); }
 
@@ -1709,6 +1817,8 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
   justify-content: center;
   padding: 16px;
   background: var(--latar-modal);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   animation: muncul var(--cepat) ease;
 }
 
@@ -1717,11 +1827,11 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
   width: 100%;
   max-width: var(--lebar-modal);
   padding: 26px 24px 22px;
-  border: 1px solid var(--panel-tepi);
+  border: 1px solid var(--kaca-tepi);
   border-radius: var(--radius-besar);
-  background: var(--panel);
-  box-shadow: var(--bayangan-modal);
-  animation: naik .2s ease;
+  background: var(--kaca-tebal);
+  box-shadow: var(--kilau), var(--bayangan-modal);
+  animation: naik .35s var(--pegas);
 }
 
 .modal h2 {
@@ -1760,11 +1870,14 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
   bottom: calc(24px + var(--aman-bawah));
   left: 50%;
   z-index: 100;
+  width: max-content;
   max-width: calc(100% - 32px);
   padding: 12px 20px;
   border: 1px solid var(--toast-tepi);
-  border-radius: var(--radius);
+  border-radius: 24px;
   background: var(--toast-latar);
+  -webkit-backdrop-filter: var(--buram);
+  backdrop-filter: var(--buram);
   color: var(--putih);
   font-size: var(--ukuran-md);
   font-weight: var(--tebal-biasa);
@@ -1772,13 +1885,15 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
   /* posisi awal: tersembunyi di bawah layar */
   opacity: 0;
   transform: translateX(-50%) translateY(120px);
-  transition: transform var(--sedang) ease, opacity var(--sedang) ease;
+  transition: transform .45s var(--pegas), opacity var(--sedang) ease;
 }
 
 .toast.tampil {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+.toast button { min-height: 32px; margin-left: 12px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: var(--tebal); text-decoration: underline; cursor: pointer; }
 
 .toast.error {
   background: var(--toast-error);
@@ -1806,13 +1921,11 @@ body::before {
   gap: 12px;
   margin: var(--jarak-panel) 0;
   padding: 12px 14px;
-  border: 1px solid var(--panel-tepi);
-  border-radius: var(--radius);
-  background: var(--panel);
+  border-radius: 22px;
   font-size: var(--ukuran-md);
 }
 
-.auth-card .pasang { margin: 20px 0 0; background: var(--panel-tipis); }
+.auth-card .pasang { margin: 20px 0 0; background: var(--panel-tipis); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .pasang img        { flex: none; border-radius: 10px; }
 .pasang details,
 .pasang > span     { flex: 1; padding-top: 8px; font-weight: var(--tebal-biasa); }
@@ -1868,8 +1981,7 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
   gap: 4px;
   margin: 0 auto;
   padding: 4px;
-  border-radius: var(--radius);
-  background: var(--panel);
+  border-radius: var(--radius-pil);
 }
 
 .menu a {
@@ -1878,7 +1990,7 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
   gap: 8px;
   min-height: 40px;
   padding: 0 16px;
-  border-radius: var(--radius-kecil);
+  border-radius: var(--radius-pil);
   color: var(--teks-pudar);
   font-weight: var(--tebal-biasa);
   text-decoration: none;
@@ -1952,7 +2064,7 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
 }
 
 .kantong > *      { grid-column: 1 / -1; }
-.kantong-ikon     { grid-column: 1; font-size: 1.3rem; }
+.kantong-ikon     { grid-column: 1; display: grid; place-items: center; width: 42px; height: 42px; background: var(--panel-fokus); font-size: 1.3rem; }
 .kantong h3       { grid-column: 2; font-size: var(--ukuran-md); overflow-wrap: anywhere; }
 .kantong > strong { margin-top: 4px; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .kantong p        { margin-top: 4px; color: var(--teks-pudar); font-size: var(--ukuran-sm); }
@@ -2001,18 +2113,21 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
 
 @media (max-width: 760px) {
   .halaman-uang { --horison: calc(250px + var(--aman-atas)); }
+  :root { --dasar: max(12px, calc(var(--aman-bawah) - 8px)); }   /* jarak bilah menu ke bawah layar */
 
   .menu {
     position: fixed;
-    inset: auto 0 0;
+    inset: auto 16px var(--dasar);
     z-index: 80;
     gap: 0;
-    padding: 6px 12px calc(6px + var(--aman-bawah));
-    border-top: 1px solid var(--panel-tepi);
-    border-radius: 0;
   }
   .menu a     { flex: 1; justify-content: center; gap: 6px; min-height: 46px; padding: 0 4px; font-size: var(--ukuran-sm); }
-  .toast      { bottom: calc(76px + var(--aman-bawah)); }
+  .toast      { bottom: calc(70px + var(--dasar)); }
+  .tombol-tambah { right: 16px; bottom: calc(68px + var(--dasar)); }
+  body:has(.tombol-tambah) .toast { bottom: calc(126px + var(--dasar)); }
+  body:has(.tombol-tambah) .container { padding-bottom: calc(140px + var(--dasar)); }
+  /* HP: lembar menempel di bawah layar */
+  .lembar { width: 100%; max-height: calc(100% - 24px - var(--aman-atas)); margin: auto 0 0; padding: 18px 16px calc(20px + var(--aman-bawah)); border-radius: var(--radius-besar) var(--radius-besar) 0 0; }
   body:has(.menu) .container { padding-bottom: calc(90px + var(--aman-bawah)); }
   .daftar-kantong { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -2089,10 +2204,11 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
   margin: 0;
   padding: calc(24px + var(--aman-atas)) 24px calc(24px + var(--aman-bawah));
   border: 0;
-  background: var(--panel);
+  background: var(--kaca-tebal);
   color: var(--teks);
   text-align: center;
 }
+.fokus::backdrop { -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); }
 .fokus[open]  { display: flex; flex-direction: column; justify-content: center; align-items: center; overflow-y: auto; }
 .fokus > *    { flex: none; width: 100%; max-width: 360px; }
 .fokus h2     { margin-top: 6px; font-size: var(--judul-sedang); overflow-wrap: anywhere; }
@@ -2121,7 +2237,7 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
 /* --- HP: layar ≤ 640px --- */
 @media (max-width: 640px) {
   :root {
-    --horison: calc(390px + var(--aman-atas));                      /* bukit lebih rendah: matahari di bawah sapaan */
+    --horison: calc(350px + var(--aman-atas));                      /* bukit lebih rendah: matahari di bawah sapaan */
     --matahari-besar: 74px;
   }
 
@@ -2148,11 +2264,11 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
   }
 
   .jalur {
-    top: 156px;
+    top: 132px;
     left: 44px;
     right: auto;
     width: calc(100% - 100px);
-    height: 86px;
+    height: 58px;
   }
 
   .sekolah {

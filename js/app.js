@@ -7,7 +7,7 @@
 // =========================================================
 import { db, tungguTerkirim } from "./firebase.js";
 import {
-  bandingkanWaktu, buatElemen, cocokkanKantong, formatJam, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang, sudahLewat
+  bandingkanWaktu, buatElemen, cocokkanKantong, formatJam, formatTanggal, formatWaktuDekat, isiPilihanKantong, kunciTanggal, rapikanKolomUang, sudahLewat
 } from "./bantu.js";
 import { gambarKalender, jumlahDiBulan } from "./kalender.js";
 import { berulang, buatPenerus, teksUlang } from "./ulang.js";
@@ -36,6 +36,8 @@ const inputKantong   = document.getElementById("modalKantong");
 const judulForm      = document.getElementById("judulForm");
 const btnSimpan      = document.getElementById("btnSimpan");
 const btnBatal       = document.getElementById("btnBatal");
+const dialogTugas    = document.getElementById("dialogTugas");
+const detailLain     = document.getElementById("detailLain");
 
 const inputCari      = document.getElementById("inputCari");
 const filterStatus   = document.getElementById("filterStatus");
@@ -46,7 +48,7 @@ const infoJumlah     = document.getElementById("infoJumlah");
 const paginasi       = document.getElementById("paginasi");
 
 // ---------------- Pengaturan ----------------
-const PER_HALAMAN = 5;                                    // jumlah tugas per halaman
+const PER_HALAMAN = 10;                                   // jumlah tugas per halaman
 const NILAI_PRIORITAS = { tinggi: 1, sedang: 2, rendah: 3 }; // angka kecil = lebih penting
 
 // ---------------- Variabel global ----------------
@@ -59,6 +61,7 @@ let editId = null;      // null = mode tambah, berisi id = mode edit
 let halaman = 1;        // halaman daftar yang sedang dibuka
 let tampilan = "daftar"; // "daftar", "papan" (Kanban), atau "kalender"
 let pertamaMuat = true; // true sampai data pertama datang (belum perlu animasi)
+let kartuTerbuka = null; // id tugas yang rinciannya sedang dibuka
 let langkahTerbuka = {}; // tugas yang daftar langkahnya dibuka, contoh: { "0003": true }
 let ketikanLangkah = {}; // tulisan yang belum disimpan di kolom "Tambah langkah"
 let animasiAktif = {};  // animasi yang sedang berjalan, contoh: { "0003": { kelas: "baru", mulai: 1730000000000 } }
@@ -212,6 +215,7 @@ formTugas.addEventListener("submit", async (e) => {
   const modal = bacaRupiah(inputModal.value);
   if (modal > 0 && inputKantong.value === "") {
     tampilkanToast("Pilih kantong untuk modalnya", true);
+    detailLain.open = true;
     inputKantong.focus();
     return;
   }
@@ -233,19 +237,21 @@ formTugas.addEventListener("submit", async (e) => {
   }
 
   btnSimpan.disabled = true;
+  let pesan = "";
   try {
     if (editId !== null) {
       // UPDATE
       data.updatedAt = serverTimestamp();
       await ubahDokumen(dokumenTugas(editId), data);
-      tampilkanToast("Tugas berhasil diperbarui ✏️");
+      pesan = "Tugas diperbarui ✅";
     } else {
       // CREATE
       await tambahTugasBernomor(data);
       halaman = 1;   // kembali ke halaman 1 agar tugas baru terlihat
-      tampilkanToast("Tugas berhasil ditambahkan ✅");
+      pesan = "Tugas ditambahkan ✅";
     }
-    resetForm();
+    tutupForm();
+    tampilkanToast(pesan);   // setelah form ditutup, supaya toast-nya tidak ikut tertutup
   } catch (err) {
     tampilkanToast("Gagal menyimpan: " + err.message, true);
   }
@@ -297,16 +303,26 @@ async function tambahTugasBernomor(data, idAsal) {
 
 // Ubah tampilan form: mode Tambah atau mode Edit
 function aturModeForm(modeEdit) {
-  if (modeEdit) {
-    judulForm.textContent = "Edit Tugas";
-    btnSimpan.textContent = "Simpan Perubahan";
-    btnBatal.classList.remove("tersembunyi");
-  } else {
-    judulForm.textContent = "Tambah Tugas";
-    btnSimpan.textContent = "+ Tambah Tugas";
-    btnBatal.classList.add("tersembunyi");
-  }
+  judulForm.textContent = modeEdit ? "Edit Tugas" : "Tambah Tugas";
+  btnSimpan.textContent = modeEdit ? "Simpan Perubahan" : "+ Tambah Tugas";
+  document.getElementById("formAsisten").classList.toggle("tersembunyi", modeEdit);
 }
+
+function bukaForm() {
+  if (!dialogTugas.open) dialogTugas.showModal();
+  // "Detail lainnya" langsung terbuka jika ada isinya
+  detailLain.open = inputDeskripsi.value !== "" || inputUlang.value !== "tidak" || inputModal.value !== "";
+  dialogTugas.scrollTop = 0;
+}
+
+function tutupForm() {
+  resetForm();
+  dialogTugas.close();
+}
+
+document.getElementById("btnTambah").addEventListener("click", bukaForm);
+// Ditutup dengan Esc: ketikan tugas baru disimpan, tapi mode edit dibatalkan
+dialogTugas.addEventListener("close", () => { if (editId !== null) resetForm(); });
 
 // Isi form dengan data tugas yang mau diedit
 function mulaiEdit(id) {
@@ -331,8 +347,7 @@ function mulaiEdit(id) {
 
   editId = id;
   aturModeForm(true);
-  inputJudul.focus();
-  formTugas.scrollIntoView({ behavior: "smooth", block: "start" });
+  bukaForm();
 }
 
 // Isi form dari hasil asisten AI. Belum disimpan, pengguna memeriksanya dulu.
@@ -346,9 +361,11 @@ function isiDariAsisten(t) {
   inputDeadline.value  = t.deadline || "";
   inputJam.value       = t.jam || "";
   inputUlang.value     = t.ulang;
+  bukaForm();   // sekaligus membuka "Detail lainnya" jika terisi
   if (!t.modal) return "";
   if (kantong.length === 0) return "Modalnya belum terisi karena kamu belum punya kantong di Keuangan.";
 
+  detailLain.open = true;
   inputModal.value = t.modal.toLocaleString("id-ID");
   inputKantong.value = cocokkanKantong(t.kantong, kantong);
   return inputKantong.value === "" ? "Pilih juga kantong untuk modalnya." : "";
@@ -361,7 +378,7 @@ function resetForm() {
   aturModeForm(false);
 }
 
-btnBatal.addEventListener("click", resetForm);
+btnBatal.addEventListener("click", tutupForm);
 rapikanKolomUang(inputModal);
 
 // =========================================================
@@ -508,7 +525,8 @@ async function tandaiSelesai(id) {
     }
     batch.update(dokumenTugas(id), ubahan);
     await tungguJikaOnline(batch.commit());
-    tampilkanToast(pakaiModal ? "Selesai ✅ " + formatRupiah(t.modal) + " dicatat keluar" : "Tugas selesai ✅");
+    tampilkanToast(pakaiModal ? "Selesai ✅ " + formatRupiah(t.modal) + " dicatat keluar" : "Tugas selesai ✅",
+      false, () => batalSelesai(id));
     kirimPesawat(titikAwal);
     if (pakaiModal) kabariBatas(user);
   } catch (err) {
@@ -537,7 +555,8 @@ async function lanjutkanTugasBerulang() {
     for (const t of semuaTugas.filter(perluPenerus)) {
       const penerus = buatPenerus(t, kunciTanggal(new Date()));
       if (await tambahTugasBernomor(penerus, t.id) !== null) {
-        tampilkanToast("Selesai ✅ Berikutnya: " + formatTanggal(penerus.deadline) + " 🔁");
+        tampilkanToast("Selesai ✅ Berikutnya: " + formatTanggal(penerus.deadline) + " 🔁",
+          false, () => batalSelesai(t.id));
       }
     }
   } catch (err) {
@@ -743,8 +762,27 @@ function kembalikanFokus(kunci) {
 // =========================================================
 function ambilTugasTerfilter() {
   const hasil = semuaTugas.filter(lolosFilter);
-  hasil.sort(bandingkan);
+  hasil.sort((a, b) => (dikelompokkan() ? kelompok(a) - kelompok(b) : 0) || bandingkan(a, b));
   return hasil;
+}
+
+// Daftar yang diurutkan menurut deadline dibagi menjadi kelompok ini
+const KELOMPOK = ["Terlambat", "Hari ini", "Berikutnya", "Tanpa deadline", "Selesai"];
+
+function dikelompokkan() {
+  return tampilan === "daftar" && urutkan.value === "deadline" && filterStatus.value !== "sampah";
+}
+
+function kelompok(t) {
+  if (t.selesai) return 4;
+  if (cekTerlambat(t)) return 0;
+  if (!t.deadline) return 3;
+  return t.deadline === hariIni ? 1 : 2;
+}
+
+// Di daftar biasa, tugas selesai disimpan di balik tombol "Lihat tugas selesai"
+function sembunyikanSelesai() {
+  return tampilan === "daftar" && filterStatus.value === "semua" && inputCari.value.trim() === "";
 }
 
 // Mengembalikan true jika tugas boleh ditampilkan
@@ -765,6 +803,9 @@ function lolosFilter(t) {
   }
 
   // 3. Filter status
+  if (t.selesai && sembunyikanSelesai()) {
+    return false;
+  }
   if (filterStatus.value === "selesai" && t.selesai === false) {
     return false;
   }
@@ -834,6 +875,25 @@ filterStatus.addEventListener("change", gantiFilter);
 filterKategori.addEventListener("change", gantiFilter);
 urutkan.addEventListener("change", gantiFilter);
 
+// Tombol "Cari": membuka baris cari & saring. Ditutup lagi = pencarian dan saringan dihapus.
+const btnCari = document.getElementById("btnCari");
+
+function aturToolbar(buka) {
+  document.getElementById("toolbar").classList.toggle("tersembunyi", !buka);
+  btnCari.setAttribute("aria-expanded", buka);
+  btnCari.textContent = buka ? "Tutup" : "Cari";
+}
+
+btnCari.addEventListener("click", () => {
+  const buka = btnCari.getAttribute("aria-expanded") === "false";
+  aturToolbar(buka);
+  if (buka) {
+    inputCari.focus();
+  } else {
+    hapusFilter();
+  }
+});
+
 // =========================================================
 // 8. STATISTIK
 // =========================================================
@@ -857,10 +917,6 @@ function hitungStatistik() {
     persen = Math.round((selesai / total) * 100);
   }
 
-  ubahAngka("statTotal", total, "");
-  ubahAngka("statSelesai", selesai, "");
-  ubahAngka("statBelum", belum, "");
-  ubahAngka("statTerlambat", terlambat, "");
   ubahAngka("persenText", persen, "%");
 
   aturMatahari(persen);
@@ -958,6 +1014,7 @@ function render() {
   if (list.length === 0) {
     infoJumlah.textContent = "0 tugas";
     daftarTugas.appendChild(pilihTampilanKosong());
+    tambahTombolSelesai();
     return;
   }
 
@@ -980,12 +1037,17 @@ function render() {
   const awal = (halaman - 1) * PER_HALAMAN;                // hal 1 → 0, hal 2 → 5, hal 3 → 10
   const potongan = list.slice(awal, awal + PER_HALAMAN);
 
-  infoJumlah.textContent = "Menampilkan " + (awal + 1) + "–" + (awal + potongan.length)
-                         + " dari " + list.length + " tugas";
+  infoJumlah.textContent = list.length + " tugas";
 
-  for (let i = 0; i < potongan.length; i++) {
-    daftarTugas.appendChild(buatItemTugas(potongan[i]));
-  }
+  let kelompokTerakhir = null;
+  potongan.forEach((t) => {
+    if (dikelompokkan() && kelompok(t) !== kelompokTerakhir) {
+      kelompokTerakhir = kelompok(t);
+      daftarTugas.appendChild(buatElemen("h3", "kelompok kelompok-" + kelompokTerakhir, KELOMPOK[kelompokTerakhir]));
+    }
+    daftarTugas.appendChild(buatItemTugas(t));
+  });
+  tambahTombolSelesai();
   geserDariPosisiLama(posisiLama);
   kembalikanFokus(fokusLama);
 
@@ -994,8 +1056,20 @@ function render() {
   }
 }
 
+function tambahTombolSelesai() {
+  const jumlah = semuaTugas.filter((t) => t.selesai && !diSampah(t)).length;
+  if (jumlah === 0 || !sembunyikanSelesai()) return;
+  const tombol = buatElemen("button", "btn-kecil btn-edit lihat-selesai", "Lihat " + jumlah + " tugas selesai");
+  tombol.addEventListener("click", () => {
+    filterStatus.value = "selesai";
+    aturToolbar(true);
+    gantiFilter();
+  });
+  daftarTugas.appendChild(tombol);
+}
+
 // ---------------- 9a. Tampilan daftar kosong ----------------
-// Ada tiga keadaan: sampah kosong, belum punya tugas, dan filter tidak cocok
+// Ada empat keadaan: sampah kosong, belum punya tugas, semua selesai, dan filter tidak cocok
 function pilihTampilanKosong() {
   const jumlahSampah = semuaTugas.filter(diSampah).length;
   const jumlahAktif  = semuaTugas.length - jumlahSampah;
@@ -1008,10 +1082,12 @@ function pilihTampilanKosong() {
   if (filterStatus.value !== "sampah" && jumlahAktif === 0) {
     return buatTampilanKosong("gambarBelumAda", "Belum ada tugas",
       "Catat satu tugas dulu, sekecil apa pun. Sisanya akan menyusul.",
-      "Tulis tugas pertama", () => {
-        inputJudul.focus();
-        formTugas.scrollIntoView({ behavior: "smooth", block: "center" });
-      });
+      "Tulis tugas pertama", bukaForm);
+  }
+
+  if (sembunyikanSelesai() && filterKategori.value === "semua") {
+    return buatTampilanKosong("gambarBelumAda", "Semua tugas selesai",
+      "Tidak ada yang perlu dikerjakan sekarang.", "", null);
   }
 
   return buatTampilanKosong("gambarTidakCocok", "Tidak ada yang cocok",
@@ -1159,8 +1235,7 @@ async function pindahDeadline(id, tanggal) {
 function tambahDiTanggal(tanggal) {
   resetForm();
   inputDeadline.value = tanggal;
-  inputJudul.focus();
-  formTugas.scrollIntoView({ behavior: "smooth", block: "center" });
+  bukaForm();
 }
 
 // ---------------- 9e. Pilihan tampilan: Daftar | Papan | Kalender ----------------
@@ -1176,7 +1251,7 @@ function pasangTampilan(pilihan) {
   for (const nama in TOMBOL_TAMPILAN) {
     TOMBOL_TAMPILAN[nama].setAttribute("aria-pressed", nama === pilihan);
   }
-  document.querySelector(".grid-utama").classList.toggle("mode-lebar", pilihan !== "daftar");
+  document.querySelector(".pilih-tampilan").style.setProperty("--pilihan", Object.keys(TOMBOL_TAMPILAN).indexOf(pilihan));
   try {
     localStorage.setItem("tampilan", pilihan);
   } catch (err) {
@@ -1349,76 +1424,84 @@ function buatItemTugas(t) {
   item.dataset.id = t.id;        // dipakai untuk mencari kartu ini saat animasi
   pasangAnimasi(item, t.id);
 
-  // Kotak centang: HANYA penanda status, tidak bisa diklik.
-  // Tercentang otomatis setelah tombol "Selesai" diklik.
-  let tandaCentang = "";
-  let keterangan = "Belum selesai";
-  if (t.selesai) {
-    tandaCentang = "✓";
-    keterangan = "Selesai";
-  } else if (sedangDikerjakan(t)) {
-    keterangan = "Sedang dikerjakan";
-  }
-  const cek = buatElemen("span", "cek", tandaCentang);
-  cek.title = keterangan;
-  cek.setAttribute("role", "img");
-  cek.setAttribute("aria-label", keterangan);
+  // Kotak centang: ketuk untuk menyelesaikan, ketuk lagi untuk membatalkan
+  const cek = buatElemen("button", "cek", t.selesai ? "✓" : "");
+  cek.type = "button";
+  cek.dataset.fokus = "cek-" + t.id;
+  cek.setAttribute("aria-label", (t.selesai ? "Batal selesai: " : "Tandai selesai: ") + t.judul);
+  cek.addEventListener("click", () => (t.selesai ? batalSelesai(t.id) : tandaiSelesai(t.id)));
 
-  // Isi: judul & deskripsi
+  // Isi: judul dan keterangan singkat. Ketuk untuk membuka rinciannya.
+  const terbuka = kartuTerbuka === t.id || diSampah(t);
   const isi = buatElemen("div", "tugas-isi", "");
   isi.appendChild(buatElemen("h3", "", t.judul));
-  if (t.deskripsi) {
+  if (!diSampah(t)) {
+    const bukaTutup = () => {
+      kartuTerbuka = terbuka ? null : t.id;
+      render();
+    };
+    isi.classList.add("bisa-diklik");
+    isi.tabIndex = 0;                         // bisa dipilih dengan tombol Tab
+    isi.dataset.fokus = "kartu-" + t.id;
+    isi.setAttribute("role", "button");
+    isi.setAttribute("aria-expanded", terbuka);
+    isi.addEventListener("click", bukaTutup);
+    isi.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      bukaTutup();
+    });
+  }
+  if (terbuka && t.deskripsi) {
     isi.appendChild(buatElemen("p", "desk", t.deskripsi));
   }
 
-  // Tugas yang belum selesai (dan tidak di sampah) bisa diklik untuk mulai/batal dikerjakan
-  if (!t.selesai && !diSampah(t)) {
-    isi.classList.add("bisa-diklik");
-    isi.tabIndex = 0;                         // bisa dipilih dengan tombol Tab
-    isi.setAttribute("role", "button");
-    if (sedangDikerjakan(t)) {
-      isi.title = "Klik untuk batal mengerjakan";
-    } else {
-      isi.title = "Klik untuk mulai mengerjakan";
-    }
-
-    isi.addEventListener("click", () => toggleDikerjakan(t.id, sedangDikerjakan(t)));
-    isi.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        toggleDikerjakan(t.id, sedangDikerjakan(t));
-      }
-    });
-  }
-
-  // Badge
+  // Keterangan yang selalu terlihat: hanya yang penting
   const badges = buatElemen("div", "badges", "");
+  const terlambat = cekTerlambat(t);
   if (sedangDikerjakan(t)) {
-    badges.appendChild(buatBadge("⏳ Sedang dikerjakan", "progres"));
+    badges.appendChild(buatBadge("Sedang dikerjakan", "progres"));
   }
-  if (cekTerlambat(t)) {
-    badges.appendChild(buatBadge("⚠ Terlambat", "merah"));
-  } else if (!t.selesai && t.deadline === hariIni) {
-    badges.appendChild(buatBadge("⏰ Hari ini", "kuning"));
-  }
-  badges.appendChild(buatBadge("Prioritas " + t.prioritas, t.prioritas));
-  badges.appendChild(buatBadge(t.kategori, "abu"));
   if (t.deadline) {
-    badges.appendChild(buatBadge("📅 " + formatTanggal(t.deadline) + (t.jam ? ", " + formatJam(t.jam) : ""), "abu"));
+    const waktu = formatWaktuDekat(t, new Date());
+    // di daftar berkelompok, "Terlambat" sudah tertulis di judul kelompoknya
+    badges.appendChild(buatBadge((terlambat && !dikelompokkan() ? "Terlambat: " : "") + waktu, terlambat ? "lewat" : ""));
   }
-  if (t.modal > 0) {
-    const k = cariKantong(t.modalKantong);
-    badges.appendChild(buatBadge("💰 " + formatRupiah(t.modal) + (k ? " dari " + k.nama : ""), "abu"));
+  if (t.prioritas === "tinggi" && !t.selesai) {
+    badges.appendChild(buatBadge("Prioritas tinggi", "tinggi"));
   }
   if (kekurangan[t.id]) {
     badges.appendChild(buatBadge("Modal kurang " + formatRupiah(kekurangan[t.id]), "merah"));
   }
-  if (berulang(t) && t.deadline) {
-    badges.appendChild(buatBadge("🔁 " + teksUlang(t), "abu"));
+  const langkah = ambilSubtugas(t.id);
+  if (langkah.length > 0 && !terbuka) {
+    badges.appendChild(buatBadge("Langkah " + langkah.filter((l) => l.selesai).length + "/" + langkah.length, ""));
   }
-  if (t.selesai) {
-    badges.appendChild(buatBadge("Selesai", "hijau"));
+
+  // Sisanya hanya saat kartunya dibuka
+  if (terbuka) {
+    if (t.prioritas !== "tinggi" || t.selesai) {
+      badges.appendChild(buatBadge("Prioritas " + t.prioritas, t.prioritas));
+    }
+    badges.appendChild(buatBadge(t.kategori, ""));
+    // tanggal lengkap, jika di atas baru tertulis "Besok" atau nama hari
+    if (t.deadline && !formatWaktuDekat(t, new Date()).startsWith(formatTanggal(t.deadline))) {
+      badges.appendChild(buatBadge("📅 " + formatTanggal(t.deadline), ""));
+    }
+    if (t.modal > 0) {
+      const k = cariKantong(t.modalKantong);
+      badges.appendChild(buatBadge("💰 " + formatRupiah(t.modal) + (k ? " dari " + k.nama : ""), ""));
+    }
+    if (berulang(t) && t.deadline) {
+      badges.appendChild(buatBadge("🔁 " + teksUlang(t), ""));
+    }
   }
-  isi.appendChild(badges);
+  if (badges.children.length > 0) isi.appendChild(badges);
+
+  item.appendChild(cek);
+  item.appendChild(isi);
+  if (!terbuka) return item;
+  item.classList.add("terbuka");
 
   // Tombol aksi
   const aksi = buatElemen("div", "aksi", "");
@@ -1434,14 +1517,11 @@ function buatItemTugas(t) {
     aksi.appendChild(btnPulihkan);
     aksi.appendChild(btnPermanen);
   } else {
-    // Tugas yang sedang dikerjakan: ada tombol "Selesai"
-    if (sedangDikerjakan(t)) {
-      const btnSelesai = buatElemen("button", "btn-kecil btn-selesai", "Selesai");
-      btnSelesai.addEventListener("click", () => tandaiSelesai(t.id));
-      aksi.appendChild(btnSelesai);
-    }
-
     if (!t.selesai) {
+      const btnMulai = buatElemen("button", "btn-kecil btn-edit", sedangDikerjakan(t) ? "Berhenti" : "Mulai");
+      btnMulai.addEventListener("click", () => toggleDikerjakan(t.id, sedangDikerjakan(t)));
+      aksi.appendChild(btnMulai);
+
       const btnFokus = buatElemen("button", "btn-kecil btn-edit", "Fokus");
       btnFokus.setAttribute("aria-label", "Mode fokus untuk " + t.judul);
       btnFokus.addEventListener("click", () => bukaFokus(t));
@@ -1466,11 +1546,8 @@ function buatItemTugas(t) {
     aksi.appendChild(btnHapus);
   }
 
-  // Gabungkan semua bagian ke dalam kartu
-  item.appendChild(cek);
-  item.appendChild(isi);
-  item.appendChild(aksi);
   item.appendChild(buatBagianSubtugas(t));
+  item.appendChild(aksi);
   return item;
 }
 

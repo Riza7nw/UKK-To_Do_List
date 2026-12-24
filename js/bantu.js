@@ -67,3 +67,13 @@ export function sudahLewat(t, sekarang) {
   if (t.deadline !== hariIni || !t.jam) return t.deadline < hariIni;
   return t.jam < sekarang.toTimeString().slice(0, 5);   // "14:30"
 }
+
+// Tanggal dekat dalam kata sehari-hari: "Kemarin", "Hari ini", "Besok", "Sabtu", atau "2 Jan 2027"
+export function formatWaktuDekat(t, sekarang) {
+  const hari = Math.round((new Date(t.deadline + "T12:00:00") - new Date(kunciTanggal(sekarang) + "T12:00:00")) / 86400000);
+  let teks = { "-1": "Kemarin", 0: "Hari ini", 1: "Besok" }[hari];
+  if (!teks && hari > 1 && hari < 7) {
+    teks = new Date(t.deadline + "T12:00:00").toLocaleDateString("id-ID", { weekday: "long" });
+  }
+  return (teks || formatTanggal(t.deadline)) + (t.jam ? ", " + formatJam(t.jam) : "");
+}
