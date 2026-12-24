@@ -16,6 +16,7 @@
     7. LOGIN & DAFTAR    → halaman index.html & register.html
     8. DASHBOARD         → header, sapaan, statistik, layout
     9. DAFTAR TUGAS      → baris tugas, kotak status, label
+   9b. SUBTUGAS          → langkah kecil di dalam tugas
    10. STATUS TUGAS      → sedang dikerjakan, selesai, sampah
   10b. PAPAN KANBAN      → tampilan tiga kolom
    11. PAGINASI          → tombol halaman
@@ -1115,6 +1116,129 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 4px;
+}
+
+
+/* =========================================================
+   9b. SUBTUGAS
+   ========================================================= */
+.subtugas {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding-left: 6px;
+}
+
+.subtugas:empty { display: none; }
+
+/* tombol "Langkah 1/3" dengan panah kecil */
+.subtugas-tombol {
+  margin-top: 6px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  font-size: var(--ukuran-xs);
+  font-weight: var(--tebal);
+  cursor: pointer;
+}
+
+.subtugas-tombol::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 8px;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.subtugas-tombol[aria-expanded="true"]::after { transform: translateY(1px) rotate(225deg); }
+
+.subtugas-garis {
+  width: 90px;
+  height: 5px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pil);
+  background: var(--tinta-muda);
+}
+
+.subtugas-garis span {
+  display: block;
+  height: 100%;
+  background: var(--tinta);
+}
+
+.subtugas ul,
+.subtugas-form {
+  flex-basis: 100%;
+}
+
+.subtugas ul { margin: 0; padding: 0; list-style: none; }
+
+.subtugas li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.subtugas li label {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 5px 0;
+  color: var(--teks);
+  font-size: var(--ukuran-md);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.subtugas li label span { min-width: 0; overflow-wrap: anywhere; }
+
+.subtugas li input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 3px 0 0;
+  accent-color: var(--tinta);
+}
+
+.subtugas li.beres span {
+  color: var(--teks-pudar);
+  text-decoration: line-through;
+}
+
+.subtugas-hapus {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: var(--radius-kecil);
+  background: none;
+  color: var(--teks-pudar);
+  cursor: pointer;
+}
+
+.subtugas-hapus:hover { background: var(--merah-muda); color: var(--merah); }
+
+.subtugas-form {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.subtugas-form input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 10px;
+  font-size: var(--ukuran-sm);
 }
 
 

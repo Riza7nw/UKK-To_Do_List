@@ -1,7 +1,7 @@
 // =========================================================
 // app.js — logika halaman Dashboard (dashboard.html)
 // Fitur: cek login, logout, tambah/lihat/edit/hapus tugas,
-//        status tugas, sampah, cari, filter, urutkan, statistik,
+//        status tugas, subtugas, sampah, cari, filter, urutkan, statistik,
 //        paginasi, papan Kanban, animasi
 // =========================================================
 import { auth, db } from "./firebase.js";
@@ -44,6 +44,8 @@ let editId = null;      // null = mode tambah, berisi id = mode edit
 let halaman = 1;        // halaman daftar yang sedang dibuka
 let tampilan = "daftar"; // "daftar" atau "papan" (Kanban)
 let pertamaMuat = true; // true sampai data pertama datang (belum perlu animasi)
+let langkahTerbuka = {}; // tugas yang daftar langkahnya dibuka, contoh: { "0003": true }
+let ketikanLangkah = {}; // tulisan yang belum disimpan di kolom "Tambah langkah"
 let animasiAktif = {};  // animasi yang sedang berjalan, contoh: { "0003": { kelas: "baru", mulai: 1730000000000 } }
 
 // Lokasi tugas di Firestore: users/{uid}/tasks
@@ -448,6 +450,164 @@ function sedangDikerjakan(t) {
 }
 
 // =========================================================
+// 6b. SUBTUGAS — langkah kecil di dalam satu tugas
+// Disimpan di field "subtugas" pada dokumen tugas, berupa array:
+// [ { teks: "Bab 1", selesai: true }, { teks: "Bab 2", selesai: false } ]
+// =========================================================
+
+// Ambil salinan daftar langkah (tugas lama belum punya field ini → array kosong)
+function ambilSubtugas(id) {
+  const t = semuaTugas.find((tugas) => tugas.id === id);
+  if (!t || !t.subtugas) return [];
+  return t.subtugas.map((s) => ({ teks: s.teks, selesai: s.selesai }));
+}
+
+// Simpan seluruh daftar langkah. Hasilnya true jika berhasil.
+async function simpanSubtugas(id, daftar) {
+  try {
+    await updateDoc(dokumenTugas(id), {
+      subtugas: daftar,
+      updatedAt: serverTimestamp()
+    });
+    return true;
+  } catch (err) {
+    tampilkanToast("Gagal menyimpan langkah: " + err.message, true);
+    return false;
+  }
+}
+
+async function tambahSubtugas(id) {
+  const teks = (ketikanLangkah[id] || "").trim();
+  if (teks === "") return;
+
+  const daftar = ambilSubtugas(id);
+  daftar.push({ teks: teks, selesai: false });
+
+  ketikanLangkah[id] = "";              // kosongkan kolomnya
+  const berhasil = await simpanSubtugas(id, daftar);
+  if (!berhasil) {
+    ketikanLangkah[id] = teks;          // gagal → tulisannya dikembalikan
+    render();
+  }
+}
+
+// nomor = urutan langkah di dalam array (mulai dari 0)
+async function centangSubtugas(id, nomor) {
+  const daftar = ambilSubtugas(id);
+  daftar[nomor].selesai = !daftar[nomor].selesai;
+
+  const berhasil = await simpanSubtugas(id, daftar);
+  if (!berhasil) {
+    render();                           // kembalikan centang ke keadaan semula
+  } else if (daftar.every((s) => s.selesai)) {
+    tampilkanToast("Semua langkah selesai 🎉 Tugasnya bisa diselesaikan");
+  }
+}
+
+async function hapusSubtugas(id, nomor) {
+  const daftar = ambilSubtugas(id);
+  daftar.splice(nomor, 1);              // buang 1 langkah pada urutan ini
+  await simpanSubtugas(id, daftar);
+}
+
+// Membuat bagian "Langkah" di bawah kartu tugas
+function buatBagianSubtugas(t) {
+  const daftar = ambilSubtugas(t.id);
+  const bisaDiubah = !t.selesai && !diSampah(t);
+  const terbuka = langkahTerbuka[t.id] === true;
+  const jumlahSelesai = daftar.filter((s) => s.selesai).length;
+
+  const bagian = buatElemen("div", "subtugas", "");
+  if (daftar.length === 0 && !bisaDiubah) return bagian;   // tidak ada yang perlu ditampilkan
+
+  // Tombol buka / tutup
+  let teksTombol = "+ Langkah";
+  if (daftar.length > 0) {
+    teksTombol = "Langkah " + jumlahSelesai + "/" + daftar.length;
+  }
+  const tombol = buatElemen("button", "subtugas-tombol", teksTombol);
+  tombol.type = "button";
+  tombol.dataset.fokus = "tombol-" + t.id;
+  tombol.setAttribute("aria-expanded", terbuka);
+  tombol.addEventListener("click", () => {
+    langkahTerbuka[t.id] = !terbuka;
+    render();
+  });
+  bagian.appendChild(tombol);
+
+  // Garis progres kecil
+  if (daftar.length > 0) {
+    const garis = buatElemen("span", "subtugas-garis", "");
+    const isiGaris = buatElemen("span", "", "");
+    isiGaris.style.width = (jumlahSelesai / daftar.length * 100) + "%";
+    garis.appendChild(isiGaris);
+    bagian.appendChild(garis);
+  }
+
+  if (!terbuka) return bagian;
+
+  // Daftar langkah
+  const ul = buatElemen("ul", "", "");
+  daftar.forEach((s, nomor) => {
+    const li = buatElemen("li", s.selesai ? "beres" : "", "");
+
+    const label = buatElemen("label", "", "");
+    const centang = document.createElement("input");
+    centang.type = "checkbox";
+    centang.checked = s.selesai;
+    centang.disabled = !bisaDiubah;
+    centang.dataset.fokus = "centang-" + t.id + "-" + nomor;
+    centang.addEventListener("change", () => centangSubtugas(t.id, nomor));
+    label.appendChild(centang);
+    label.appendChild(buatElemen("span", "", s.teks));
+    li.appendChild(label);
+
+    if (bisaDiubah) {
+      const btnBuang = buatElemen("button", "subtugas-hapus", "✕");
+      btnBuang.type = "button";
+      btnBuang.setAttribute("aria-label", "Hapus langkah " + s.teks);
+      btnBuang.addEventListener("click", () => hapusSubtugas(t.id, nomor));
+      li.appendChild(btnBuang);
+    }
+    ul.appendChild(li);
+  });
+  bagian.appendChild(ul);
+
+  // Form tambah langkah
+  if (bisaDiubah) {
+    const form = buatElemen("form", "subtugas-form", "");
+    const input = document.createElement("input");
+    input.type = "text";
+    input.maxLength = 100;
+    input.placeholder = "Tambah langkah, lalu Enter";
+    input.setAttribute("aria-label", "Langkah baru untuk " + t.judul);
+    input.value = ketikanLangkah[t.id] || "";
+    input.dataset.fokus = "input-" + t.id;
+    input.addEventListener("input", () => { ketikanLangkah[t.id] = input.value; });
+
+    form.appendChild(input);
+    form.appendChild(buatElemen("button", "btn-kecil btn-edit", "Tambah"));
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      input.focus();                    // siap mengetik langkah berikutnya
+      tambahSubtugas(t.id);
+    });
+    bagian.appendChild(form);
+  }
+  return bagian;
+}
+
+// Daftar digambar ulang setiap data berubah, jadi kursor perlu dikembalikan
+// ke elemen yang sama (ditandai dengan data-fokus) agar bisa terus mengetik.
+function kembalikanFokus(kunci) {
+  if (!kunci) return;
+  const elemen = daftarTugas.querySelector("[data-fokus=\"" + kunci + "\"]");
+  if (elemen !== null) {
+    elemen.focus({ preventScroll: true });
+  }
+}
+
+// =========================================================
 // 7. CARI + FILTER + URUTKAN
 // =========================================================
 function ambilTugasTerfilter() {
@@ -644,6 +804,7 @@ function render() {
   hitungStatistik();
 
   const list = ambilTugasTerfilter();
+  const fokusLama = document.activeElement.dataset.fokus;   // elemen yang sedang dipakai
   const posisiLama = catatPosisi();   // letak kartu sebelum daftar digambar ulang
   const pakaiPapan = tampilan === "papan" && filterStatus.value !== "sampah" && list.length > 0;
   daftarTugas.innerHTML = "";
@@ -662,6 +823,7 @@ function render() {
     infoJumlah.textContent = list.length + " tugas";
     gambarPapan(list);
     geserDariPosisiLama(posisiLama);
+    kembalikanFokus(fokusLama);
     return;
   }
 
@@ -682,6 +844,7 @@ function render() {
     daftarTugas.appendChild(buatItemTugas(potongan[i]));
   }
   geserDariPosisiLama(posisiLama);
+  kembalikanFokus(fokusLama);
 
   if (totalHalaman > 1) {
     buatPaginasi(totalHalaman);
@@ -1096,6 +1259,7 @@ function buatItemTugas(t) {
   item.appendChild(cek);
   item.appendChild(isi);
   item.appendChild(aksi);
+  item.appendChild(buatBagianSubtugas(t));
   return item;
 }
 
