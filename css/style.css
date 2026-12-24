@@ -1844,9 +1844,13 @@ body::before {
 /* Safari iPhone mengecilkan kolom tanggal & jam yang masih kosong */
 input[type="date"],
 input[type="time"] {
+  -webkit-appearance: none;   /* bentuk bawaan iPhone mengabaikan width, jadi kolomnya keluar dari kotak */
+  appearance: none;
   min-width: 0;
+  max-width: 100%;
   min-height: 46px;
 }
+input::-webkit-date-and-time-value { margin: 0; text-align: left; }
 
 /* layar sentuh: di bawah 16px, iPhone otomatis memperbesar halaman saat mengetik */
 @media (pointer: coarse) {
