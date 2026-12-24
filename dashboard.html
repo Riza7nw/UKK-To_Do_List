@@ -25,6 +25,10 @@
   <!-- HEADER -->
   <header class="topbar">
     <div class="brand"><span class="brand-icon">✓</span> TugasKu</div>
+    <nav class="menu" aria-label="Halaman">
+      <a href="dashboard.html" aria-current="page"><span aria-hidden="true">✓</span> Tugas</a>
+      <a href="keuangan.html"><span aria-hidden="true">💰</span> Keuangan</a>
+    </nav>
     <div class="topbar-kanan">
       <button type="button" id="btnPengingat" class="btn-tema" aria-label="Pengingat deadline">🔕</button>
       <button type="button" id="btnTema" class="btn-tema"></button>
@@ -123,6 +127,17 @@
                 <option value="mingguan">Tiap minggu</option>
                 <option value="bulanan">Tiap bulan</option>
               </select>
+            </div>
+          </div>
+
+          <div id="barisModal" class="baris-2 tersembunyi">
+            <div>
+              <label for="modalUang">Modal (Rp)</label>
+              <input type="text" id="modalUang" inputmode="numeric" placeholder="Opsional" autocomplete="off">
+            </div>
+            <div>
+              <label for="modalKantong">Dari kantong</label>
+              <select id="modalKantong"></select>
             </div>
           </div>
 

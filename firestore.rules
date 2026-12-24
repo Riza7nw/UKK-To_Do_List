@@ -15,6 +15,21 @@ service cloud.firestore {
           && d.selesai is bool;
     }
 
+    // Cek: isi kantong uang valid?
+    function kantongValid(d) {
+      return d.nama is string && d.nama.size() > 0 && d.nama.size() <= 40
+          && d.saldo is number;
+    }
+
+    // Cek: isi catatan uang valid?
+    function transaksiValid(d) {
+      return d.jenis in ['masuk', 'keluar', 'pindah']
+          && d.jumlah is number && d.jumlah > 0
+          && d.kantong is string
+          && (d.jenis != 'pindah' || d.keKantong is string)
+          && d.tanggal is string && d.tanggal.size() == 10;
+    }
+
     // Profil user: users/{userId}
     match /users/{userId} {
       allow read, write: if pemilik(userId);
@@ -23,6 +38,16 @@ service cloud.firestore {
       match /tasks/{taskId} {
         allow read, delete: if pemilik(userId);
         allow create, update: if pemilik(userId) && tugasValid(request.resource.data);
+      }
+
+      // Keuangan: users/{userId}/kantong/{id} dan users/{userId}/transaksi/{id}
+      match /kantong/{kantongId} {
+        allow read, delete: if pemilik(userId);
+        allow create, update: if pemilik(userId) && kantongValid(request.resource.data);
+      }
+      match /transaksi/{transaksiId} {
+        allow read, delete: if pemilik(userId);
+        allow create, update: if pemilik(userId) && transaksiValid(request.resource.data);
       }
     }
   }

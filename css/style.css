@@ -24,6 +24,7 @@
    12. JENDELA KONFIRMASI→ modal Hapus / Hapus Permanen
    13. TOAST             → notifikasi di bawah layar
   13b. APLIKASI HP       → ajakan pasang, pita offline, layar iPhone
+  13c. MENU & KEUANGAN   → menu bawah, kantong uang, riwayat
    14. RESPONSIF         → tampilan tablet & HP
    15. AKSESIBILITAS     → pengguna yang mematikan animasi
    ========================================================= */
@@ -1828,6 +1829,159 @@ body::before {
 /* layar sentuh: di bawah 16px, iPhone otomatis memperbesar halaman saat mengetik */
 @media (pointer: coarse) {
   input, select, textarea { font-size: 16px !important; }
+}
+
+
+/* =========================================================
+   13c. MENU & KEUANGAN
+   ========================================================= */
+
+/* menu Tugas | Keuangan: di tengah header, di HP menjadi bilah bawah */
+.menu {
+  display: flex;
+  gap: 4px;
+  margin: 0 auto;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.menu a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-kecil);
+  color: var(--teks-pudar);
+  font-weight: var(--tebal-biasa);
+  text-decoration: none;
+}
+
+.menu a:hover               { color: var(--teks); }
+.menu a[aria-current="page"] { background: var(--tinta-muda); color: var(--tinta); }
+
+.khusus-pembaca {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* halaman Keuangan */
+.halaman-uang      { --horison: calc(250px + var(--aman-atas)); }
+.halaman-uang .hero h1 { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.kolom-uang        { display: grid; gap: var(--jarak-panel); min-width: 0; }
+
+/* pilihan Keluar | Masuk | Pindah */
+.pilihan-jenis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 14px;
+  padding: 4px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--panel-tipis);
+}
+
+.pilihan-jenis label { margin: 0; cursor: pointer; }
+.pilihan-jenis input { position: absolute; opacity: 0; width: 1px; }
+
+.pilihan-jenis span {
+  display: block;
+  padding: 9px 4px;
+  border-radius: var(--radius-kecil);
+  color: var(--teks-pudar);
+  font-size: var(--ukuran-md);
+  text-align: center;
+}
+
+.pilihan-jenis input:checked + span       { background: var(--tinta); color: var(--teks-tombol); }
+.pilihan-jenis input:focus-visible + span { outline: 3px solid var(--tinta-garis); outline-offset: 2px; }
+
+#formUang .kolom-jumlah {
+  font-size: 1.5rem !important;
+  font-weight: var(--tebal);
+  font-variant-numeric: tabular-nums;
+}
+
+/* kantong */
+.daftar-kantong {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.kantong {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  align-items: center;
+  column-gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--panel-garis);
+  border-radius: var(--radius);
+}
+
+.kantong > *      { grid-column: 1 / -1; }
+.kantong-ikon     { grid-column: 1; font-size: 1.3rem; }
+.kantong h3       { grid-column: 2; font-size: var(--ukuran-md); overflow-wrap: anywhere; }
+.kantong > strong { margin-top: 4px; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.kantong p        { margin-top: 4px; color: var(--teks-pudar); font-size: var(--ukuran-sm); }
+.kantong .minus   { color: var(--merah); }
+.kantong .subtugas-garis { width: 100%; }
+.kantong .aksi    { display: flex; grid-column: 1 / -1; justify-content: flex-start; gap: 4px; margin: 8px 0 0 -8px; }
+
+.form-kantong {
+  margin-bottom: 18px;
+  padding: 4px 16px 16px;
+  border-radius: var(--radius);
+  background: var(--panel-tipis);
+}
+.form-kantong input,
+.form-kantong select { background-color: var(--panel); }
+
+.pindahan         { margin-top: 16px; font-size: var(--ukuran-md); }
+.pindahan summary { cursor: pointer; color: var(--teks-pudar); }
+
+/* riwayat */
+.filter-riwayat  { width: auto; max-width: 55%; }
+.riwayat-tanggal { margin: 16px 0 4px; color: var(--teks-pudar); font-size: var(--ukuran-sm); }
+.riwayat-kosong  { padding: 12px 0; color: var(--teks-pudar); }
+
+.transaksi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--panel-garis);
+}
+
+.transaksi > div    { flex: 1; min-width: 0; }
+.transaksi strong   { display: block; font-weight: var(--tebal-biasa); overflow-wrap: anywhere; }
+.transaksi small    { color: var(--teks-pudar); font-size: var(--ukuran-sm); }
+.transaksi-jumlah   { font-weight: var(--tebal); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.transaksi-jumlah.masuk  { color: var(--hijau); }
+.transaksi-jumlah.keluar { color: var(--merah); }
+
+@media (max-width: 640px) {
+  .halaman-uang { --horison: calc(250px + var(--aman-atas)); }
+
+  .menu {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 80;
+    gap: 0;
+    padding: 6px 12px calc(6px + var(--aman-bawah));
+    border-top: 1px solid var(--panel-tepi);
+    border-radius: 0;
+  }
+  .menu a     { flex: 1; justify-content: center; min-height: 46px; }
+  .toast      { bottom: calc(76px + var(--aman-bawah)); }
+  body:has(.menu) .container { padding-bottom: calc(90px + var(--aman-bawah)); }
+  .daftar-kantong { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 

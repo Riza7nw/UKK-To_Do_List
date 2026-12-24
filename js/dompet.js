@@ -1,0 +1,37 @@
+// =========================================================
+// dompet.js — menyimpan transaksi ke Firestore
+// Lokasi: users/{uid}/kantong/{id}    { nama, ikon, target, saldo, createdAt }
+//         users/{uid}/transaksi/{id}  { jenis, jumlah, kantong, keKantong, tanggal, catatan, tugas, createdAt }
+// Transaksi dan saldo kantong selalu ditulis dalam satu batch: berhasil semua atau gagal semua.
+// =========================================================
+import { db } from "./firebase.js";
+import { pengaruh } from "./uang.js";
+import {
+  collection, doc, increment, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+export function koleksiUang(uid, nama) {
+  return collection(db, "users", uid, nama);
+}
+
+// idKantong = kantong yang masih ada. Kantong yang sudah dihapus dilewati,
+// karena mengubah dokumen yang tidak ada membuat seluruh batch gagal.
+function ubahSaldo(batch, uid, t, arah, idKantong) {
+  for (const [id, jumlah] of Object.entries(pengaruh(t))) {
+    if (idKantong.includes(id)) {
+      batch.update(doc(koleksiUang(uid, "kantong"), id), { saldo: increment(arah * jumlah) });
+    }
+  }
+}
+
+export function tulisTransaksi(batch, uid, id, t, idKantong) {
+  const koleksi = koleksiUang(uid, "transaksi");
+  const ref = id ? doc(koleksi, id) : doc(koleksi);   // tanpa id → dibuatkan otomatis
+  batch.set(ref, { keKantong: null, catatan: "", tugas: null, ...t, createdAt: serverTimestamp() });
+  ubahSaldo(batch, uid, t, 1, idKantong);
+}
+
+export function buangTransaksi(batch, uid, id, t, idKantong) {
+  batch.delete(doc(koleksiUang(uid, "transaksi"), id));
+  ubahSaldo(batch, uid, t, -1, idKantong);
+}

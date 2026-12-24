@@ -1,21 +1,21 @@
 // =========================================================
 // app.js — logika halaman Dashboard (dashboard.html)
-// Fitur: cek login, logout, tambah/lihat/edit/hapus tugas,
+// Fitur: tambah/lihat/edit/hapus tugas,
 //        status tugas, subtugas, sampah, cari, filter, urutkan, statistik,
-//        paginasi, papan Kanban, kalender, pengingat,
-//        tugas berulang, animasi
+//        paginasi, papan Kanban, kalender,
+//        tugas berulang, modal dari kantong uang, animasi
 // =========================================================
-import { auth, db, hapusSalinanLokal, tungguTerkirim } from "./firebase.js";
-import { buatElemen, formatTanggal, kunciTanggal } from "./bantu.js";
+import { db, tungguTerkirim } from "./firebase.js";
+import { buatElemen, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang } from "./bantu.js";
 import { gambarKalender, jumlahDiBulan } from "./kalender.js";
 import { berulang, buatPenerus, teksUlang } from "./ulang.js";
-import { aturLencana, matikanPengingat, siapkanPengingat } from "./pengingat.js";
-import {
-  onAuthStateChanged, signOut
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { aturLencana } from "./pengingat.js";
+import { bacaRupiah, formatRupiah, hitungKekurangan } from "./uang.js";
+import { buangTransaksi, koleksiUang, tulisTransaksi } from "./dompet.js";
+import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast, tungguJikaOnline } from "./umum.js";
 import {
   collection, doc, getDoc, onSnapshot, runTransaction,
-  updateDoc, deleteDoc, serverTimestamp
+  updateDoc, deleteDoc, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ---------------- Ambil elemen HTML ----------------
@@ -26,6 +26,8 @@ const inputPrioritas = document.getElementById("prioritas");
 const inputKategori  = document.getElementById("kategori");
 const inputDeadline  = document.getElementById("deadline");
 const inputUlang     = document.getElementById("ulang");
+const inputModal     = document.getElementById("modalUang");
+const inputKantong   = document.getElementById("modalKantong");
 const judulForm      = document.getElementById("judulForm");
 const btnSimpan      = document.getElementById("btnSimpan");
 const btnBatal       = document.getElementById("btnBatal");
@@ -46,6 +48,8 @@ const NILAI_PRIORITAS = { tinggi: 1, sedang: 2, rendah: 3 }; // angka kecil = le
 let hariIni = kunciTanggal(new Date());   // tanggal hari ini, format YYYY-MM-DD
 let user = null;        // user yang sedang login
 let semuaTugas = [];    // semua tugas milik user (dari Firestore)
+let kantong = [];       // kantong uang dari halaman Keuangan
+let kekurangan = {};    // kekurangan modal tiap tugas, contoh: { "0003": 50000 }
 let editId = null;      // null = mode tambah, berisi id = mode edit
 let halaman = 1;        // halaman daftar yang sedang dibuka
 let tampilan = "daftar"; // "daftar", "papan" (Kanban), atau "kalender"
@@ -53,14 +57,6 @@ let pertamaMuat = true; // true sampai data pertama datang (belum perlu animasi)
 let langkahTerbuka = {}; // tugas yang daftar langkahnya dibuka, contoh: { "0003": true }
 let ketikanLangkah = {}; // tulisan yang belum disimpan di kolom "Tambah langkah"
 let animasiAktif = {};  // animasi yang sedang berjalan, contoh: { "0003": { kelas: "baru", mulai: 1730000000000 } }
-
-// Saat offline, Firestore menyimpan perubahan di perangkat dan baru mengirimnya setelah
-// tersambung lagi. Janjinya tidak selesai sampai saat itu, jadi tidak perlu ditunggu.
-function tungguJikaOnline(janji) {
-  if (navigator.onLine) return janji;
-  janji.catch((err) => tampilkanToast("Gagal mengirim perubahan: " + err.message, true));
-  return Promise.resolve();
-}
 
 function ubahDokumen(ref, data) {
   return tungguJikaOnline(updateDoc(ref, data));
@@ -70,14 +66,7 @@ function hapusDokumen(ref) {
   return tungguJikaOnline(deleteDoc(ref));
 }
 
-// Pita "Sedang offline" di atas daftar
-function tampilkanStatusInternet() {
-  document.getElementById("pitaOffline").classList.toggle("tersembunyi", navigator.onLine);
-}
-window.addEventListener("online", tampilkanStatusInternet);
 window.addEventListener("online", () => lanjutkanTugasBerulang());
-window.addEventListener("offline", tampilkanStatusInternet);
-tampilkanStatusInternet();
 
 // Lokasi tugas di Firestore: users/{uid}/tasks
 function koleksiTugas() {
@@ -92,18 +81,11 @@ function dokumenTugas(id) {
 // =========================================================
 // 1. CEK LOGIN (proteksi halaman)
 // =========================================================
-onAuthStateChanged(auth, (u) => {
-  if (u === null) {
-    // belum login → kembali ke halaman login
-    window.location.href = "index.html";
-    return;
-  }
-
+bukaHalaman((u) => {
   user = u;
-  document.body.classList.remove("memuat");   // tampilkan isi halaman
   tampilkanNama();
   muatTugas();
-  siapkanPengingat(user.uid, tampilkanToast);
+  muatKantong();
 });
 
 async function tampilkanNama() {
@@ -137,23 +119,6 @@ function salamWaktu() {
   if (jam >= 15 && jam < 18) return "Selamat sore";
   return "Selamat malam";
 }
-
-// =========================================================
-// 2. LOGOUT
-// =========================================================
-document.getElementById("btnLogout").addEventListener("click", () => {
-  tampilkanKonfirmasi("Keluar dari TugasKu?", "Kamu bisa masuk lagi kapan saja.", async () => {
-    try {
-      const batasWaktu = new Promise((lanjut) => setTimeout(lanjut, 3000));   // jaringan jelek → tetap keluar
-      await Promise.race([matikanPengingat(user.uid), batasWaktu]);
-    } catch (err) {
-      console.warn("Pengingat belum terhapus dari server:", err);
-    }
-    await hapusSalinanLokal();   // sebelum signOut, karena setelah itu halaman langsung berpindah
-    await signOut(auth);
-    window.location.href = "index.html";
-  });
-});
 
 // =========================================================
 // 3. READ — ambil tugas secara realtime
@@ -190,6 +155,20 @@ function muatTugas() {
   });
 }
 
+// Kantong uang, untuk pilihan "Dari kantong" dan peringatan modal kurang
+function muatKantong() {
+  onSnapshot(koleksiUang(user.uid, "kantong"), (snapshot) => {
+    kantong = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));
+    isiPilihanKantong(inputKantong, kantong, "Pilih kantong");
+    document.getElementById("barisModal").classList.toggle("tersembunyi", kantong.length === 0);
+    render();
+  }, (err) => {
+    console.warn("Kantong uang tidak termuat:", err);   // tugas tetap bisa dipakai tanpa kantong
+  });
+}
+
+const cariKantong = (id) => kantong.find((k) => k.id === id);
+
 // =========================================================
 // 4. CREATE & UPDATE — satu form untuk tambah dan edit
 // =========================================================
@@ -218,13 +197,22 @@ formTugas.addEventListener("submit", async (e) => {
     return;
   }
 
+  const modal = bacaRupiah(inputModal.value);
+  if (modal > 0 && inputKantong.value === "") {
+    tampilkanToast("Pilih kantong untuk modalnya", true);
+    inputKantong.focus();
+    return;
+  }
+
   const data = {
     judul: judul,
     deskripsi: inputDeskripsi.value.trim(),
     prioritas: inputPrioritas.value,
     kategori: inputKategori.value,
     deadline: deadline,
-    ulang: inputUlang.value
+    ulang: inputUlang.value,
+    modal: modal,
+    modalKantong: modal > 0 ? inputKantong.value : null
   };
   const lama = semuaTugas.find((t) => t.id === editId);
   if (deadline !== null && (!lama || lama.deadline !== deadline)) {
@@ -324,6 +312,8 @@ function mulaiEdit(id) {
   }
 
   inputUlang.value = t.ulang || "tidak";
+  inputModal.value = t.modal ? t.modal.toLocaleString("id-ID") : "";
+  inputKantong.value = cariKantong(t.modalKantong) ? t.modalKantong : "";
 
   editId = id;
   aturModeForm(true);
@@ -339,6 +329,7 @@ function resetForm() {
 }
 
 btnBatal.addEventListener("click", resetForm);
+rapikanKolomUang(inputModal);
 
 // =========================================================
 // 5. DELETE — dengan Sampah (soft delete)
@@ -346,56 +337,6 @@ btnBatal.addEventListener("click", resetForm);
 // Tombol "Pulihkan"        → dihapus: false, tugas kembali ke daftar
 // Tombol "Hapus Permanen"  → deleteDoc, data BENAR-BENAR HILANG dari Firestore
 // =========================================================
-// ---------------- Jendela konfirmasi ----------------
-// Cara kerja: tampilkanKonfirmasi(judul, pesan, aksi)
-//   → jendela muncul dengan tombol Batal & Konfirmasi
-//   → klik Konfirmasi: jalankan "aksi"
-//   → klik Batal / area gelap / tombol Esc: jendela ditutup, tidak terjadi apa-apa
-const modal           = document.getElementById("modal");
-const modalJudul      = document.getElementById("modalJudul");
-const modalPesan      = document.getElementById("modalPesan");
-const modalBatal      = document.getElementById("modalBatal");
-const modalKonfirmasi = document.getElementById("modalKonfirmasi");
-
-let aksiKonfirmasi = null;   // fungsi yang dijalankan jika klik Konfirmasi
-
-function tampilkanKonfirmasi(judul, pesan, aksi) {
-  modalJudul.textContent = judul;
-  modalPesan.textContent = pesan;
-  aksiKonfirmasi = aksi;
-  modal.classList.remove("tersembunyi");
-  modalBatal.focus();   // fokus ke Batal supaya tidak terhapus tanpa sengaja
-}
-
-function tutupKonfirmasi() {
-  modal.classList.add("tersembunyi");
-  aksiKonfirmasi = null;
-}
-
-modalBatal.addEventListener("click", tutupKonfirmasi);
-
-modalKonfirmasi.addEventListener("click", () => {
-  const aksi = aksiKonfirmasi;
-  tutupKonfirmasi();
-  if (aksi !== null) {
-    aksi();
-  }
-});
-
-// klik area gelap di luar kotak → tutup
-modal.addEventListener("click", (e) => {
-  if (e.target === modal) {
-    tutupKonfirmasi();
-  }
-});
-
-// tombol Esc → tutup
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !modal.classList.contains("tersembunyi")) {
-    tutupKonfirmasi();
-  }
-});
-
 // Ambil judul tugas untuk ditampilkan di jendela konfirmasi
 function ambilJudul(id) {
   const t = semuaTugas.find((tugas) => tugas.id === id);
@@ -508,13 +449,22 @@ async function toggleDikerjakan(id, statusSekarang) {
 // Tombol "Selesai" pada tugas yang sedang dikerjakan
 async function tandaiSelesai(id) {
   const titikAwal = ambilTitikTugas(id);   // dicatat sekarang, sebelum kartunya pindah tempat
+  const t = semuaTugas.find((tugas) => tugas.id === id);
+  if (t.selesai) return;   // misal tombolnya diketuk dua kali
+
+  const ubahan = { selesai: true, dikerjakan: false, updatedAt: serverTimestamp() };
+  const pakaiModal = t.modal > 0 && cariKantong(t.modalKantong) !== undefined;
   try {
-    await ubahDokumen(dokumenTugas(id), {
-      selesai: true,
-      dikerjakan: false,
-      updatedAt: serverTimestamp()
-    });
-    tampilkanToast("Tugas selesai ✅");
+    const batch = writeBatch(db);
+    if (pakaiModal) {
+      const catatan = { jenis: "keluar", jumlah: t.modal, kantong: t.modalKantong,
+                        tanggal: kunciTanggal(new Date()), catatan: t.judul, tugas: id };
+      tulisTransaksi(batch, user.uid, "tugas-" + id, catatan, [t.modalKantong]);
+      ubahan.modalTercatat = { jumlah: t.modal, kantong: t.modalKantong };
+    }
+    batch.update(dokumenTugas(id), ubahan);
+    await tungguJikaOnline(batch.commit());
+    tampilkanToast(pakaiModal ? "Selesai ✅ " + formatRupiah(t.modal) + " dicatat keluar" : "Tugas selesai ✅");
     kirimPesawat(titikAwal);
   } catch (err) {
     tampilkanToast("Gagal menyimpan: " + err.message, true);
@@ -566,11 +516,18 @@ async function bukaLagi(id, dikerjakan) {
   if (t.penerus && !penerusDipakai) {
     ubahan.penerus = null;   // jika diselesaikan lagi, tugas berikutnya dibuat lagi
   }
-  await ubahDokumen(dokumenTugas(id), ubahan);
 
-  if (penerus !== undefined && !penerusDipakai) {
-    await hapusDokumen(dokumenTugas(penerus.id));
+  const batch = writeBatch(db);
+  if (t.modalTercatat) {
+    const catatan = { jenis: "keluar", ...t.modalTercatat };   // uangnya kembali ke kantong
+    buangTransaksi(batch, user.uid, "tugas-" + id, catatan, kantong.map((k) => k.id));
+    ubahan.modalTercatat = null;
   }
+  batch.update(dokumenTugas(id), ubahan);
+  if (penerus !== undefined && !penerusDipakai) {
+    batch.delete(dokumenTugas(penerus.id));
+  }
+  await tungguJikaOnline(batch.commit());
 }
 
 // Cek apakah tugas sedang dikerjakan (tugas lama tanpa field "dikerjakan" dianggap tidak)
@@ -932,6 +889,7 @@ function cekTerlambat(t) {
 // =========================================================
 function render() {
   hitungStatistik();
+  kekurangan = hitungKekurangan(semuaTugas, kantong);
 
   const list = ambilTugasTerfilter();
   const fokusLama = document.activeElement.dataset.fokus;   // elemen yang sedang dipakai
@@ -1401,6 +1359,13 @@ function buatItemTugas(t) {
   if (t.deadline) {
     badges.appendChild(buatBadge("📅 " + formatTanggal(t.deadline), "abu"));
   }
+  if (t.modal > 0) {
+    const k = cariKantong(t.modalKantong);
+    badges.appendChild(buatBadge("💰 " + formatRupiah(t.modal) + (k ? " dari " + k.nama : ""), "abu"));
+  }
+  if (kekurangan[t.id]) {
+    badges.appendChild(buatBadge("Modal kurang " + formatRupiah(kekurangan[t.id]), "merah"));
+  }
   if (berulang(t) && t.deadline) {
     badges.appendChild(buatBadge("🔁 " + teksUlang(t), "abu"));
   }
@@ -1458,25 +1423,4 @@ function buatItemTugas(t) {
 
 function buatBadge(teks, kelas) {
   return buatElemen("span", "badge " + kelas, teks);
-}
-
-// =========================================================
-// 10. NOTIFIKASI (toast)
-// =========================================================
-let timerToast;
-
-function tampilkanToast(teks, error = false) {
-  const toast = document.getElementById("toast");
-  toast.textContent = teks;
-
-  if (error) {
-    toast.className = "toast tampil error";
-  } else {
-    toast.className = "toast tampil";
-  }
-
-  clearTimeout(timerToast);   // hentikan timer toast sebelumnya
-  timerToast = setTimeout(() => {
-    toast.classList.remove("tampil");
-  }, 2500);
 }

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#8fd3f4">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="TugasKu">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/ikon/ikon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/ikon/ikon-180.png">
+  <title>Keuangan — TugasKu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/tema.js"></script>
+  <script defer src="js/latar.js"></script>
+  <script defer src="js/pasang.js"></script>
+</head>
+<body class="memuat halaman-uang">
+
+  <!-- HEADER -->
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon">✓</span> TugasKu</div>
+    <nav class="menu" aria-label="Halaman">
+      <a href="dashboard.html"><span aria-hidden="true">✓</span> Tugas</a>
+      <a href="keuangan.html" aria-current="page"><span aria-hidden="true">💰</span> Keuangan</a>
+    </nav>
+    <div class="topbar-kanan">
+      <button type="button" id="btnPengingat" class="btn-tema" aria-label="Pengingat deadline">🔕</button>
+      <button type="button" id="btnTema" class="btn-tema"></button>
+      <button id="btnLogout" class="btn btn-ghost">Keluar</button>
+    </div>
+  </header>
+
+  <main class="container app">
+
+    <section class="hero">
+      <div class="hero-teks">
+        <p>Total uangmu</p>
+        <h1 id="totalUang">Rp0</h1>
+        <p id="ringkasUang"></p>
+      </div>
+    </section>
+
+    <p id="pitaOffline" class="pita-offline tersembunyi" role="status">Sedang offline. Perubahan disimpan di perangkat dan dikirim saat tersambung lagi.</p>
+
+    <div class="grid-utama">
+
+      <!-- CATAT UANG -->
+      <section class="card">
+        <h2>Catat Uang</h2>
+        <form id="formUang">
+          <fieldset class="pilihan-jenis">
+            <legend class="khusus-pembaca">Jenis catatan</legend>
+            <label><input type="radio" name="jenis" value="keluar" checked><span>Keluar</span></label>
+            <label><input type="radio" name="jenis" value="masuk"><span>Masuk</span></label>
+            <label><input type="radio" name="jenis" value="pindah"><span>Pindah</span></label>
+          </fieldset>
+
+          <label for="jumlah">Jumlah (Rp)</label>
+          <input type="text" id="jumlah" class="kolom-jumlah" inputmode="numeric" placeholder="0" autocomplete="off">
+
+          <label for="dariKantong" id="labelDari">Dari kantong</label>
+          <select id="dariKantong"></select>
+
+          <div id="barisKe" class="tersembunyi">
+            <label for="keKantong">Ke kantong</label>
+            <select id="keKantong"></select>
+          </div>
+
+          <label for="catatan">Catatan</label>
+          <input type="text" id="catatan" maxlength="100" placeholder="Contoh: Makan siang">
+
+          <label for="tanggal">Tanggal</label>
+          <input type="date" id="tanggal">
+
+          <div class="form-aksi">
+            <button type="submit" id="btnCatat" class="btn btn-primary">Catat</button>
+          </div>
+        </form>
+      </section>
+
+      <div class="kolom-uang">
+        <!-- KANTONG -->
+        <section class="card">
+          <div class="list-header">
+            <h2>Kantong</h2>
+            <button type="button" id="btnKantongBaru" class="btn-kecil btn-edit">+ Kantong</button>
+          </div>
+
+          <form id="formKantong" class="form-kantong tersembunyi">
+            <div class="baris-2">
+              <div>
+                <label for="namaKantong">Nama kantong *</label>
+                <input type="text" id="namaKantong" maxlength="40" placeholder="Contoh: Transport" required>
+              </div>
+              <div>
+                <label for="ikonKantong">Ikon</label>
+                <select id="ikonKantong">
+                  <option value="💰">💰 Uang</option>
+                  <option value="🏦">🏦 Tabungan</option>
+                  <option value="🚌">🚌 Transport</option>
+                  <option value="🍜">🍜 Makan</option>
+                  <option value="🎒">🎒 Sekolah</option>
+                  <option value="🛍️">🛍️ Belanja</option>
+                  <option value="🎮">🎮 Hiburan</option>
+                  <option value="🚨">🚨 Darurat</option>
+                </select>
+              </div>
+            </div>
+            <div class="baris-2">
+              <div id="barisSaldoAwal">
+                <label for="saldoAwal">Saldo sekarang (Rp)</label>
+                <input type="text" id="saldoAwal" inputmode="numeric" placeholder="0" autocomplete="off">
+              </div>
+              <div>
+                <label for="targetKantong">Target (Rp)</label>
+                <input type="text" id="targetKantong" inputmode="numeric" placeholder="Opsional" autocomplete="off">
+              </div>
+            </div>
+            <div class="form-aksi">
+              <button type="submit" class="btn btn-primary">Simpan Kantong</button>
+              <button type="button" id="btnBatalKantong" class="btn btn-ghost">Batal</button>
+            </div>
+          </form>
+
+          <p id="kantongKosong" class="riwayat-kosong">Belum ada kantong. Buat satu dulu, misalnya "Transport" atau "Jajan".</p>
+          <div id="daftarKantong" class="daftar-kantong"></div>
+
+          <details class="pindahan">
+            <summary>Pindahkan data dari CuanQuest</summary>
+            <label for="filePindahan">Pilih file pindahan (.json)</label>
+            <input type="file" id="filePindahan" accept=".json,application/json">
+          </details>
+        </section>
+
+        <!-- RIWAYAT -->
+        <section class="card">
+          <div class="list-header">
+            <h2>Riwayat</h2>
+            <select id="filterRiwayat" class="filter-riwayat" aria-label="Pilih kantong"></select>
+          </div>
+          <div id="riwayat"></div>
+          <button type="button" id="btnMuatLagi" class="btn btn-ghost btn-block tersembunyi">Muat lebih lama</button>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="modal" class="modal-latar tersembunyi">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalJudul" aria-describedby="modalPesan">
+      <h2 id="modalJudul">Konfirmasi</h2>
+      <p id="modalPesan" class="modal-pesan"></p>
+      <div class="modal-aksi">
+        <button type="button" id="modalBatal" class="btn btn-ghost">Batal</button>
+        <button type="button" id="modalKonfirmasi" class="btn btn-bahaya">Konfirmasi</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module" src="js/keuangan.js"></script>
+</body>
+</html>

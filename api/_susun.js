@@ -42,7 +42,10 @@ export function susunPesan(tugas, waktu) {
 
 // "Laporan PKL, Latihan soal, +2 lagi"
 function daftarJudul(tugas) {
-  const judul = tugas.slice(0, 2).map((t) => String(t.judul).slice(0, 60));
+  const judul = tugas.slice(0, 2).map((t) => {
+    const modal = t.modal > 0 ? " (modal Rp" + Number(t.modal).toLocaleString("id-ID") + ")" : "";
+    return String(t.judul).slice(0, 60) + modal;
+  });
   if (tugas.length > 2) judul.push("+" + (tugas.length - 2) + " lagi");
   return judul.join(", ");
 }

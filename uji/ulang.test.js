@@ -29,7 +29,7 @@ test("penerus menyalin isi, mengosongkan centang, tanpa status lama", () => {
   const p = buatPenerus({ id: "0001", judul: "Kas", prioritas: "tinggi", kategori: "Sekolah", deadline: "2027-01-31",
     ulang: "bulanan", selesai: true, penerus: null, subtugas: [{ teks: "a", selesai: true }] }, "2027-01-31");
   assert.deepEqual(p, { judul: "Kas", deskripsi: "", prioritas: "tinggi", kategori: "Sekolah", deadline: "2027-02-28",
-    ulang: "bulanan", ulangTanggal: 31, subtugas: [{ teks: "a", selesai: false }] });
+    ulang: "bulanan", ulangTanggal: 31, modal: 0, modalKantong: null, subtugas: [{ teks: "a", selesai: false }] });
 });
 
 test("tugas lama tanpa field ulang tidak dianggap berulang", () => {

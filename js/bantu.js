@@ -21,3 +21,20 @@ export function formatTanggal(tgl) {
 export function kunciTanggal(tanggal) {
   return tanggal.toLocaleDateString("en-CA");
 }
+
+// Isi dropdown dengan daftar kantong, tanpa menghilangkan pilihan yang sedang dipakai
+export function isiPilihanKantong(select, kantong, teksKosong) {
+  const dipilih = select.value;
+  select.innerHTML = "";
+  select.appendChild(new Option(teksKosong, ""));
+  kantong.forEach((k) => select.appendChild(new Option(k.ikon + " " + k.nama, k.id)));
+  if (kantong.some((k) => k.id === dipilih)) select.value = dipilih;
+}
+
+// Kolom uang: beri titik ribuan selagi mengetik, "150000" → "150.000"
+export function rapikanKolomUang(input) {
+  input.addEventListener("input", () => {
+    const angka = input.value.replace(/\D/g, "").slice(0, 13);
+    input.value = angka === "" ? "" : Number(angka).toLocaleString("id-ID");
+  });
+}

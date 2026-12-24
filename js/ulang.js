@@ -63,6 +63,8 @@ export function buatPenerus(t, hariIni) {
     deadline: deadlineBerikutnya(t, hariIni),
     ulang: t.ulang,
     ulangTanggal: tanggalAsli(t),
+    modal: t.modal || 0,
+    modalKantong: t.modalKantong || null,
     subtugas: (t.subtugas || []).map((s) => ({ teks: s.teks, selesai: false }))
   };
 }

@@ -1,0 +1,116 @@
+// =========================================================
+// umum.js — bagian yang sama di halaman Tugas dan Keuangan:
+// cek login, logout, jendela konfirmasi, toast, dan pita offline
+// =========================================================
+import { auth, hapusSalinanLokal } from "./firebase.js";
+import { matikanPengingat, siapkanPengingat } from "./pengingat.js";
+import {
+  onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+// ---------------- Login & logout ----------------
+let uid = null;   // akun yang sedang login
+
+// mulai(user) dijalankan setelah dipastikan sudah login
+export function bukaHalaman(mulai) {
+  onAuthStateChanged(auth, (user) => {
+    if (user === null) {
+      window.location.href = "index.html";   // belum login → halaman login
+      return;
+    }
+    uid = user.uid;
+    document.body.classList.remove("memuat");   // tampilkan isi halaman
+    mulai(user);
+    siapkanPengingat(user.uid, tampilkanToast);
+  });
+}
+
+document.getElementById("btnLogout").addEventListener("click", () => {
+  tampilkanKonfirmasi("Keluar dari TugasKu?", "Kamu bisa masuk lagi kapan saja.", async () => {
+    try {
+      const batasWaktu = new Promise((lanjut) => setTimeout(lanjut, 3000));   // jaringan jelek → tetap keluar
+      await Promise.race([matikanPengingat(uid), batasWaktu]);
+    } catch (err) {
+      console.warn("Pengingat belum terhapus dari server:", err);
+    }
+    await hapusSalinanLokal();   // sebelum signOut, karena setelah itu halaman langsung berpindah
+    await signOut(auth);
+    window.location.href = "index.html";
+  });
+});
+
+// ---------------- Offline ----------------
+// Saat offline, Firestore menyimpan perubahan di perangkat dan baru mengirimnya setelah
+// tersambung lagi. Janjinya tidak selesai sampai saat itu, jadi tidak perlu ditunggu.
+export function tungguJikaOnline(janji) {
+  if (navigator.onLine) return janji;
+  janji.catch((err) => tampilkanToast("Gagal mengirim perubahan: " + err.message, true));
+  return Promise.resolve();
+}
+
+function tampilkanStatusInternet() {
+  document.getElementById("pitaOffline").classList.toggle("tersembunyi", navigator.onLine);
+}
+window.addEventListener("online", tampilkanStatusInternet);
+window.addEventListener("offline", tampilkanStatusInternet);
+tampilkanStatusInternet();
+
+// ---------------- Jendela konfirmasi ----------------
+// tampilkanKonfirmasi(judul, pesan, aksi)
+//   → klik Konfirmasi: jalankan "aksi"
+//   → klik Batal / area gelap / tombol Esc: jendela ditutup, tidak terjadi apa-apa
+const modal           = document.getElementById("modal");
+const modalBatal      = document.getElementById("modalBatal");
+const modalKonfirmasi = document.getElementById("modalKonfirmasi");
+
+let aksiKonfirmasi = null;   // fungsi yang dijalankan jika klik Konfirmasi
+
+export function tampilkanKonfirmasi(judul, pesan, aksi) {
+  document.getElementById("modalJudul").textContent = judul;
+  document.getElementById("modalPesan").textContent = pesan;
+  aksiKonfirmasi = aksi;
+  modal.classList.remove("tersembunyi");
+  modalBatal.focus();   // fokus ke Batal supaya tidak terhapus tanpa sengaja
+}
+
+function tutupKonfirmasi() {
+  modal.classList.add("tersembunyi");
+  aksiKonfirmasi = null;
+}
+
+modalBatal.addEventListener("click", tutupKonfirmasi);
+
+modalKonfirmasi.addEventListener("click", () => {
+  const aksi = aksiKonfirmasi;
+  tutupKonfirmasi();
+  if (aksi !== null) {
+    aksi();
+  }
+});
+
+// klik area gelap di luar kotak → tutup
+modal.addEventListener("click", (e) => {
+  if (e.target === modal) {
+    tutupKonfirmasi();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !modal.classList.contains("tersembunyi")) {
+    tutupKonfirmasi();
+  }
+});
+
+// ---------------- Toast ----------------
+let timerToast;
+
+export function tampilkanToast(teks, error = false) {
+  const toast = document.getElementById("toast");
+  toast.textContent = teks;
+  toast.className = error ? "toast tampil error" : "toast tampil";
+
+  clearTimeout(timerToast);   // hentikan timer toast sebelumnya
+  timerToast = setTimeout(() => {
+    toast.classList.remove("tampil");
+  }, 2500);
+}

@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { bacaFilePindahan, bacaRupiah, formatRupiah, hitungKekurangan, pengaruh, ringkasBulan } from "../js/uang.js";
+
+test("format dan baca rupiah", () => {
+  assert.equal(formatRupiah(1250000), "Rp1.250.000");
+  assert.equal(formatRupiah(-5000), "-Rp5.000");
+  assert.equal(bacaRupiah("Rp1.250.000"), 1250000);
+  assert.equal(bacaRupiah(""), 0);
+});
+
+test("pengaruh transaksi ke saldo", () => {
+  assert.deepEqual(pengaruh({ jenis: "masuk", jumlah: 5, kantong: "a" }), { a: 5 });
+  assert.deepEqual(pengaruh({ jenis: "keluar", jumlah: 5, kantong: "a" }), { a: -5 });
+  assert.deepEqual(pengaruh({ jenis: "pindah", jumlah: 5, kantong: "a", keKantong: "b" }), { a: -5, b: 5 });
+});
+
+test("ringkasan bulan tidak menghitung pindah dan bulan lain", () => {
+  const t = [["masuk", 100, "2026-12-01"], ["keluar", 30, "2026-12-24"], ["pindah", 50, "2026-12-24"], ["keluar", 9, "2026-11-30"]]
+    .map(([jenis, jumlah, tanggal]) => ({ jenis, jumlah, tanggal }));
+  t.push({ jenis: "masuk", jumlah: 999, tanggal: "2026-12-01", saldoAwal: true });
+  assert.deepEqual(ringkasBulan(t, "2026-12"), { masuk: 100, keluar: 30 });
+});
+
+test("kekurangan modal: deadline terdekat memakai saldo lebih dulu", () => {
+  const t = (id, deadline, modal, lain) => ({ id, deadline, modal, modalKantong: "a", ...lain });
+  const kantong = [{ id: "a", saldo: 100 }];
+  assert.deepEqual(hitungKekurangan([t("2", "2026-12-26", 70), t("1", "2026-12-25", 60)], kantong), { 2: 30 });
+  assert.deepEqual(hitungKekurangan([t("1", null, 60), t("2", null, 900, { selesai: true }), t("3", null, 900, { dihapus: true })], kantong), {});
+  assert.deepEqual(hitungKekurangan([t("1", null, 60)], [{ id: "a", saldo: -20 }]), { 1: 60 });
+  assert.deepEqual(hitungKekurangan([t("1", null, 60)], []), {});   // kantongnya sudah dihapus
+});
+
+test("file pindahan: saldo dihitung dari catatan, data rusak ditolak", () => {
+  const data = { format: "tugasku-keuangan-1", kantong: [{ id: "cq-a", nama: "Dompet" }],
+    transaksi: [{ id: "1", jenis: "masuk", jumlah: 100, kantong: "cq-a", tanggal: "2026-07-01" },
+                { id: "2", jenis: "keluar", jumlah: 30, kantong: "cq-a", tanggal: "2026-07-02", catatan: "Mie", lain: "x" }] };
+  const hasil = bacaFilePindahan(JSON.stringify(data));
+  assert.equal(hasil.kantong[0].saldo, 70);
+  assert.equal("lain" in hasil.transaksi[1], false);
+
+  assert.throws(() => bacaFilePindahan("bukan json"), /tidak bisa dibaca/);
+  assert.throws(() => bacaFilePindahan("{}"), /bukan file pindahan/);
+  data.transaksi[1].jumlah = -5;
+  assert.throws(() => bacaFilePindahan(JSON.stringify(data)), /nomor 2/);
+});
