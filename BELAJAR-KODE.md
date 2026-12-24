@@ -34,6 +34,8 @@ todolist/
 ├── js/firebase.js    → koneksi ke Firebase
 ├── js/auth.js        → logika login & daftar
 ├── js/app.js         → logika dashboard
+├── js/latar.js       → menggambar pemandangan bergerak & pesawat kertas
+├── js/tema.js        → mode terang / gelap
 ├── firestore.rules   → aturan keamanan database
 ├── README.md         → penjelasan proyek untuk GitHub
 └── .vercelignore     → daftar file yang tidak ikut diunggah ke Vercel
@@ -74,7 +76,7 @@ Website sudah online di **https://tugasku-ukk.vercel.app** (hosting Vercel), dan
 ```
 
 ### 0.4 Kalimat ringkas untuk penguji (hafalkan)
-> *"Aplikasi saya terdiri dari 3 halaman: login, daftar, dan dashboard. HTML untuk struktur, CSS untuk tampilan, JavaScript untuk logika. Data disimpan di Cloud Firestore, dan akun dikelola Firebase Authentication. Di dashboard user bisa menambah, melihat, mengedit, dan menghapus tugas. Tugas yang sedang dikerjakan bisa ditandai lalu diselesaikan, tugas yang terhapus masuk Sampah dan bisa dipulihkan, ada pencarian, filter, urutan, paginasi, dan statistik. Di halaman login juga ada fitur lupa password. Tampilannya bergaya glassmorphism dan website-nya sudah online di Vercel."*
+> *"Aplikasi saya terdiri dari 3 halaman: login, daftar, dan dashboard. HTML untuk struktur, CSS untuk tampilan, JavaScript untuk logika. Data disimpan di Cloud Firestore, dan akun dikelola Firebase Authentication. Di dashboard user bisa menambah, melihat, mengedit, dan menghapus tugas. Tugas yang sedang dikerjakan bisa ditandai lalu diselesaikan, tugas yang terhapus masuk Sampah dan bisa dipulihkan, ada pencarian, filter, urutan, paginasi, statistik, dan papan Kanban. Di halaman login juga ada fitur lupa password. Tampilannya memakai konsep Matahari Progres: makin banyak tugas selesai, makin tinggi mataharinya. Ada juga mode gelap, dan website-nya sudah online di Vercel."*
 
 ✅ **Cek paham:** Bisakah kamu menggambar alur 0.3 tanpa melihat?
 
@@ -162,6 +164,7 @@ Baca filenya, perhatikan:
 - `<button type="button" id="btnLupa">` → tombol **Lupa password?**. `type="button"` supaya tidak ikut men-submit form login.
 - `<p id="pesan">` → tempat menampilkan pesan error (merah) atau sukses (hijau) dari JavaScript.
 - `<script type="module" src="js/auth.js">` → menghubungkan ke logika login.
+- `js/tema.js` (mode gelap) dan `js/latar.js` (pemandangan) dimuat di `<head>` **semua halaman**. `latar.js` memakai `defer`, artinya dijalankan setelah HTML selesai dibaca.
 
 ### 2.2 `register.html`
 Sama seperti login, ditambah input `nama` dan `konfirmasi`. `minlength="6"` = password minimal 6 karakter (aturan Firebase).
@@ -169,13 +172,13 @@ Sama seperti login, ditambah input `nama` dan `konfirmasi`. `minlength="6"` = pa
 
 ### 2.3 `dashboard.html`
 Bagi menjadi 5 blok:
-1. **Header** — logo, `#sapaan` ("Halo, nama"), tombol `#btnLogout`.
-2. **Ringkasan** `.ringkasan` — progress bar `#progressBar` + persen `#persenText`, lalu 4 angka statistik `statTotal`, `statSelesai`, `statBelum`, `statTerlambat` dalam `<dl>` (daftar istilah: `<dt>` = nama, `<dd>` = nilainya).
+1. **Header** — logo, tombol tema `#btnTema`, tombol `#btnLogout`.
+2. **Sapaan + matahari** `.hero` — `#sapaan` ("Selamat pagi, nama"), `#ringkasTeks` (kalimat ringkasan), dan `#jalur` berisi `#matahari` dengan persen `#persenText`. Di bawahnya 4 angka statistik `statTotal`, `statSelesai`, `statBelum`, `statTerlambat` dalam `<dl>` (daftar istilah: `<dt>` = nama, `<dd>` = nilainya).
 3. **Form tugas** `#formTugas` — judul, deskripsi, prioritas, kategori, deadline, tombol `#btnSimpan` & `#btnBatal`.
 4. **Toolbar** — `#inputCari`, `#filterStatus`, `#filterKategori`, `#urutkan`. Pilihan `#filterStatus`: Semua, Belum selesai, Selesai, **Sedang dikerjakan**, dan **🗑 Sampah** (`#opsiSampah`, jumlah isinya diisi JS).
-5. **Daftar** `#daftarTugas` dan **paginasi** `#paginasi` — **kosong di HTML**, diisi oleh JavaScript.
+5. Tombol tampilan `#btnDaftar` | `#btnPapan`, **daftar** `#daftarTugas`, dan **paginasi** `#paginasi` — **kosong di HTML**, diisi oleh JavaScript.
 
-Lalu `#toast` (kotak notifikasi) dan `<script type="module" src="js/app.js">`.
+Lalu tiga `<template>` berisi gambar untuk daftar kosong (isi `<template>` tidak tampil sampai disalin oleh JS), `#modal` (jendela konfirmasi), `#toast` (kotak notifikasi), dan `<script type="module" src="js/app.js">`.
 
 **Kunci penting:** setiap elemen yang dipakai JS punya `id`. Hubungan HTML ↔ JS terjadi lewat `document.getElementById("id")`.
 
@@ -186,19 +189,42 @@ Lalu `#toast` (kotak notifikasi) dan `<script type="module" src="js/app.js">`.
 
 ## TAHAP 3 — CSS
 
-Tidak perlu hafal semua baris. Pahami **6 konsep** ini:
+### 3.1 Cara membaca `style.css`
+File CSS disusun menjadi **15 bagian bernomor** (ditambah 10b untuk papan Kanban), dengan **daftar isi** di baris paling atas. Cari judul bagiannya dengan **Ctrl + F**, misalnya `6. TOMBOL` atau `12. JENDELA KONFIRMASI`.
+
+**Bagian 1 — PENGATURAN** berisi **semua** warna, ukuran huruf, lebar, sudut, bayangan, dan kecepatan animasi dalam bentuk variabel CSS. Bagian-bagian lain hanya memakai variabel itu dengan `var(--nama)`, jadi **untuk mengubah tampilan cukup ubah di Bagian 1**.
+
+| Kelompok | Contoh variabel | Mengatur |
+|---|---|---|
+| 1a. Pemandangan | `--langit-atas`, `--bukit-jauh`, `--matahari` | Warna langit, bukit, matahari, sekolah |
+| 1b. Panel | `--panel`, `--panel-tipis`, `--panel-tepi` | Warna panel, kolom isian, garis tepi |
+| 1c. Warna utama | `--tinta`, `--tinta-gelap` | Tombol utama, link, logo |
+| 1d. Teks | `--teks`, `--teks-pudar` | Warna tulisan |
+| 1e. Status | `--hijau`, `--merah`, `--stabilo` | Selesai, terlambat, hari ini |
+| 1f. Notifikasi | `--toast-latar`, `--latar-modal` | Toast dan jendela konfirmasi |
+| 1g. Bayangan | `--bayangan`, `--bayangan-modal` | Bayangan panel dan modal |
+| 1h. Huruf | `--font`, `--ukuran-dasar`, `--judul-besar` | Jenis dan ukuran huruf |
+| 1i. Ukuran | `--lebar-halaman`, `--lebar-form`, `--horison` | Lebar halaman, kolom, modal, letak bukit |
+| 1j. Sudut | `--radius-besar`, `--radius-kecil` | Lengkungan sudut |
+| 1k. Animasi | `--cepat`, `--lambat`, `--awan-lambat` | Kecepatan transisi, matahari, dan awan |
+| 1l. Mode gelap | nama variabel sama dengan di atas | Warna saat mode gelap |
+
+Contoh: ingin tombol **+ Tambah Tugas** berwarna biru → ubah `--tinta` di Bagian 1c. Semua yang memakai `var(--tinta)` ikut berubah.
+
+### 3.2 Konsep CSS yang dipakai
+Tidak perlu hafal semua baris. Pahami konsep ini:
 
 | Konsep | Di mana | Penjelasan |
 |---|---|---|
-| Variabel CSS | `:root { --tinta: #1e40af; }` | Warna disimpan di satu tempat, dipakai dengan `var(--tinta)`. Ganti sekali, berubah semua |
-| Warna transparan | `rgba(255, 255, 255, .62)` | Putih dengan kejernihan 62% — dasar efek **kaca** |
-| Backdrop filter | `backdrop-filter: blur(20px)` | Mengaburkan apa pun **di belakang** panel, sehingga panel terlihat seperti kaca buram |
-| Pseudo-element | `body::before`, `body::after` | Membuat "elemen tambahan" lewat CSS saja — dipakai untuk menggambar **bulatan cahaya pagi** di latar |
-| Filter blur | `filter: blur(70px)` | Mengaburkan elemen itu sendiri — bulatan warna jadi cahaya lembut |
+| Variabel CSS | `:root { --tinta: #0f7a53; }` | Warna disimpan di satu tempat, dipakai dengan `var(--tinta)`. Ganti sekali, berubah semua |
+| Warna transparan | `rgba(12, 60, 42, .12)` | Angka terakhir = kepekatan (12%). Dipakai untuk garis tepi dan bayangan |
+| Attribute selector | `:root[data-tema="gelap"]` | Aturan yang hanya aktif jika `<html data-tema="gelap">` — dasar **mode gelap** |
+| Animasi | `@keyframes` + `animation` | Gerakan berulang: awan berjalan, bendera berkibar, bintang berkedip |
+| Transform | `transform: translateX(...)` | Memindahkan elemen tanpa mengganggu elemen lain, jadi gerakannya halus |
 | Flexbox | `.topbar`, `.tugas`, `.auth-page` | Menyusun elemen sebaris/sekolom dan menengahkan (`justify-content`, `align-items`) |
 | Grid | `.stats`, `.grid-utama`, `.toolbar` | Membuat kolom: `repeat(4, 1fr)` = 4 kolom sama lebar |
 | Class status | `.selesai`, `.tersembunyi`, `.memuat` | JS menambah/menghapus class → tampilan berubah (dicoret, disembunyikan) |
-| Transition | `.btn`, `.progress-bar` | Animasi halus saat berubah |
+| Transition | `.btn`, `.matahari` | Animasi halus saat berubah |
 | Media query | `@media (max-width: 640px)` | Aturan khusus layar kecil (HP): kartu jadi 2 kolom |
 
 Contoh hubungan JS ↔ CSS:
@@ -209,19 +235,35 @@ Contoh hubungan JS ↔ CSS:
 item.className = "tugas" + (t.selesai ? " selesai" : "");  // JS memberi class "selesai"
 ```
 
-**Konsep desain glassmorphism "kaca jendela kelas di pagi hari"** (bagus diceritakan ke penguji):
-- **Glassmorphism** = gaya desain yang membuat panel terlihat seperti kaca buram: latar putih transparan (`rgba`), latar di belakangnya dikaburkan (`backdrop-filter: blur`), dan tepi putih tipis seperti pantulan cahaya.
-- Di belakang kaca ada tiga **cahaya pagi**: biru langit (`--langit`), peach matahari (`--pagi`), dan hijau daun (`--daun`), dibuat dari `body::before` dan `body::after` yang di-blur.
-- Hanya ada tiga tingkat kaca: panel (`--kaca`), input dan baris tugas saat di-hover (`--kaca-tipis`), dan tugas yang **sedang dikerjakan** dibuat kaca paling terang dengan tepi biru supaya menonjol.
-- Warna utama `--tinta` biru, tugas selesai **dicoret**, dan `--stabilo` kuning untuk tanda "Hari ini".
+**Konsep desain "Matahari Progres"** (bagus diceritakan ke penguji):
+- Latar halaman adalah **pemandangan sekolah** yang bergerak: awan berjalan, bendera berkibar, pesawat kertas melintas, dan bukit bergeser mengikuti kursor (**parallax**: yang dekat bergeser lebih jauh daripada yang jauh).
+- **Matahari menggantikan progress bar.** Makin banyak tugas selesai, makin tinggi mataharinya. Saat tombol Selesai diklik, pesawat kertas terbang dari tugas ke matahari.
+- **Mode gelap** = malam hari: matahari jadi bulan, bintang muncul, lampu kelas menyala.
+- Pembagian tugasnya jelas: **bentuk** digambar `latar.js` dengan SVG, **warna** ada di CSS bagian 1a dan 1l, **gerak** ada di CSS bagian 3.
 - Aksesibilitas:
   - Fokus keyboard terlihat (`:focus-visible`).
-  - Browser yang tidak mendukung blur memakai kaca yang lebih solid (`@supports not (backdrop-filter: ...)`), supaya teks tetap terbaca.
-  - Pengguna yang memilih *kurangi transparansi* mendapat panel putih solid (`@media (prefers-reduced-transparency: reduce)`).
+  - Pemandangan diberi `aria-hidden="true"` karena hanya hiasan, jadi dilewati pembaca layar.
   - Animasi dimatikan untuk pengguna yang memilih *reduce motion* (`@media (prefers-reduced-motion)`).
 
-🧪 **Latihan:** ganti `--tinta` menjadi `#0f766e`, simpan, lihat seluruh warna utama berubah. Kembalikan lagi.
-✅ **Cek paham:** Apa fungsi `@media`? Bagaimana tugas selesai bisa tercoret?
+### 3.3 `js/tema.js` (mode terang / gelap)
+1. `bacaTema()` → membaca pilihan dari `localStorage` (penyimpanan kecil di browser). Jika belum pernah memilih, ikut pengaturan perangkat.
+2. `pasangTema(tema)` → menulis `<html data-tema="gelap">` dan mengganti ikon tombol. CSS bagian 1l langsung aktif.
+3. `gantiTema()` → dijalankan saat tombol diklik: balik temanya, simpan ke `localStorage`, lalu pasang.
+
+Dimuat di `<head>` supaya tema terpasang **sebelum** halaman tampil, jadi layar tidak berkedip putih.
+
+### 3.4 `js/latar.js` (pemandangan)
+- `gambarLatar()` → membuat satu `<div class="pemandangan">` berisi langit, awan, bukit, dan sekolah, lalu menaruhnya di awal `<body>`.
+- Saat kursor bergerak, JS hanya mengisi variabel CSS `--geser` (−1 sampai 1). CSS yang menghitung pergeseran setiap bukit.
+- `terbangkanPesawat(awal, tujuan, sampai)` → menerbangkan pesawat kertas dari satu titik ke titik lain. Dipanggil oleh `app.js`.
+- Di sini `innerHTML` aman, karena isinya teks tetap dari file sendiri, bukan masukan pengguna.
+
+🧪 **Latihan:**
+1. Buka `css/style.css` Bagian 1c, ganti `--tinta` menjadi `#1d4ed8`, simpan, lihat seluruh warna utama berubah. Kembalikan lagi.
+2. Di Bagian 1i, ganti `--lebar-form` menjadi `400px`, lihat kolom "Tambah Tugas" melebar.
+3. Di Bagian 1j, ganti `--radius-besar` menjadi `4px`, lihat sudut panel jadi lebih tajam.
+4. Di Bagian 1a, ganti `--langit-atas` menjadi `#ffb27a`, lihat langit jadi senja.
+✅ **Cek paham:** Apa fungsi `@media`? Bagaimana tugas selesai bisa tercoret? Bagaimana mode gelap mengganti semua warna sekaligus?
 
 ---
 
@@ -235,6 +277,37 @@ Baca file. Hanya 4 langkah:
 
 **Pertanyaan jebakan:** *"apiKey kok terlihat, apa tidak bahaya?"*
 → *"apiKey Firebase memang publik, hanya identitas project. Yang melindungi data adalah Security Rules di Firestore."*
+
+**Pertanyaan jebakan:** *"Kenapa tidak memakai kode bawaan dari Firebase Console?"*
+→ *"Kode bawaan memakai `from "firebase/app"` yang butuh npm dan bundler. Proyek saya tanpa npm, jadi saya memakai cara resmi lain dari Firebase, yaitu mengambil library langsung dari CDN `gstatic.com`. Isi `firebaseConfig`-nya tetap saya salin dari Firebase Console."*
+
+### Link resmi untuk ditunjukkan ke penguji
+
+**1. File library yang dipakai** (di-`import` di `js/firebase.js`). Jika dibuka di browser, bagian atasnya bertuliskan *"Copyright Google LLC"* — bukti file ini milik Google:
+- https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js
+- https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js
+- https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js
+
+**2. Bukti cara CDN adalah cara resmi Firebase:**
+- https://firebase.google.com/docs/web/alt-setup → bagian *"From the CDN"*. Contoh import di sana sama polanya dengan `firebase.js` (hanya nomor versinya lebih baru).
+- Nomor versi `10.12.2` sengaja dikunci di link supaya website tidak berubah sendiri saat Firebase merilis versi baru. Riwayat versi: https://firebase.google.com/support/release-notes/js
+
+**3. Dokumentasi fungsi yang dipakai di kode:**
+
+| Fitur TugasKu | Fungsi | Dokumentasi resmi |
+|---|---|---|
+| Daftar & login | `createUserWithEmailAndPassword`, `signInWithEmailAndPassword`, `signOut` | https://firebase.google.com/docs/auth/web/password-auth |
+| Lupa password | `sendPasswordResetEmail` | https://firebase.google.com/docs/auth/web/manage-users |
+| Simpan profil & edit tugas | `setDoc`, `updateDoc` | https://firebase.google.com/docs/firestore/manage-data/add-data |
+| Data realtime | `onSnapshot` | https://firebase.google.com/docs/firestore/query-data/listen |
+| ID berurutan 0001 | `runTransaction` | https://firebase.google.com/docs/firestore/manage-data/transactions |
+| Hapus permanen | `deleteDoc` | https://firebase.google.com/docs/firestore/manage-data/delete-data |
+| Keamanan database | `firestore.rules` | https://firebase.google.com/docs/firestore/security/get-started |
+| Hash password scrypt | otomatis oleh Firebase | https://firebase.google.com/docs/auth/admin/import-users |
+
+**4. Lainnya:** font Plus Jakarta Sans — https://fonts.google.com/specimen/Plus+Jakarta+Sans
+
+💡 **Cara menunjukkan saat ujian:** buka `js/firebase.js` di VS Code dan halaman *alt-setup* berdampingan, tunjukkan pola import-nya sama, lalu buka salah satu link `gstatic` untuk membuktikan library-nya berasal dari server Google.
 
 ✅ **Cek paham:** Kenapa koneksi dibuat di file terpisah? (Supaya ditulis sekali, dipakai di banyak file.)
 
@@ -339,6 +412,8 @@ File ini dibagi **10 bagian bernomor** di komentar. Pelajari **sesuai nomor**. S
 | `semuaTugas` | array semua tugas user | Sumber data untuk tampil, cari, filter, statistik |
 | `editId` | `null` atau id tugas | Penanda: form sedang **tambah** atau **edit** |
 | `halaman` | angka, mulai 1 | Halaman daftar yang sedang dibuka |
+| `tampilan` | `"daftar"` atau `"papan"` | Tampilan yang dipilih pengguna |
+| `animasiAktif` | object, awalnya `{}` | Animasi tugas yang sedang berjalan |
 
 - **Dua fungsi alamat data** (dipakai di semua operasi database):
 ```js
@@ -359,7 +434,7 @@ users
 - `u === null` → belum login → `window.location.href = "index.html"`.
 - `u` ada → simpan ke `user`, munculkan halaman (hapus class `memuat`), tampilkan nama, muat tugas.
 
-`tampilkanNama()` → `getDoc` dokumen `users/{uid}`. Nama awalnya diisi email sebagai cadangan; jika dokumen ada (`snap.exists()`), ganti dengan `snap.data().nama`.
+`tampilkanNama()` → `getDoc` dokumen `users/{uid}`. Nama awalnya diisi email sebagai cadangan; jika dokumen ada (`snap.exists()`), ganti dengan `snap.data().nama`. Lalu `salamWaktu()` melihat jam sekarang dan memilih "Selamat pagi / siang / sore / malam".
 
 ### Bagian 2 — Logout
 Klik tombol → `confirm()` → jika yakin: `await signOut(auth)` → pindah ke `index.html`.
@@ -439,14 +514,45 @@ Tugas yang terhapus tidak langsung hilang, tapi masuk **🗑 Sampah** dulu — s
 
 | Tombol | Fungsi | Yang terjadi di Firestore |
 |---|---|---|
-| **Hapus** (di daftar biasa) | `hapusTugas(id)` | `updateDoc` → `dihapus: true`, `dihapusPada: waktu`. **Dokumen masih ada** |
+| **Hapus** (di daftar biasa) | `hapusTugas(id)` → jendela konfirmasi → `pindahkanKeSampah(id)` | `updateDoc` → `dihapus: true`, `dihapusPada: waktu`. **Dokumen masih ada** |
 | **Pulihkan** (di Sampah) | `pulihkanTugas(id)` | `updateDoc` → `dihapus: false`. Tugas kembali ke daftar |
-| **Hapus Permanen** (di Sampah) | `hapusPermanen(id)` | `confirm()` lalu `deleteDoc` → **dokumen benar-benar hilang** |
+| **Hapus Permanen** (di Sampah) | `hapusPermanen(id)` → jendela konfirmasi → `hapusPermanenSekarang(id)` | `deleteDoc` → **dokumen benar-benar hilang** |
 
 - `diSampah(t)` → `return t.dihapus === true;`. Tugas lama yang belum punya field `dihapus` dianggap **tidak** di sampah.
 - Membuka Sampah: pilih **🗑 Sampah** di dropdown status. Jumlah isinya tampil di dropdown, contoh "🗑 Sampah (3)".
 - Di Sampah, tombolnya berganti menjadi **Pulihkan** dan **Hapus Permanen**, kartu bergaris putus-putus, dan tombol centang disembunyikan.
-- Hanya **Hapus Permanen** yang memakai `confirm()`, karena hanya aksi itu yang tidak bisa dibatalkan.
+**Validasi sebelum menghapus — jendela konfirmasi buatan sendiri (modal):**
+
+Saat tombol Hapus atau Hapus Permanen diklik, data **belum** diubah. Yang muncul dulu adalah jendela di tengah layar dengan tombol **Batal** dan **Konfirmasi**.
+
+| Jendela | Judul | Pesan |
+|---|---|---|
+| Hapus | "Hapus tugas?" | Yakin ingin menghapus tugas "judul"? Tugas akan dipindahkan ke Sampah dan masih bisa dipulihkan. |
+| Hapus Permanen | "Hapus permanen?" | Yakin ingin menghapus tugas "judul" secara permanen? Tugas ini akan hilang dari database dan TIDAK BISA dikembalikan. |
+
+Cara kerjanya (`app.js`):
+```js
+let aksiKonfirmasi = null;   // fungsi yang dijalankan jika klik Konfirmasi
+
+function tampilkanKonfirmasi(judul, pesan, aksi) {
+  modalJudul.textContent = judul;
+  modalPesan.textContent = pesan;
+  aksiKonfirmasi = aksi;                 // simpan dulu, belum dijalankan
+  modal.classList.remove("tersembunyi"); // tampilkan jendela
+  modalBatal.focus();
+}
+
+// tombol Hapus
+function hapusTugas(id) {
+  tampilkanKonfirmasi("Hapus tugas?", "Yakin ingin menghapus ...", () => pindahkanKeSampah(id));
+}
+```
+- **Konfirmasi** → jendela ditutup, lalu `aksiKonfirmasi` dijalankan (`pindahkanKeSampah` atau `hapusPermanenSekarang`).
+- **Batal**, klik **area gelap** di luar jendela, atau tombol **Esc** → `tutupKonfirmasi()`: jendela ditutup dan `aksiKonfirmasi = null`, jadi **tidak ada data yang berubah**.
+- Fokus otomatis ke tombol **Batal**, supaya menekan Enter tidak langsung menghapus.
+- Judul tugas diambil dengan `ambilJudul(id)` (memakai `semuaTugas.find(...)`) dan ditampilkan dengan `textContent` agar aman dari XSS.
+- HTML jendelanya ada di `dashboard.html` (`#modal`, `#modalJudul`, `#modalPesan`, `#modalBatal`, `#modalKonfirmasi`), disembunyikan dengan class `tersembunyi` sampai dibutuhkan. Gayanya di `style.css` (`.modal-latar`, `.modal`, `.btn-bahaya` merah).
+- **Kenapa tidak memakai `confirm()` bawaan browser?** Tampilan `confirm()` tidak bisa diubah (kotak abu-abu dengan tombol OK/Cancel). Jendela buatan sendiri bisa mengikuti desain website dan memakai teks tombol Bahasa Indonesia.
 - Istilah ini disebut **soft delete** (hapus lunak) vs **hard delete** (hapus permanen).
 
 ### Bagian 6 — Status tugas: Belum → Sedang dikerjakan → Selesai
@@ -511,7 +617,16 @@ belum     = total - selesai
 terlambat = jumlah tugas yang cekTerlambat(t) === true
 persen    = 0, lalu jika total > 0 → Math.round(selesai / total * 100)   (cegah bagi nol)
 ```
-Setiap angka ditulis ke kartu statistiknya masing-masing dengan `textContent`, dan lebar progress bar `style.width = persen + "%"`.
+Hasilnya ditampilkan oleh tiga fungsi:
+- **`ubahAngka(id, nilaiBaru, akhiran)`** → angka berjalan dari nilai lama ke nilai baru selama 0,7 detik. `requestAnimationFrame` = minta browser menjalankan fungsi pada gambar layar berikutnya (sekitar 60 kali per detik).
+- **`buatRingkasan(total, belum, terlambat)`** → memilih kalimat di bawah sapaan dengan `if`.
+- **`aturMatahari(persen)`** → menentukan letak matahari. Jalurnya **seperempat lingkaran**, jadi memakai cos dan sin:
+```js
+const sudut = (persen / 100) * (Math.PI / 2);            // 0% → 0 derajat, 100% → 90 derajat
+jalur.style.setProperty("--naik-x", 1 - Math.cos(sudut)); // seberapa jauh ke kanan (0 sampai 1)
+jalur.style.setProperty("--naik-y", Math.sin(sudut));     // seberapa tinggi (0 sampai 1)
+```
+JS hanya mengisi dua variabel CSS itu. Gerak naiknya yang halus dikerjakan `transition` di CSS.
 
 `cekTerlambat(t)`:
 1. Sudah selesai → bukan terlambat.
@@ -523,7 +638,8 @@ Setiap angka ditulis ke kartu statistiknya masing-masing dengan `textContent`, d
 1. Hitung statistik.
 2. Ambil daftar terfilter (`list`).
 3. Kosongkan `#daftarTugas` dan `#paginasi`.
-4. Jika `list` kosong → tampilkan pesan "Belum ada tugas" / "Tidak ada yang cocok", lalu berhenti.
+4. Jika `list` kosong → `pilihTampilanKosong()` menampilkan gambar dan pesan yang sesuai (belum ada tugas / tidak ada yang cocok / sampah kosong), lalu berhenti.
+   Jika tampilan **Papan** dipilih → `gambarPapan(list)`, lalu berhenti (papan tidak memakai paginasi).
 5. **Paginasi** (batas 5 tugas per halaman):
 ```js
 const totalHalaman = Math.ceil(list.length / PER_HALAMAN);   // 12 tugas → 3 halaman
@@ -549,6 +665,30 @@ const potongan = list.slice(awal, awal + PER_HALAMAN);        // ambil 5 tugas s
 `buatBadge(teks, kelas)` → membuat `<span class="badge ...">`.
 `formatTanggal("2026-11-20")` → `"20 Nov 2026"`.
 
+### Bagian 9b — Animasi
+- `catatAnimasi(tugasLama)` → membandingkan data lama dan baru untuk tahu tugas mana yang **baru** atau berubah status, lalu mencatatnya di `animasiAktif`.
+- `catatPosisi()` sebelum daftar digambar ulang, lalu `geserDariPosisiLama()` sesudahnya → kartu terlihat **bergeser** dari tempat lama ke tempat baru, bukan melompat.
+- `animasiKeluar(id)` → kartu yang dihapus menghilang dengan halus.
+- `kirimPesawat(titikAwal)` → memanggil `terbangkanPesawat` dari `latar.js`, lalu matahari berdenyut saat pesawat tiba.
+
+### Bagian 9c — Papan Kanban
+Papan Kanban = tugas dikelompokkan dalam kolom menurut statusnya: **Belum | Dikerjakan | Selesai**. Struktur database **tidak berubah**, kolomnya ditentukan dari field `selesai` dan `dikerjakan`.
+
+| Fungsi | Kegunaan |
+|---|---|
+| `statusTugas(t)` | Mengubah dua field status menjadi satu kata: `"belum"`, `"dikerjakan"`, atau `"selesai"` |
+| `gambarPapan(list)` | Membuat 3 kolom, memasukkan kartu dengan `buatItemTugas` yang sama dengan tampilan daftar |
+| `pindahStatus(id, statusBaru)` | Menyimpan status baru ke Firestore dengan `updateDoc` |
+| `pasangTampilan(pilihan)` | Berganti Daftar / Papan, pilihannya disimpan di `localStorage` |
+
+Fitur seret memakai **Drag and Drop bawaan browser**, tanpa library:
+1. `dragstart` pada kartu → `e.dataTransfer.setData("text/plain", t.id)` = menitipkan ID tugas yang diseret.
+2. `dragover` pada kolom → `e.preventDefault()` = memberi tahu browser bahwa kolom ini boleh menerima kartu.
+3. `drop` pada kolom → `getData("text/plain")` mengambil ID titipan, lalu `pindahStatus(id, statusKolom)`.
+4. Data berubah → `onSnapshot` → `render()` → kartu pindah kolom.
+
+Drag and Drop bawaan browser dibuat untuk mouse. Di HP, status diganti dengan klik tugas lalu tombol **Selesai**.
+
 ### Bagian 10 — Toast
 Isi teks → beri class `toast tampil` (atau `toast tampil error` jika error) → `setTimeout` 2,5 detik → hapus class `tampil` (hilang). `clearTimeout` mencegah toast lama mengganggu yang baru.
 
@@ -556,6 +696,7 @@ Isi teks → beri class `toast tampil` (atau `toast tampil error` jika error) �
 1. Tambahkan `console.log(semuaTugas);` di dalam `onSnapshot`, buka Console (F12), lalu tambah/hapus tugas → lihat array berubah otomatis. (Hapus lagi setelah selesai.)
 2. Tambah tugas, lalu lihat dokumennya di Firebase Console → Firestore → `users` → klik uid-mu → `tasks`. Cocokkan field-nya.
 3. Tambah 6 tugas atau lebih → muncul tombol halaman. Coba pindah halaman dan ganti dropdown Urutkan.
+4. Buka tampilan **Papan**, seret satu tugas ke Dikerjakan, lalu lihat field `dikerjakan` berubah di Firebase Console.
 
 ✅ **Cek paham:**
 - Apa beda `tambahTugasBernomor` (pakai `tx.set`) dan `updateDoc`?
@@ -594,12 +735,12 @@ Kerjakan satu per satu. Jika bisa, berarti kamu paham alurnya. (Lakukan di **sal
 | 1 | Tambah kategori baru "Hobi" | `dashboard.html`: dua `<select>` (form & filter) |
 | 2 | Ubah lama toast jadi 4 detik | `app.js` bagian 10 (`2500`) |
 | 2b | Ubah batas per halaman jadi 10 | `app.js` variabel `PER_HALAMAN` |
-| 3 | Ubah warna utama jadi hijau | `style.css` `--tinta` |
+| 3 | Ubah warna utama jadi biru | `style.css` `--tinta` |
 | 4 | Judul minimal 3 huruf | `app.js` bagian 4 (`judul.length < 3`) |
 | 5 | Tampilkan jumlah tugas prioritas tinggi di console | bagian 8: `semuaTugas.filter(t => t.prioritas === "tinggi").length` |
 | 6 | Tombol "Hapus semua yang selesai" | loop `semuaTugas.filter(t => t.selesai)` → `deleteDoc` setiap id |
 | 7 | Badge "Besok" untuk deadline besok | bagian 9, hitung tanggal besok seperti `hariIni` |
-| 8 | Tombol "Kosongkan Sampah" | bagian 5: loop `semuaTugas.filter(diSampah)` → `deleteDoc` setiap id, pakai `confirm()` dulu |
+| 8 | Tombol "Kosongkan Sampah" | bagian 5: loop `semuaTugas.filter(diSampah)` → `deleteDoc` setiap id, pakai `tampilkanKonfirmasi(...)` dulu |
 
 Penguji sering meminta **mengubah sedikit kode secara langsung**, jadi latihan ini sangat penting.
 
@@ -609,13 +750,13 @@ Penguji sering meminta **mengubah sedikit kode secara langsung**, jadi latihan i
 
 ### 9.1 Urutan demo (± 5 menit)
 1. **Perkenalan** (30 detik): kalimat di Tahap 0.4. Buka website dari link Vercel.
-2. **Struktur folder** (30 detik): tunjukkan 3 HTML, 1 CSS, 3 JS, rules.
+2. **Struktur folder** (30 detik): tunjukkan 3 HTML, 1 CSS, 5 JS, rules.
 3. **Demo register** → tunjukkan user baru di Firebase Authentication & `users`.
 4. **Demo login** salah lalu benar → tunjukkan pesan error. Sebutkan juga tombol **Lupa password?**.
 5. **Demo CRUD:** tambah 2 tugas → buka Firestore tunjukkan dokumennya (ID `0001`, `0002`) → edit.
-6. **Demo status:** klik tugas → "Sedang dikerjakan" (naik ke atas) → tombol **Selesai** → kotak tercentang, statistik berubah.
+6. **Demo status:** klik tugas → "Sedang dikerjakan" (naik ke atas) → tombol **Selesai** → pesawat kertas terbang, matahari naik, kotak tercentang, statistik berubah. Lalu buka **Papan** dan seret satu tugas ke kolom lain.
 7. **Demo Sampah:** hapus tugas → buka filter 🗑 Sampah → **Pulihkan**; hapus lagi → **Hapus Permanen** → tunjukkan dokumennya hilang di Firestore.
-8. **Demo cari, filter, urutkan, dan paginasi.**
+8. **Demo cari, filter, urutkan, paginasi, dan mode gelap.**
 9. **Demo keamanan:** buka `dashboard.html` setelah logout → terlempar ke login; ketik `<script>alert(1)</script>` sebagai judul → tampil sebagai teks.
 10. **Jelaskan kode** bila diminta: mulai dari `firebase.js` → `auth.js` → `app.js` bagian 1 sampai 10.
 
@@ -655,10 +796,14 @@ Contoh untuk tombol Selesai:
 | 25 | Bagaimana fitur Sampah bekerja? | Soft delete: Hapus hanya mengubah field `dihapus: true` (data tetap di Firestore). Pulihkan → `dihapus: false`. Hapus Permanen → `deleteDoc` (data hilang) |
 | 26 | Bagaimana fitur Lupa password bekerja? | `sendPasswordResetEmail` → Firebase mengirim link reset ke email; pengguna membuat password baru lewat link itu. Password lama tidak pernah bisa dilihat karena disimpan dalam bentuk hash |
 | 27 | Bagaimana status "Sedang dikerjakan" bekerja? | Klik tugas → `toggleDikerjakan` menyimpan `dikerjakan: true`. Tombol Selesai → `tandaiSelesai` menyimpan `selesai: true, dikerjakan: false`. Tugas yang sedang dikerjakan selalu tampil paling atas |
-| 28 | Kenapa kotak centang tidak bisa diklik? | Kotak itu hanya penanda status (`<span>`). Tugas harus melewati alur klik tugas → Sedang dikerjakan → Selesai. Kesalahan bisa dibatalkan dengan tombol Batal selesai |
+| 28 | Kenapa kotak centang tidak bisa diklik? | Kotak itu hanya penanda status (`<span>`). Status diganti lewat klik tugas → Sedang dikerjakan → Selesai, atau dengan menyeret kartu di papan Kanban. Kesalahan bisa dibatalkan dengan tombol Batal selesai |
 | 29 | Algoritma apa yang dipakai untuk password? | Bawaan Firebase: scrypt dengan salt acak per akun. Hash satu arah, jadi login mencocokkan hash, bukan membuka password |
-| 30 | Apa itu glassmorphism? | Gaya desain panel seperti kaca buram: latar putih transparan (`rgba`), latar belakang dikaburkan (`backdrop-filter: blur`), dan tepi putih tipis |
+| 30 | Apa konsep desainnya? | Matahari Progres: matahari menggantikan progress bar, naik sesuai persen tugas selesai. Letaknya dihitung dengan cos dan sin di `aturMatahari`, geraknya oleh `transition` CSS |
 | 31 | Bagaimana website di-online-kan? | Di-hosting di Vercel sebagai situs statis (`npx vercel deploy --prod`). File yang tidak perlu ikut (catatan, rules, token) didaftarkan di `.vercelignore` |
+| 32 | Bagaimana validasi sebelum menghapus bekerja? | Klik Hapus memanggil `tampilkanKonfirmasi` yang menampilkan jendela dan menyimpan aksi hapus di `aksiKonfirmasi`. Aksi baru dijalankan saat klik Konfirmasi; Batal / Esc / klik di luar hanya menutup jendela |
+| 33 | Bagaimana mode gelap bekerja? | `tema.js` menulis `<html data-tema="gelap">` dan menyimpan pilihan di `localStorage`. CSS bagian 1l mengganti nilai variabel warna, jadi semua warna ikut berubah |
+| 34 | Bagaimana papan Kanban bekerja? | Tugas dikelompokkan dengan `statusTugas`. Saat kartu dijatuhkan, ID-nya diambil dari `dataTransfer`, lalu `pindahStatus` menyimpan status baru dengan `updateDoc` |
+| 35 | Kenapa memakai `localStorage`, bukan Firestore, untuk tema dan tampilan? | Itu hanya pilihan tampilan per perangkat, bukan data penting, dan bisa dibaca seketika tanpa menunggu internet |
 
 ### 9.4 Ujian terakhir: ketik ulang dari nol
 Di folder baru, coba ketik ulang **`app.js` bagian 3–6** (read, create/update, delete, toggle) tanpa melihat. Jika macet, lihat panduan ini (bukan kodenya), lalu coba lagi. Lakukan sampai lancar — ini bekal jika penguji meminta membuat fitur di tempat.
@@ -674,5 +819,5 @@ Di folder baru, coba ketik ulang **`app.js` bagian 3–6** (read, create/update,
 - [ ] Bisa menunjukkan data di Firebase Console.
 - [ ] Bisa mendemokan alur status tugas (klik tugas → Sedang dikerjakan → Selesai) dan Sampah (Hapus → Pulihkan / Hapus Permanen).
 - [ ] Menyelesaikan minimal 5 dari 8 latihan modifikasi.
-- [ ] Menjawab 31 kuis tanpa melihat jawaban.
+- [ ] Menjawab 35 kuis tanpa melihat jawaban.
 - [ ] Sudah latihan demo minimal 2 kali (pakai timer 5 menit).

@@ -1,7 +1,7 @@
 # TugasKu — Website To-Do List
 
 Website pencatat tugas untuk pelajar, dibuat sebagai proyek **UKK (Uji Kompetensi Keahlian)**.
-Tampilannya bergaya **glassmorphism** dengan konsep *kaca jendela kelas di pagi hari*: panel kaca buram di atas cahaya pagi berwarna biru langit, peach, dan hijau daun.
+Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang bergerak, dengan matahari yang naik makin tinggi setiap kali tugas diselesaikan.
 
 🔗 **Demo:** https://tugasku-ukk.vercel.app
 
@@ -12,12 +12,15 @@ Tampilannya bergaya **glassmorphism** dengan konsep *kaca jendela kelas di pagi 
 - **Akun** — daftar, masuk, dan keluar (Firebase Authentication).
 - **Kelola tugas** — tambah, lihat, edit, dan hapus tugas.
 - **Detail tugas** — judul, deskripsi, prioritas (rendah / sedang / tinggi), kategori, dan deadline.
-- **Tandai selesai** — tugas selesai otomatis dicoret.
+- **Status tugas** — belum, sedang dikerjakan, dan selesai.
+- **Papan Kanban** — tiga kolom status, tugas bisa diseret antar kolom.
 - **Cari, filter, dan urutkan** — berdasarkan judul, status, kategori, deadline, waktu dibuat, atau prioritas.
-- **Statistik** — total, selesai, belum selesai, terlambat, dan progres dalam persen.
+- **Statistik** — total, selesai, belum selesai, terlambat, dan progres dalam persen yang ditunjukkan oleh tinggi matahari.
 - **Penanda deadline** — label *Terlambat* dan *Hari ini*.
 - **Paginasi** — 5 tugas per halaman.
 - **Sampah** — tugas yang dihapus bisa dipulihkan; *Hapus Permanen* baru menghapus data dari database.
+- **Konfirmasi hapus** — jendela Batal / Konfirmasi sebelum tugas dihapus.
+- **Mode terang dan gelap** — pilihan tersimpan di browser.
 - **Realtime** — perubahan data langsung tampil tanpa refresh.
 - **Responsif** — nyaman dipakai di HP maupun laptop.
 
@@ -42,6 +45,8 @@ Tampilannya bergaya **glassmorphism** dengan konsep *kaca jendela kelas di pagi 
 ├── js/firebase.js    → koneksi ke Firebase
 ├── js/auth.js        → logika login & daftar
 ├── js/app.js         → logika dashboard
+├── js/latar.js       → pemandangan bergerak di latar
+├── js/tema.js        → mode terang / gelap
 └── firestore.rules   → aturan keamanan database
 ```
 
@@ -52,7 +57,7 @@ Setiap tugas disimpan **di dalam akun pemiliknya**, dengan ID berurutan `0001`, 
 ```
 users/{uid}                 → nama, email, createdAt, nomorTerakhir
 └── tasks/{0001, 0002, …}   → nomor, judul, deskripsi, prioritas, kategori,
-                              deadline, selesai, dihapus, dihapusPada,
+                              deadline, selesai, dikerjakan, dihapus, dihapusPada,
                               createdAt, updatedAt
 ```
 
