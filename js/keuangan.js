@@ -26,6 +26,7 @@ const inputTarget  = ambil("targetKantong");
 const inputSaldo   = ambil("saldoAwal");
 const filterRiwayat = ambil("filterRiwayat");
 
+const PER_HALAMAN = 5;   // jumlah catatan per halaman riwayat
 const PER_MUAT = 200;   // jumlah transaksi yang diambil sekali muat
 
 let user = null;
@@ -34,6 +35,7 @@ let transaksi = [];
 let tugas = [];
 let editKantong = null;          // null = kantong baru, berisi id = sedang diedit
 let batasRiwayat = PER_MUAT;
+let halaman = 1;                 // halaman riwayat yang sedang dibuka
 let berhentiRiwayat = null;      // penghenti onSnapshot riwayat yang lama
 
 // =========================================================
@@ -141,6 +143,8 @@ formUang.addEventListener("submit", async (e) => {
 
   inputJumlah.value = "";
   inputCatatan.value = "";
+  halaman = 1;   // supaya catatan baru terlihat
+  gambarRiwayat();
   tampilkanToast({ masuk: "Uang masuk", keluar: "Uang keluar", pindah: "Pindah kantong" }[t.jenis] + " dicatat ✅");
 });
 
@@ -279,7 +283,19 @@ function buatKartuKantong(k) {
 // =========================================================
 // 4. RIWAYAT
 // =========================================================
-filterRiwayat.addEventListener("change", gambarRiwayat);
+filterRiwayat.addEventListener("change", () => {
+  halaman = 1;
+  gambarRiwayat();
+});
+ambil("btnLebihBaru").addEventListener("click", () => gantiHalaman(-1));
+ambil("btnLebihLama").addEventListener("click", () => gantiHalaman(1));
+
+function gantiHalaman(langkah) {
+  halaman += langkah;
+  gambarRiwayat();
+  ambil("kartuRiwayat").scrollIntoView();   // mulai membaca dari atas lagi
+}
+
 ambil("btnMuatLagi").addEventListener("click", () => {
   batasRiwayat += PER_MUAT;
   muatRiwayat();
@@ -290,7 +306,15 @@ function gambarRiwayat() {
   wadah.innerHTML = "";
   const pilihan = filterRiwayat.value;
   const list = transaksi.filter((t) => pilihan === "" || t.kantong === pilihan || t.keKantong === pilihan);
-  ambil("btnMuatLagi").classList.toggle("tersembunyi", transaksi.length < batasRiwayat);
+
+  const totalHalaman = Math.max(1, Math.ceil(list.length / PER_HALAMAN));
+  halaman = Math.min(halaman, totalHalaman);   // misal setelah catatan terakhir di halaman dihapus
+  ambil("paginasiRiwayat").classList.toggle("tersembunyi", totalHalaman === 1);
+  ambil("infoHalaman").textContent = "Halaman " + halaman + " dari " + totalHalaman;
+  ambil("btnLebihBaru").disabled = halaman === 1;
+  ambil("btnLebihLama").disabled = halaman === totalHalaman;
+  // Catatan yang lebih lama dari yang sudah diambil: ditawarkan di halaman terakhir saja
+  ambil("btnMuatLagi").classList.toggle("tersembunyi", transaksi.length < batasRiwayat || halaman < totalHalaman);
 
   if (list.length === 0) {
     wadah.appendChild(buatElemen("p", "riwayat-kosong", "Belum ada catatan uang."));
@@ -298,7 +322,8 @@ function gambarRiwayat() {
   }
 
   let tanggalTerakhir = "";
-  list.forEach((t) => {
+  const awal = (halaman - 1) * PER_HALAMAN;
+  list.slice(awal, awal + PER_HALAMAN).forEach((t) => {
     if (t.tanggal !== tanggalTerakhir) {
       wadah.appendChild(buatElemen("h3", "riwayat-tanggal", formatTanggal(t.tanggal)));
       tanggalTerakhir = t.tanggal;

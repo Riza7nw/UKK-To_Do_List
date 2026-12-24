@@ -150,12 +150,17 @@
         </section>
 
         <!-- RIWAYAT -->
-        <section class="card">
+        <section class="card" id="kartuRiwayat">
           <div class="list-header">
             <h2>Riwayat</h2>
             <select id="filterRiwayat" class="filter-riwayat" aria-label="Pilih kantong"></select>
           </div>
           <div id="riwayat"></div>
+          <nav id="paginasiRiwayat" class="paginasi paginasi-riwayat tersembunyi" aria-label="Halaman riwayat">
+            <button type="button" id="btnLebihBaru" class="btn-halaman" aria-label="Halaman sebelumnya, lebih baru">‹ Baru</button>
+            <span id="infoHalaman" role="status"></span>
+            <button type="button" id="btnLebihLama" class="btn-halaman" aria-label="Halaman berikutnya, lebih lama">Lama ›</button>
+          </nav>
           <button type="button" id="btnMuatLagi" class="btn btn-ghost btn-block tersembunyi">Muat lebih lama</button>
         </section>
       </div>

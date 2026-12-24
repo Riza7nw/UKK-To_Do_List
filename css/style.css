@@ -1971,6 +1971,8 @@ input[type="time"] {
 /* riwayat */
 .filter-riwayat  { width: auto; max-width: 55%; }
 .riwayat-tanggal { margin: 16px 0 4px; color: var(--teks-pudar); font-size: var(--ukuran-sm); }
+.paginasi-riwayat { align-items: center; justify-content: space-between; color: var(--teks-pudar); font-size: var(--ukuran-sm); }
+#kartuRiwayat    { scroll-margin-top: 90px; }   /* tidak tertutup menu atas */
 .riwayat-kosong  { padding: 12px 0; color: var(--teks-pudar); }
 
 .transaksi {
