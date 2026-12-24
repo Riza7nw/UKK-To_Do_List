@@ -1212,11 +1212,11 @@ main[hidden] { display: none; }
 .kelompok-1 { color: var(--tinta); }
 .lihat-selesai { align-self: center; min-height: 44px; margin-top: 12px; }
 
-/* tombol "+ Tugas" yang selalu terlihat */
-.tombol-tambah { position: fixed; right: max(20px, calc((100vw - 1072px) / 2)); bottom: 28px; z-index: 70; min-height: 48px; }
-
-/* tombol "✨ Asisten": di sisi kiri, sejajar dengan "+ Tugas" */
-.tombol-asisten { position: fixed; left: max(20px, calc((100vw - 1072px) / 2)); bottom: 28px; z-index: 70; min-height: 48px; background: var(--kaca-tebal); -webkit-backdrop-filter: var(--buram); backdrop-filter: var(--buram); }
+/* tombol bulat di pojok kanan bawah: tambah / catat, dan asisten di sebelah kirinya */
+.tombol-logo { position: fixed; display: grid; place-items: center; right: max(20px, calc((100vw - 1072px) / 2)); bottom: 28px; z-index: 70; width: 52px; height: 52px; padding: 0; border-radius: 50%; }
+.tombol-logo svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tombol-asisten { background: var(--kaca-tebal); -webkit-backdrop-filter: var(--buram); backdrop-filter: var(--buram); transition: translate .4s cubic-bezier(.32, .72, 0, 1); }
+body:has(main:not([hidden]) .tombol-tambah) .tombol-asisten { translate: -62px; }   /* di Statistik tidak ada tombol tambah */
 .memuat .tombol-asisten { display: none; }
 
 /* lembar form tambah / edit */
@@ -2187,8 +2187,7 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
   }
   .menu a     { gap: 6px; min-height: 46px; padding: 0 4px; font-size: var(--ukuran-sm); }
   .toast      { bottom: calc(126px + var(--dasar)); }
-  .tombol-asisten { left: 16px; bottom: calc(68px + var(--dasar)); }
-  .tombol-tambah { right: 16px; bottom: calc(68px + var(--dasar)); }
+  .tombol-logo { right: 16px; bottom: calc(66px + var(--dasar)); }
   /* HP: lembar menempel di bawah layar */
   .lembar { width: 100%; max-height: calc(100% - 24px - var(--aman-atas)); margin: auto 0 0; padding: 18px 16px calc(20px + var(--aman-bawah)); border-radius: var(--radius-besar) var(--radius-besar) 0 0; }
   /* obrolan mengikuti layar yang tersisa di atas keyboard, diisi js/obrolan.js */

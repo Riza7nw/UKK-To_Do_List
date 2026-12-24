@@ -28,7 +28,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 - **Statistik mingguan** — tugas selesai, terlambat, uang masuk dan keluar selama 6 minggu terakhir.
 - **Mode fokus** — hitung mundur untuk satu tugas dengan lama yang bebas diatur, nada dering dan getaran, serta notifikasi saat waktunya habis walau layar dikunci.
 - **Asisten AI** — tulis atau ucapkan satu kalimat, form tugas atau catatan uangnya terisi otomatis untuk diperiksa sebelum disimpan.
-- **Obrolan asisten** — tombol ✨ di semua menu: cukup cerita, lalu tugas dan uangnya langsung tercatat dan bisa dibatalkan. Bisa juga menandai tugas selesai dan menanyakan tugas atau saldo. Daftar tugas dan saldo tidak dikirim ke AI. Asisten dibatasi 50 pesan sehari per akun.
+- **Obrolan asisten** — tombol bintang di semua menu: cukup cerita, lalu tugas dan uangnya langsung tercatat dan bisa dibatalkan. Bisa juga menandai tugas selesai dan menanyakan tugas atau saldo. Daftar tugas dan saldo tidak dikirim ke AI. Asisten dibatasi 50 pesan sehari per akun.
 - **Jam pada jadwal** — tugas bisa diberi jam; urutan, kalender, tanda terlambat, dan pengingat ikut menyesuaikan.
 - **Keuangan** — kantong uang, catatan masuk / keluar / pindah, dan modal per tugas yang otomatis tercatat saat tugas selesai.
 - **Tugas berulang** — tiap hari, Senin–Jumat, minggu, atau bulan; tugas berikutnya dibuat otomatis setelah selesai.

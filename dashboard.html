@@ -129,7 +129,7 @@
       </section>
 
     </div>
-    <button type="button" id="btnTambah" class="btn btn-primary tombol-tambah">+ Tugas</button>
+    <button type="button" id="btnTambah" class="btn btn-primary tombol-logo tombol-tambah" aria-label="Tambah tugas" title="Tambah tugas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   </main>
 
   <!-- ==================== PANEL KEUANGAN ==================== -->
@@ -208,7 +208,7 @@
       </section>
 
     </div>
-    <button type="button" id="btnBukaCatat" class="btn btn-primary tombol-tambah">+ Catat</button>
+    <button type="button" id="btnBukaCatat" class="btn btn-primary tombol-logo tombol-tambah" aria-label="Catat uang" title="Catat uang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   </main>
 
   <!-- ==================== PANEL STATISTIK ==================== -->
@@ -306,7 +306,7 @@
     </svg>
   </template>
 
-  <!-- FORM TAMBAH / EDIT (dibuka tombol "+ Tugas" atau "Edit") -->
+  <!-- FORM TAMBAH / EDIT (dibuka tombol + di menu Tugas, atau "Edit") -->
   <dialog id="dialogTugas" class="lembar" aria-labelledby="judulForm">
     <div class="list-header">
       <h2 id="judulForm">Tambah Tugas</h2>
@@ -390,7 +390,7 @@
     </form>
   </dialog>
 
-  <!-- FORM CATAT UANG (dibuka tombol "+ Catat") -->
+  <!-- FORM CATAT UANG (dibuka tombol + di menu Keuangan) -->
   <dialog id="dialogUang" class="lembar" aria-labelledby="judulUang">
     <div class="list-header">
       <h2 id="judulUang">Catat Uang</h2>
@@ -478,8 +478,8 @@
     </form>
   </dialog>
 
-  <!-- OBROLAN ASISTEN AI (dibuka tombol "✨ Asisten") -->
-  <button type="button" id="btnObrolan" class="btn btn-ghost tombol-asisten">✨ Asisten</button>
+  <!-- OBROLAN ASISTEN AI (dibuka tombol bintang di pojok kanan bawah) -->
+  <button type="button" id="btnObrolan" class="btn btn-ghost tombol-logo tombol-asisten" aria-label="Asisten" title="Asisten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4c.8 5 2.5 6.7 7.5 7.5-5 .8-6.7 2.5-7.5 7.5-.8-5-2.5-6.7-7.5-7.5 5-.8 6.7-2.5 7.5-7.5zM18.5 3v5M16 5.5h5"/></svg></button>
   <dialog id="dialogObrolan" class="lembar obrolan" aria-labelledby="judulObrolan">
     <div class="list-header">
       <h2 id="judulObrolan">Asisten</h2>
