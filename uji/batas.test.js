@@ -53,7 +53,7 @@ test("server menghitung minggu ini saja dan panggilan dobel hanya mengirim sekal
   catatan.push({ jenis: "keluar", jumlah: 20000, tanggal: "2026-12-24" });
   await ingatkanBatas(db, ref, KAMIS, kirim);
   await ingatkanBatas(db, ref, KAMIS, kirim);
-  assert.deepEqual(dikirim, ["Batas belanja hampir habis", "Batas belanja terlewati"]);
+  assert.deepEqual(dikirim, ["Batas belanja terpakai 90%", "Batas belanja terlewati"]);
   // Senin dini hari WIB masih Minggu malam di UTC → sudah minggu baru
   assert.equal(await ingatkanBatas(db, ref, new Date("2026-12-27T17:30:00Z"), assert.fail), 0);
 });
@@ -64,4 +64,14 @@ test("alamatnya menolak metode lain dan token palsu", async () => {
   assert.equal(await panggil({ method: "GET", headers: {} }), 405);
   assert.equal(await panggil({ method: "POST", headers: { authorization: "Bearer a.b.c" } }), 401);
   assert.equal(await panggil({ method: "POST", headers: {} }), 401);
+});
+
+test("persen pilihan pengguna dipakai, dan mengubahnya bisa mengingatkan lagi", () => {
+  const lima = { ...PROFIL, batasPersen: 50 };
+  assert.equal(pengingatBatas(lima, minggu(49000)), null);
+  const ingat = pengingatBatas(lima, minggu(60000));
+  assert.equal(ingat.pesan.judul, "Batas belanja terpakai 60%");
+  assert.equal(pengingatBatas({ ...lima, batasDiingatkan: ingat.tanda }, minggu(70000)), null);
+  assert.notEqual(pengingatBatas({ ...lima, batasPersen: 70, batasDiingatkan: ingat.tanda }, minggu(70000)), null);
+  assert.equal(pengingatBatas({ ...lima, batasDiingatkan: "2026-12-21 100000 lewat" }, minggu(130000)), null);
 });

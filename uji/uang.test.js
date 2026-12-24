@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bacaFilePindahan, bacaRupiah, formatRupiah, hitungKekurangan, pengaruh, ringkasBulan, periksaBatas } from "../js/uang.js";
+import { bacaFilePindahan, bacaRupiah, formatRupiah, hitungKekurangan, pengaruh, ringkasBulan, bacaPersen, periksaBatas } from "../js/uang.js";
 
 test("format dan baca rupiah", () => {
   assert.equal(formatRupiah(1250000), "Rp1.250.000");
@@ -46,9 +46,17 @@ test("file pindahan: saldo dihitung dari catatan, data rusak ditolak", () => {
 });
 
 test("batas belanja: aman, hampir mulai 80%, lewat jika lebih", () => {
-  assert.deepEqual(periksaBatas(0, 100000), { sisa: 100000, persen: 0, tingkat: "aman" });
-  assert.equal(periksaBatas(79999, 100000).tingkat, "aman");
-  assert.deepEqual(periksaBatas(80000, 100000), { sisa: 20000, persen: 80, tingkat: "hampir" });
-  assert.deepEqual(periksaBatas(100000, 100000), { sisa: 0, persen: 100, tingkat: "hampir" });
-  assert.deepEqual(periksaBatas(250000, 100000), { sisa: -150000, persen: 100, tingkat: "lewat" });
+  assert.deepEqual(periksaBatas(0, 100000, 80), { sisa: 100000, persen: 0, tingkat: "aman" });
+  assert.equal(periksaBatas(79999, 100000, 80).tingkat, "aman");
+  assert.deepEqual(periksaBatas(80000, 100000, 80), { sisa: 20000, persen: 80, tingkat: "hampir" });
+  assert.deepEqual(periksaBatas(100000, 100000, 80), { sisa: 0, persen: 100, tingkat: "hampir" });
+  assert.deepEqual(periksaBatas(250000, 100000, 80), { sisa: -150000, persen: 100, tingkat: "lewat" });
+});
+
+test("batas belanja: persen peringatan pilihan sendiri", () => {
+  assert.equal(periksaBatas(49999, 100000, 50).tingkat, "aman");
+  assert.equal(periksaBatas(50000, 100000, 50).tingkat, "hampir");
+  assert.equal(periksaBatas(89000, 100000, 90).tingkat, "aman");
+  assert.equal(periksaBatas(29000, 100000, 29).tingkat, "hampir");
+  assert.deepEqual([undefined, "", 0, 100, 55.5, "abc", "65", 1, 99].map(bacaPersen), [80, 80, 80, 80, 80, 80, 65, 1, 99]);
 });

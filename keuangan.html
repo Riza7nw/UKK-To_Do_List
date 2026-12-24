@@ -62,11 +62,13 @@
       <form id="formBatas" class="tersembunyi">
         <label for="batas">Batas uang keluar per minggu (Rp)</label>
         <input type="text" id="batas" inputmode="numeric" placeholder="Kosongkan jika tanpa batas" autocomplete="off">
+        <label for="batasPersen">Ingatkan saat terpakai (%)</label>
+        <input type="number" id="batasPersen" inputmode="numeric" min="1" max="99" step="1" value="80" required>
         <div class="form-aksi">
           <button type="submit" class="btn btn-primary">Simpan Batas</button>
           <button type="button" id="btnBatalBatas" class="btn btn-ghost">Batal</button>
         </div>
-        <p class="asisten-info">Jika lonceng 🔔 aktif, kamu dapat notifikasi saat terpakai 80% dan saat batasnya lewat.</p>
+        <p class="asisten-info">Jika lonceng 🔔 aktif, kamu dapat notifikasi saat mencapai persen ini dan saat batasnya lewat.</p>
       </form>
     </section>
 

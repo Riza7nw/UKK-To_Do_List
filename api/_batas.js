@@ -1,7 +1,7 @@
-// Notifikasi batas belanja mingguan: sekali saat hampir habis (80%), sekali saat terlewati.
+// Notifikasi batas belanja mingguan: sekali saat mencapai persen pilihan pengguna, sekali saat terlewati.
 // Dipakai api/pengingat-batas.js (langsung setelah mencatat uang) dan api/pengingat.js (cadangan tiap pagi).
 import { ringkasMinggu } from "../js/minggu.js";
-import { formatRupiah, periksaBatas } from "../js/uang.js";
+import { bacaPersen, formatRupiah, periksaBatas } from "../js/uang.js";
 import { kirimKePerangkat } from "./_ingatkan.js";
 import { tanggalWIB } from "./_susun.js";
 
@@ -10,19 +10,22 @@ import { tanggalWIB } from "./_susun.js";
 // jadi minggu baru atau batas yang diubah bisa diingatkan lagi.
 export function pengingatBatas(profil, minggu) {
   const batas = profil.batasMingguan;
+  const persen = bacaPersen(profil.batasPersen);
   if (profil.pengingat !== true || !(batas > 0)) return null;
-  const { tingkat, sisa } = periksaBatas(minggu.keluar, batas);
+  const { tingkat, sisa, persen: terpakaiPersen } = periksaBatas(minggu.keluar, batas, persen);
   if (tingkat === "aman") return null;
 
   const dasar = minggu.mulai + " " + batas + " ";
   const terkirim = profil.batasDiingatkan || "";
-  if (terkirim === dasar + tingkat || terkirim === dasar + "lewat") return null;
+  // persen ikut ditandai, jadi setelah diubah bisa diingatkan lagi (80 tanpa angka, seperti tanda yang lama)
+  const tanda = dasar + tingkat + (tingkat === "hampir" && persen !== 80 ? " " + persen : "");
+  if (terkirim === tanda || terkirim === dasar + "lewat") return null;
 
   const terpakai = "Terpakai " + formatRupiah(minggu.keluar) + " dari " + formatRupiah(batas) + ". ";
   return {
-    tanda: dasar + tingkat,
+    tanda: tanda,
     pesan: {
-      judul: tingkat === "lewat" ? "Batas belanja terlewati" : "Batas belanja hampir habis",
+      judul: tingkat === "lewat" ? "Batas belanja terlewati" : "Batas belanja terpakai " + terpakaiPersen + "%",
       isi: terpakai + (sisa < 0 ? "Lebih " + formatRupiah(-sisa) + "." : "Sisa " + formatRupiah(sisa) + " untuk minggu ini."),
       tag: "batas",
       halaman: "/keuangan.html"

@@ -34,13 +34,19 @@ export function ringkasBulan(transaksi, bulan) {
   return hasil;
 }
 
-// Keadaan batas belanja mingguan. tingkat: "aman", "hampir" (mulai 80%), atau "lewat".
-export function periksaBatas(terpakai, batas) {
+// Mulai berapa persen pengguna ingin diperingatkan (users/{uid}.batasPersen). Belum diatur = 80.
+export function bacaPersen(nilai) {
+  const persen = Number(nilai);
+  return Number.isInteger(persen) && persen >= 1 && persen <= 99 ? persen : 80;
+}
+
+// Keadaan batas belanja mingguan. tingkat: "aman", "hampir" (mulai mulaiPersen), atau "lewat".
+export function periksaBatas(terpakai, batas, mulaiPersen) {
   const sisa = batas - terpakai;
   return {
     sisa: sisa,
     persen: Math.min(Math.floor(terpakai / batas * 100), 100),
-    tingkat: sisa < 0 ? "lewat" : terpakai >= batas * 0.8 ? "hampir" : "aman"
+    tingkat: sisa < 0 ? "lewat" : terpakai * 100 >= batas * mulaiPersen ? "hampir" : "aman"
   };
 }
 
