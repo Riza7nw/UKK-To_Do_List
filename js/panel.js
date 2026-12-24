@@ -20,6 +20,7 @@ function bukaPanel(nama) {
   terbuka = nama;
   Object.keys(JUDUL).forEach((n) => { document.getElementById("panel-" + n).hidden = n !== nama; });
   document.body.classList.toggle("halaman-uang", nama !== "tugas");
+  document.body.dataset.panel = nama;   // menentukan tombol + menambah tugas atau mencatat uang (style.css)
   document.title = JUDUL[nama] + " — TugasKu";
 
   menu.style.setProperty("--pilihan", Object.keys(JUDUL).indexOf(nama));   // kapsulnya meluncur ke sini

@@ -812,6 +812,7 @@ body.memuat .app {
 /* --- header: menyatu dengan langit, tanpa panel --- */
 .topbar {
   display: flex;
+  min-height: 50px;   /* memberi tempat untuk menu yang melayang di tengahnya */
   justify-content: space-between;
   align-items: center;
   width: calc(100% - 2 * var(--jarak-tepi));
@@ -1212,11 +1213,10 @@ main[hidden] { display: none; }
 .kelompok-1 { color: var(--tinta); }
 .lihat-selesai { align-self: center; min-height: 44px; margin-top: 12px; }
 
-/* tombol bulat di pojok kanan bawah: tambah / catat, dan asisten di sebelah kirinya */
-.tombol-logo { position: fixed; display: grid; place-items: center; right: max(20px, calc((100vw - 1072px) / 2)); bottom: 28px; z-index: 70; width: 52px; height: 52px; padding: 0; border-radius: 50%; }
-.tombol-logo svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.tombol-asisten { background: var(--kaca-tebal); -webkit-backdrop-filter: var(--buram); backdrop-filter: var(--buram); transition: translate .4s cubic-bezier(.32, .72, 0, 1); }
-body:has(main:not([hidden]) .tombol-tambah) .tombol-asisten { translate: -62px; }   /* di Statistik tidak ada tombol tambah */
+/* tombol bulat asisten di pojok kanan bawah */
+.tombol-asisten { position: fixed; display: grid; place-items: center; right: max(20px, calc((100vw - 1072px) / 2)); bottom: 28px; z-index: 70; width: 52px; height: 52px; padding: 0; border-radius: 50%; }
+.tombol-asisten svg, .menu svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tombol-asisten { background: var(--kaca-tebal); -webkit-backdrop-filter: var(--buram); backdrop-filter: var(--buram); }
 .memuat .tombol-asisten { display: none; }
 
 /* lembar form tambah / edit */
@@ -2012,26 +2012,35 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
    13c. MENU & KEUANGAN
    ========================================================= */
 
-/* menu Tugas | Keuangan: di tengah header, di HP menjadi bilah bawah */
+/* menu Tugas | Keuangan | Statistik | +: melayang di atas tengah, di HP menjadi bilah bawah.
+   Menu yang terbuka dua kali lebih lebar dan menampilkan tulisannya, yang lain hanya logo. */
 .menu {
   --pilihan: 0;   /* urutan menu yang terbuka, diisi js/panel.js */
-  position: relative;
+  --kolom: minmax(0, 1fr);
+  position: fixed;
+  top: calc(15px + var(--aman-atas));
+  left: 50%;
+  z-index: 80;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin: 0 auto;
+  grid-template-columns: minmax(0, 2fr) var(--kolom) var(--kolom) 54px;
+  width: 344px;
   padding: 4px;
   border-radius: var(--radius-pil);
+  translate: -50%;
+  transition: grid-template-columns .4s cubic-bezier(.32, .72, 0, 1);   /* seirama dengan kapsulnya */
 }
+[data-panel="keuangan"] .menu  { grid-template-columns: var(--kolom) minmax(0, 2fr) var(--kolom) 54px; }
+[data-panel="statistik"] .menu { grid-template-columns: var(--kolom) var(--kolom) minmax(0, 2fr) 54px; }
 
 /* kapsul hijau yang meluncur ke menu yang dipilih */
 .menu::before {
   content: "";
   position: absolute;
   inset: 4px auto 4px 4px;
-  width: calc((100% - 8px) / 3);
+  width: calc((100% - 62px) / 2);   /* tanpa jarak tepi (8px) dan kolom + (54px) */
   border-radius: var(--radius-pil);
   background: var(--tinta-muda);
-  transform: translateX(calc(var(--pilihan) * 100%));
+  transform: translateX(calc(var(--pilihan) * 50%));
   transition: transform .4s cubic-bezier(.32, .72, 0, 1);   /* halus, tanpa memantul keluar bilah */
   will-change: transform;
 }
@@ -2041,12 +2050,9 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 16px;
+  min-height: 46px;
   border-radius: var(--radius-pil);
   color: var(--teks-pudar);
-  font-weight: var(--tebal-biasa);
   text-decoration: none;
   transition: color .25s;
   touch-action: manipulation;
@@ -2055,6 +2061,15 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
 
 .menu a:hover                { color: var(--teks); }
 .menu a[aria-current="page"] { color: var(--tinta); }
+.menu svg { flex: none; }
+.menu a span { max-width: 0; overflow: hidden; opacity: 0; font-size: var(--ukuran-sm); font-weight: var(--tebal); white-space: nowrap; transition: max-width .4s cubic-bezier(.32, .72, 0, 1), margin .4s cubic-bezier(.32, .72, 0, 1), opacity .25s; }
+.menu a[aria-current="page"] span { max-width: 84px; margin-left: 6px; opacity: 1; }
+
+/* tombol + di ujung menu: di Keuangan mencatat uang, di panel lain menambah tugas */
+.tombol-tambah { display: grid; place-items: center; place-self: center; width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--tinta); color: var(--teks-tombol); cursor: pointer; touch-action: manipulation; transition: scale .35s var(--pegas); }
+.tombol-tambah:hover  { background: var(--tinta-gelap); }
+.tombol-tambah:active { scale: .9; }
+body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTambah { display: none; }
 
 .khusus-pembaca {
   position: absolute;
@@ -2179,15 +2194,10 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
   .halaman-uang { --horison: calc(250px + var(--aman-atas)); }
   :root { --dasar: max(12px, calc(var(--aman-bawah) - 8px)); }   /* jarak bilah menu ke bawah layar */
 
-  .menu {
-    position: fixed;
-    inset: auto 16px var(--dasar);
-    z-index: 80;
-    margin: 0;
-  }
-  .menu a     { gap: 6px; min-height: 46px; padding: 0 4px; font-size: var(--ukuran-sm); }
+  .topbar { min-height: 0; }
+  .menu { inset: auto 16px var(--dasar); width: auto; translate: none; }
   .toast      { bottom: calc(126px + var(--dasar)); }
-  .tombol-logo { right: 16px; bottom: calc(66px + var(--dasar)); }
+  .tombol-asisten { right: 16px; bottom: calc(66px + var(--dasar)); }
   /* HP: lembar menempel di bawah layar */
   .lembar { width: 100%; max-height: calc(100% - 24px - var(--aman-atas)); margin: auto 0 0; padding: 18px 16px calc(20px + var(--aman-bawah)); border-radius: var(--radius-besar) var(--radius-besar) 0 0; }
   /* obrolan mengikuti layar yang tersisa di atas keyboard, diisi js/obrolan.js */
