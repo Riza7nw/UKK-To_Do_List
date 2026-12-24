@@ -12,7 +12,7 @@ import {
 import { gambarKalender, jumlahDiBulan } from "./kalender.js";
 import { berulang, buatPenerus, teksUlang } from "./ulang.js";
 import { aturLencana } from "./pengingat.js";
-import { bacaRupiah, hitungKekurangan } from "./uang.js";
+import { bacaRupiah, formatRupiah, hitungKekurangan } from "./uang.js";
 import { rupiahLayar, siapkanSensor } from "./sensor.js";
 import { siapkanAsisten } from "./asisten.js";
 import { daftarkanAksi } from "./obrolan.js";
@@ -383,7 +383,7 @@ async function catatTugas(t, idKantong) {
   if (idKantong === undefined) idKantong = t.modal > 0 ? cocokkanKantong(t.kantong, kantong) : "";
   if (t.modal > 0 && idKantong === "" && kantong.length > 0) {
     return {
-      judul: "Modal " + rupiahLayar(t.modal) + " untuk \"" + t.judul + "\" dari kantong mana?",
+      judul: "Modal " + formatRupiah(t.modal) + " untuk \"" + t.judul + "\" dari kantong mana?",
       pilihan: [...kantong.map((k) => ({ teks: k.ikon + " " + k.nama, pilih: () => catatTugas(t, k.id) })),
         { teks: "Tanpa modal", pilih: () => catatTugas({ ...t, modal: 0 }) }]
     };
@@ -400,7 +400,7 @@ async function catatTugas(t, idKantong) {
 
   const rincian = [t.deadline ? formatWaktuDekat(t, new Date()) : "Tanpa tanggal"];
   if (berulang(t)) rincian.push(teksUlang(t));
-  if (modal > 0) rincian.push("Modal " + rupiahLayar(modal) + " dari " + cariKantong(idKantong).nama);
+  if (modal > 0) rincian.push("Modal " + formatRupiah(modal) + " dari " + cariKantong(idKantong).nama);
   else if (t.modal > 0) rincian.push("Modalnya belum dicatat karena belum ada kantong");
   return {
     judul: "✅ " + t.judul,
@@ -437,7 +437,7 @@ async function tandaiLewatObrolan(id) {
   const pakaiModal = await simpanSelesai(t);
   return {
     judul: "✅ " + t.judul,
-    rincian: "Ditandai selesai" + (pakaiModal ? " · " + rupiahLayar(t.modal) + " dicatat keluar" : ""),
+    rincian: "Ditandai selesai" + (pakaiModal ? " · " + formatRupiah(t.modal) + " dicatat keluar" : ""),
     batalkan: async () => {
       if (semuaTugas.some((tugas) => tugas.id === id && tugas.selesai)) await bukaLagi(id, false);
     }

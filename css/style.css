@@ -1250,6 +1250,8 @@ main[hidden] { display: none; }
 .isi-obrolan { flex: 1; scrollbar-width: thin; display: flex; flex-direction: column; gap: 10px; min-height: 0; margin: 12px 0; overflow-y: auto; overscroll-behavior: contain; }
 .gelembung, .kartu-obrolan { max-width: 86%; padding: 10px 14px; border-radius: var(--radius); font-size: var(--ukuran-dasar); line-height: 1.5; overflow-wrap: anywhere; }
 .gelembung { white-space: pre-line; }
+.tanggal-obrolan { align-self: center; color: var(--teks-pudar); font-size: var(--ukuran-xs); }
+#btnHapusObrolan { margin-left: auto; }
 .gelembung.asisten { align-self: flex-start; background: var(--tinta-muda); }
 .gelembung.aku { align-self: flex-end; background: var(--tinta); color: var(--teks-tombol); }
 .gelembung.menunggu { color: var(--teks-pudar); }

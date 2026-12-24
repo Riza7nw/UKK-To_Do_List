@@ -4,7 +4,7 @@
 // =========================================================
 import { db } from "./firebase.js";
 import { buatElemen, cocokkanKantong, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang } from "./bantu.js";
-import { bacaFilePindahan, bacaPersen, bacaRupiah, butuhModal, pengaruh, periksaBatas, ringkasBulan } from "./uang.js";
+import { bacaFilePindahan, bacaPersen, bacaRupiah, butuhModal, formatRupiah, pengaruh, periksaBatas, ringkasBulan } from "./uang.js";
 import { siapkanAsisten } from "./asisten.js";
 import { daftarkanAksi } from "./obrolan.js";
 import { rupiahLayar, siapkanSensor } from "./sensor.js";
@@ -182,7 +182,7 @@ daftarkanAksi({ uang: catatLewatObrolan, lihatUang: lihatUang });
 
 // dari & ke = kantong yang sudah dipilih pengguna lewat tombol
 async function catatLewatObrolan(u, dari = cocokkanKantong(u.kantong, kantong), ke = u.keKantong === "" ? "" : cocokkanKantong(u.keKantong, kantong)) {
-  const uangnya = rupiahLayar(u.jumlah) + (u.catatan ? " (" + u.catatan + ")" : "");
+  const uangnya = formatRupiah(u.jumlah) + (u.catatan ? " (" + u.catatan + ")" : "");
   if (kantong.length === 0) return { gagal: true, judul: "Belum dicatat", rincian: "Buat kantong dulu di menu Keuangan, tempat uangmu dicatat." };
   const tanya = (kalimat, daftar, pilih) => ({
     judul: uangnya + " " + kalimat, pilihan: daftar.map((k) => ({ teks: k.ikon + " " + k.nama, pilih: () => pilih(k.id) }))
@@ -207,7 +207,7 @@ async function catatLewatObrolan(u, dari = cocokkanKantong(u.kantong, kantong), 
   const tempat = { masuk: "Masuk ke ", keluar: "Keluar dari ", pindah: "Pindah dari " }[t.jenis] + cariKantong(dari).nama
     + (t.jenis === "pindah" ? " ke " + cariKantong(ke).nama : "");
   return {
-    judul: "✅ " + (t.catatan ? t.catatan + " " : "") + rupiahLayar(t.jumlah),
+    judul: "✅ " + (t.catatan ? t.catatan + " " : "") + formatRupiah(t.jumlah),
     rincian: tempat + " · " + formatTanggal(t.tanggal) + peringatan,
     batalkan: async () => {
       // Sudah dihapus dari Riwayat → jangan mengembalikan uangnya dua kali
@@ -223,8 +223,8 @@ async function lihatUang({ tentang }) {
   }
   if (kantong.length === 0) return { judul: "Belum ada kantong", rincian: "Buat dulu di menu Keuangan." };
   return {
-    judul: "Total uangmu " + rupiahLayar(kantong.reduce((jumlah, k) => jumlah + k.saldo, 0)),
-    daftar: kantong.map((k) => ({ teks: k.ikon + " " + k.nama, rincian: rupiahLayar(k.saldo) }))
+    judul: "Total uangmu " + formatRupiah(kantong.reduce((jumlah, k) => jumlah + k.saldo, 0)),
+    daftar: kantong.map((k) => ({ teks: k.ikon + " " + k.nama, rincian: formatRupiah(k.saldo) }))
   };
 }
 

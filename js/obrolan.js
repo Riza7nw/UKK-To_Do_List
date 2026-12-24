@@ -3,12 +3,16 @@
 // Alurnya: pesan → /api/asisten → daftar aksi → app.js / keuangan.js yang menyimpannya → kartu hasil.
 // Kartu hasil selalu ditulis dari data yang benar-benar tersimpan, bukan dari kata-kata AI.
 // Nama kantong, saldo, dan daftar tugas tidak pernah dikirim ke AI.
-// Percakapan hanya ada selama aplikasi terbuka, tidak disimpan di mana pun.
+// Riwayatnya ada di profil pengguna, users/{uid}.riwayatObrolan, berisi pesan-pesan terakhir:
+//   { waktu, dari: "aku" | "asisten", teks }
+//   { waktu, dari: "kartu", judul, rincian, gagal, daftar, keadaan, sebutan }
 // =========================================================
 import { hubungiAsisten, siapkanMikrofon } from "./asisten.js";
-import { buatElemen } from "./bantu.js";
+import { buatElemen, formatWaktuDekat, kunciTanggal } from "./bantu.js";
+import { db } from "./firebase.js";
 import { siapkanSensor, tutupiNominal } from "./sensor.js";
 import { bukaHalaman } from "./umum.js";
+import { doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const dialog = document.getElementById("dialogObrolan");
 const isi    = document.getElementById("isiObrolan");
@@ -19,11 +23,16 @@ const kotak  = {
   status: document.getElementById("statusObrolan")
 };
 const btnKirim = document.getElementById("btnKirim");
+const btnHapus = document.getElementById("btnHapusObrolan");
 
 const MAKS_DIKIRIM = 10;    // pesan terakhir yang dikirim sebagai konteks
 const SISA_DIKABARI = 5;    // sisa jatah ditampilkan mulai angka ini
+const MAKS_RIWAYAT = 100;   // pesan dan kartu yang disimpan
 const penangan = {};        // nama aksi → fungsi yang mengerjakannya
-const percakapan = [];      // { dari: "aku" | "asisten", teks }
+let user = null;
+let riwayat = [];
+let termuat = false;        // riwayat lama sudah dibaca, jadi aman ditulis ulang
+let tergambar = null;       // riwayat yang sedang tampil di layar
 
 // Diisi app.js dan keuangan.js. Tiap fungsi menerima isi aksi dan mengembalikan kartu:
 // { judul, rincian, gagal, daftar: [{ teks, rincian }], pilihan: [{ teks, pilih() }], batalkan() }
@@ -32,20 +41,108 @@ export function daftarkanAksi(aksi) {
   Object.assign(penangan, aksi);
 }
 
-bukaHalaman((user) => {
+bukaHalaman((u) => {
+  user = u;
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    kirim(user);
+    kirim();
   });
   siapkanMikrofon(kotak, "Sudah benar? Ketuk kirim.");
+
+  // Hanya diganti jika isinya memang berbeda (misal dari perangkat lain), supaya tombol di kartu tidak hilang
+  onSnapshot(doc(db, "users", user.uid), (snap) => {
+    const data = snap.data();
+    if (!data && snap.metadata?.fromCache) return;   // perangkat baru: tunggu jawaban server
+    const tersimpan = (data || {}).riwayatObrolan || [];
+    if (!termuat) {
+      termuat = true;
+      if (riwayat.length > 0) {   // sudah mengobrol sebelum riwayat lama datang: gabungkan
+        riwayat = tersimpan.concat(riwayat).slice(-MAKS_RIWAYAT);
+        simpanRiwayat();
+        return;
+      }
+    }
+    if (btnKirim.disabled || tandai(tersimpan) === tandai(riwayat)) return;
+    riwayat = tersimpan;
+    if (dialog.open) gambarRiwayat();
+  }, (err) => console.warn("Riwayat obrolan tidak termuat:", err));
 });
+
+// ---------------- Riwayat ----------------
+const tandai = (daftar) => daftar.map((r) => r.waktu + (r.keadaan || "")).join();
+
+function catat(entri) {
+  entri.waktu = Date.now();
+  riwayat.push(entri);
+  if (riwayat.length > MAKS_RIWAYAT) riwayat.shift();
+  return entri;
+}
+
+function simpanRiwayat() {
+  btnHapus.classList.toggle("tersembunyi", riwayat.length === 0);
+  if (!termuat) return;   // disimpan nanti, saat riwayat lama sudah datang
+  // Saat offline janjinya baru selesai setelah tersambung, jadi tidak ditunggu
+  setDoc(doc(db, "users", user.uid), { riwayatObrolan: JSON.parse(JSON.stringify(riwayat)) }, { merge: true })
+    .catch((err) => {
+      console.warn("Riwayat obrolan:", err);
+      kotak.status.textContent = "Riwayat chat belum tersimpan";
+    });
+}
+
+function gambarRiwayat() {
+  tergambar = riwayat;
+  isi.replaceChildren();
+  btnHapus.classList.toggle("tersembunyi", riwayat.length === 0);
+  if (riwayat.length === 0) {
+    tambahGelembung("asisten", "Halo! Cerita saja, nanti aku yang catat. Misalnya:\n"
+      + "• besok les jam 4 sore\n• tadi beli bensin 20 ribu\n• tugasku hari ini apa?");
+    return;
+  }
+  let tanggal = "";
+  riwayat.forEach((r) => {
+    const hari = kunciTanggal(new Date(r.waktu));
+    if (hari !== tanggal) {
+      tanggal = hari;
+      tambahTeks(isi, "p", "tanggal-obrolan", formatWaktuDekat({ deadline: hari }, new Date()));
+    }
+    if (r.dari === "kartu") gambarKartu(buatWadah(), r);
+    else tambahGelembung(r.dari, r.teks);
+  });
+  keBawah();
+}
+
+// Percakapan hari ini, dalam bentuk yang dibaca AI
+function konteks() {
+  const hariIni = kunciTanggal(new Date());
+  return riwayat.filter((r) => kunciTanggal(new Date(r.waktu)) === hariIni).slice(-MAKS_DIKIRIM)
+    .map((r) => (r.dari === "kartu" ? { dari: "asisten", teks: "[" + r.keadaan + "] " + r.sebutan } : { dari: r.dari, teks: r.teks }));
+}
+
+// Ketuk dua kali supaya tidak terhapus tanpa sengaja
+let batalHapus;
+btnHapus.addEventListener("click", () => {
+  clearTimeout(batalHapus);
+  if (btnHapus.dataset.yakin !== "ya") {
+    btnHapus.dataset.yakin = "ya";
+    btnHapus.textContent = "Yakin hapus?";
+    batalHapus = setTimeout(tenangkanHapus, 4000);
+    return;
+  }
+  tenangkanHapus();
+  if (btnKirim.disabled) return;   // jawaban masih ditunggu
+  riwayat = [];
+  simpanRiwayat();
+  gambarRiwayat();
+});
+
+function tenangkanHapus() {
+  btnHapus.dataset.yakin = "";
+  btnHapus.textContent = "Hapus riwayat";
+}
 
 // ---------------- Buka & tutup ----------------
 document.getElementById("btnObrolan").addEventListener("click", () => {
-  if (isi.childElementCount === 0) {
-    tambahGelembung("asisten", "Halo! Cerita saja, nanti aku yang catat. Misalnya:\n"
-      + "• besok les jam 4 sore\n• tadi beli bensin 20 ribu\n• tugasku hari ini apa?");
-  }
+  if (tergambar !== riwayat) gambarRiwayat();
   dialog.showModal();
   aturTinggi();
   keBawah();
@@ -73,19 +170,20 @@ kotak.ucapan.addEventListener("keydown", (e) => {
   form.requestSubmit();
 });
 
-async function kirim(user) {
+async function kirim() {
   const teks = kotak.ucapan.value.trim();
   if (teks === "" || btnKirim.disabled) return;
 
   btnKirim.disabled = true;
   kotak.status.textContent = "";
   aturPilihan(() => false);   // jangan dipilih selagi menunggu, supaya tidak tercatat dua kali
+  if (riwayat.length === 0) isi.replaceChildren();   // sapaannya diganti percakapan
   const pesanku = tambahGelembung("aku", teks);
-  percakapan.push({ dari: "aku", teks: teks });
+  const entriku = catat({ dari: "aku", teks: teks });
   kotak.ucapan.value = "";
   const menunggu = tambahGelembung("asisten menunggu", "Sebentar…");
 
-  const jawaban = await hubungiAsisten(user, { jenis: "obrolan", pesan: percakapan.slice(-MAKS_DIKIRIM) });
+  const jawaban = await hubungiAsisten(user, { jenis: "obrolan", pesan: konteks() });
   menunggu.remove();
   // "dari dompet" menghasilkan catatan lengkap, jadi pertanyaan kantongnya tidak berlaku lagi.
   // Pertanyaan yang belum terjawab tetap bisa dipilih walau sudah membahas hal lain.
@@ -93,7 +191,7 @@ async function kirim(user) {
   aturPilihan((kunci) => !pengganti.includes(kunci));
 
   if (jawaban.gagal) {
-    percakapan.pop();   // belum terjawab: kembalikan ke kotak supaya bisa dikirim lagi
+    riwayat.splice(riwayat.indexOf(entriku), 1);   // belum terjawab: kembalikan ke kotak supaya bisa dikirim lagi
     pesanku.remove();
     if (kotak.ucapan.value === "") kotak.ucapan.value = teks;
     kotak.status.textContent = jawaban.gagal;
@@ -104,9 +202,10 @@ async function kirim(user) {
   for (const aksi of jawaban.obrolan.aksi) await kerjakan(aksi);   // berurutan, karena saldo saling memengaruhi
   if (jawaban.obrolan.balasan !== "") {
     tambahGelembung("asisten", jawaban.obrolan.balasan);
-    percakapan.push({ dari: "asisten", teks: jawaban.obrolan.balasan });
+    catat({ dari: "asisten", teks: jawaban.obrolan.balasan });
   }
   if (jawaban.sisa <= SISA_DIKABARI) kotak.status.textContent = "Sisa " + jawaban.sisa + " pesan untuk hari ini";
+  simpanRiwayat();
   btnKirim.disabled = false;
 }
 
@@ -120,20 +219,26 @@ function aturPilihan(bolehDipilih) {
 
 async function kerjakan(aksi) {
   const nama = aksi.aksi === "lihat" ? (aksi.tentang.startsWith("tugas") ? "lihatTugas" : "lihatUang") : aksi.aksi;
-  const wadah = document.createElement("div");
-  wadah.className = "kartu-obrolan";
+  const wadah = buatWadah();
   wadah.dataset.kunci = kunciAksi(aksi);
-  isi.appendChild(wadah);
-
-  const catatan = { dari: "asisten", teks: "" };   // yang dibaca AI di pesan berikutnya
-  percakapan.push(catatan);
-  const sebutan = " " + nama + ": " + (aksi.judul || aksi.catatan || aksi.tentang || "");
-  const ingat = (keadaan) => { catatan.teks = "[" + keadaan + "]" + sebutan; };
-  await gambarHasil(wadah, () => penangan[nama](aksi), ingat);
+  const entri = catat({ dari: "kartu", judul: "", keadaan: "belum dicatat",
+                        sebutan: nama + ": " + (aksi.judul || aksi.catatan || aksi.tentang || "") });
+  await gambarHasil(wadah, () => penangan[nama](aksi), entri);
 }
 
 // ---------------- Kartu hasil ----------------
-async function gambarHasil(wadah, kerja, ingat) {
+const MEMILIH = "belum dicatat, pengguna sedang memilih";
+const DIBATALKAN = "dibatalkan pengguna";
+
+function buatWadah() {
+  const wadah = document.createElement("div");
+  wadah.className = "kartu-obrolan";
+  isi.appendChild(wadah);
+  return wadah;
+}
+
+// Jalankan kerja(), lalu tampilkan dan catat hasilnya
+async function gambarHasil(wadah, kerja, entri) {
   let kartu;
   try {
     kartu = await kerja();
@@ -142,13 +247,28 @@ async function gambarHasil(wadah, kerja, ingat) {
     kartu = { gagal: true, judul: "Belum tersimpan", rincian: "Ada gangguan. Coba kirim lagi." };
   }
 
+  const { judul, rincian = "", gagal = false, daftar = [] } = kartu;
+  let keadaan = gagal ? "belum dicatat" : "sudah ditampilkan";
+  if (kartu.batalkan) keadaan = "sudah dicatat";
+  else if (kartu.pilihan) keadaan = MEMILIH;
+  Object.assign(entri, { judul, rincian, gagal, daftar, keadaan });
+
+  gambarKartu(wadah, entri, kartu.pilihan);
+  if (kartu.pilihan) wadah.appendChild(buatPilihan(wadah, kartu.pilihan, entri));
+  if (kartu.batalkan) wadah.appendChild(buatTombolBatal(wadah, kartu.batalkan, entri));
+  keBawah();
+}
+
+// bisaDipilih = tombol pilihannya masih ada. Di kartu lama tombolnya sudah tidak ada.
+function gambarKartu(wadah, entri, bisaDipilih) {
   wadah.replaceChildren();
-  wadah.classList.toggle("gagal", Boolean(kartu.gagal));
-  tambahTeks(wadah, "strong", "", kartu.judul);
-  if (kartu.rincian) tambahTeks(wadah, "p", "", kartu.rincian);
-  if (kartu.daftar) {
+  wadah.classList.toggle("gagal", entri.gagal);
+  wadah.classList.toggle("dibatalkan", entri.keadaan === DIBATALKAN);
+  tambahTeks(wadah, "strong", "", entri.judul);
+  if (entri.rincian) tambahTeks(wadah, "p", "", entri.rincian);
+  if (entri.daftar.length > 0) {
     const daftar = document.createElement("ul");
-    kartu.daftar.forEach((baris) => {
+    entri.daftar.forEach((baris) => {
       const butir = document.createElement("li");
       tambahTeks(butir, "span", "", baris.teks);
       if (baris.rincian) tambahTeks(butir, "small", "", baris.rincian);
@@ -156,40 +276,36 @@ async function gambarHasil(wadah, kerja, ingat) {
     });
     wadah.appendChild(daftar);
   }
-  if (kartu.pilihan) wadah.appendChild(buatPilihan(wadah, kartu.pilihan, ingat));
-  if (kartu.batalkan) wadah.appendChild(buatTombolBatal(wadah, kartu.batalkan, ingat));
-
-  if (kartu.batalkan) ingat("sudah dicatat");
-  else if (kartu.pilihan) ingat("belum dicatat, pengguna sedang memilih");
-  else ingat(kartu.gagal ? "belum dicatat" : "sudah ditampilkan");
-  keBawah();
+  if (entri.keadaan === DIBATALKAN) tambahTeks(wadah, "p", "", "Dibatalkan");
+  if (entri.keadaan === MEMILIH && !bisaDipilih) tambahTeks(wadah, "p", "", "Belum dicatat");
 }
 
-function buatPilihan(wadah, pilihan, ingat) {
+function buatPilihan(wadah, pilihan, entri) {
   const baris = document.createElement("div");
   baris.className = "kartu-pilihan";
   pilihan.forEach((p) => {
     const tombol = buatElemen("button", "btn-kecil btn-edit", p.teks);
     tombol.type = "button";
-    tombol.addEventListener("click", () => {
+    tombol.addEventListener("click", async () => {
       baris.querySelectorAll("button").forEach((b) => { b.disabled = true; });   // cukup sekali
-      gambarHasil(wadah, p.pilih, ingat);
+      await gambarHasil(wadah, p.pilih, entri);
+      simpanRiwayat();
     });
     baris.appendChild(tombol);
   });
   return baris;
 }
 
-function buatTombolBatal(wadah, batalkan, ingat) {
+function buatTombolBatal(wadah, batalkan, entri) {
   const tombol = buatElemen("button", "btn-kecil btn-edit", "Batalkan");
   tombol.type = "button";
   tombol.addEventListener("click", async () => {
     tombol.disabled = true;
     try {
       await batalkan();
-      wadah.classList.add("dibatalkan");
-      tombol.replaceWith(buatElemen("p", "", "Dibatalkan"));
-      ingat("dibatalkan pengguna");
+      entri.keadaan = DIBATALKAN;
+      gambarKartu(wadah, entri);
+      simpanRiwayat();
     } catch (err) {
       console.warn("Obrolan:", err);
       tombol.disabled = false;
@@ -205,13 +321,14 @@ function tambahGelembung(kelas, teks) {
   return gelembung;
 }
 
+// Teks aslinya disimpan di elemen, supaya nominalnya bisa ditutup dan dibuka lagi
 function tambahTeks(induk, tag, kelas, teks) {
-  const elemen = buatElemen(tag, kelas, teks);
+  const elemen = buatElemen(tag, kelas, tutupiNominal(teks));
+  elemen.dataset.asli = teks;
   induk.appendChild(elemen);
   return elemen;
 }
 
-// Nominal disensor setelah kartunya terlanjur tampil → tutupi juga yang di sini
 siapkanSensor(() => {
-  isi.querySelectorAll(".kartu-obrolan :is(strong, p, span, small)").forEach((el) => { el.textContent = tutupiNominal(el.textContent); });
+  isi.querySelectorAll("[data-asli]").forEach((el) => { el.textContent = tutupiNominal(el.dataset.asli); });
 });
