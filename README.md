@@ -13,6 +13,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 - **Kelola tugas** — tambah, lihat, edit, dan hapus tugas.
 - **Detail tugas** — judul, deskripsi, prioritas (rendah / sedang / tinggi), kategori, dan deadline.
 - **Status tugas** — belum, sedang dikerjakan, dan selesai.
+- **Subtugas** — pecah satu tugas menjadi langkah kecil yang bisa dicentang.
 - **Papan Kanban** — tiga kolom status, tugas bisa diseret antar kolom.
 - **Cari, filter, dan urutkan** — berdasarkan judul, status, kategori, deadline, waktu dibuat, atau prioritas.
 - **Statistik** — total, selesai, belum selesai, terlambat, dan progres dalam persen yang ditunjukkan oleh tinggi matahari.
@@ -57,7 +58,7 @@ Setiap tugas disimpan **di dalam akun pemiliknya**, dengan ID berurutan `0001`, 
 ```
 users/{uid}                 → nama, email, createdAt, nomorTerakhir
 └── tasks/{0001, 0002, …}   → nomor, judul, deskripsi, prioritas, kategori,
-                              deadline, selesai, dikerjakan, dihapus, dihapusPada,
+                              deadline, selesai, dikerjakan, subtugas, dihapus, dihapusPada,
                               createdAt, updatedAt
 ```
 

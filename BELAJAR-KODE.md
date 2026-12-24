@@ -76,7 +76,7 @@ Website sudah online di **https://tugasku-ukk.vercel.app** (hosting Vercel), dan
 ```
 
 ### 0.4 Kalimat ringkas untuk penguji (hafalkan)
-> *"Aplikasi saya terdiri dari 3 halaman: login, daftar, dan dashboard. HTML untuk struktur, CSS untuk tampilan, JavaScript untuk logika. Data disimpan di Cloud Firestore, dan akun dikelola Firebase Authentication. Di dashboard user bisa menambah, melihat, mengedit, dan menghapus tugas. Tugas yang sedang dikerjakan bisa ditandai lalu diselesaikan, tugas yang terhapus masuk Sampah dan bisa dipulihkan, ada pencarian, filter, urutan, paginasi, statistik, dan papan Kanban. Di halaman login juga ada fitur lupa password. Tampilannya memakai konsep Matahari Progres: makin banyak tugas selesai, makin tinggi mataharinya. Ada juga mode gelap, dan website-nya sudah online di Vercel."*
+> *"Aplikasi saya terdiri dari 3 halaman: login, daftar, dan dashboard. HTML untuk struktur, CSS untuk tampilan, JavaScript untuk logika. Data disimpan di Cloud Firestore, dan akun dikelola Firebase Authentication. Di dashboard user bisa menambah, melihat, mengedit, dan menghapus tugas. Tugas yang sedang dikerjakan bisa ditandai lalu diselesaikan, tugas yang terhapus masuk Sampah dan bisa dipulihkan, ada pencarian, filter, urutan, paginasi, statistik, subtugas, dan papan Kanban. Di halaman login juga ada fitur lupa password. Tampilannya memakai konsep Matahari Progres: makin banyak tugas selesai, makin tinggi mataharinya. Ada juga mode gelap, dan website-nya sudah online di Vercel."*
 
 ✅ **Cek paham:** Bisakah kamu menggambar alur 0.3 tanpa melihat?
 
@@ -190,7 +190,7 @@ Lalu tiga `<template>` berisi gambar untuk daftar kosong (isi `<template>` tidak
 ## TAHAP 3 — CSS
 
 ### 3.1 Cara membaca `style.css`
-File CSS disusun menjadi **15 bagian bernomor** (ditambah 10b untuk papan Kanban), dengan **daftar isi** di baris paling atas. Cari judul bagiannya dengan **Ctrl + F**, misalnya `6. TOMBOL` atau `12. JENDELA KONFIRMASI`.
+File CSS disusun menjadi **15 bagian bernomor** (ditambah 9b untuk subtugas dan 10b untuk papan Kanban), dengan **daftar isi** di baris paling atas. Cari judul bagiannya dengan **Ctrl + F**, misalnya `6. TOMBOL` atau `12. JENDELA KONFIRMASI`.
 
 **Bagian 1 — PENGATURAN** berisi **semua** warna, ukuran huruf, lebar, sudut, bayangan, dan kecepatan animasi dalam bentuk variabel CSS. Bagian-bagian lain hanya memakai variabel itu dengan `var(--nama)`, jadi **untuk mengubah tampilan cukup ubah di Bagian 1**.
 
@@ -413,6 +413,8 @@ File ini dibagi **10 bagian bernomor** di komentar. Pelajari **sesuai nomor**. S
 | `editId` | `null` atau id tugas | Penanda: form sedang **tambah** atau **edit** |
 | `halaman` | angka, mulai 1 | Halaman daftar yang sedang dibuka |
 | `tampilan` | `"daftar"` atau `"papan"` | Tampilan yang dipilih pengguna |
+| `langkahTerbuka` | object, contoh `{ "0003": true }` | Tugas yang daftar langkahnya sedang dibuka |
+| `ketikanLangkah` | object, contoh `{ "0003": "Bab 2" }` | Tulisan di kolom "Tambah langkah" yang belum disimpan |
 | `animasiAktif` | object, awalnya `{}` | Animasi tugas yang sedang berjalan |
 
 - **Dua fungsi alamat data** (dipakai di semua operasi database):
@@ -578,6 +580,29 @@ await updateDoc(dokumenTugas(id), {
 - Tugas yang sudah selesai atau ada di sampah **tidak bisa diklik** untuk dikerjakan.
 - Agar bisa dipakai dengan keyboard, area tugas diberi `tabIndex = 0` dan `role="button"`, dan tombol **Enter** menjalankan fungsi yang sama dengan klik.
 
+### Bagian 6b — Subtugas (langkah kecil di dalam tugas)
+Langkah disimpan di **dokumen tugasnya sendiri**, dalam field `subtugas` berupa **array of object**:
+```js
+subtugas: [
+  { teks: "Bab 1", selesai: true },
+  { teks: "Bab 2", selesai: false }
+]
+```
+
+| Fungsi | Kegunaan |
+|---|---|
+| `ambilSubtugas(id)` | Mengambil **salinan** daftar langkah. Tugas lama yang belum punya field ini → array kosong |
+| `simpanSubtugas(id, daftar)` | Menyimpan seluruh array dengan `updateDoc`, mengembalikan `true` jika berhasil |
+| `tambahSubtugas(id)` | `daftar.push({ teks, selesai: false })` → simpan |
+| `centangSubtugas(id, nomor)` | Membalik `selesai` pada langkah urutan ke-`nomor` → simpan |
+| `hapusSubtugas(id, nomor)` | `daftar.splice(nomor, 1)` = buang 1 isi array pada urutan itu → simpan |
+| `buatBagianSubtugas(t)` | Membuat tombol "Langkah 1/3", garis progres, daftar centang, dan form tambah |
+| `kembalikanFokus(kunci)` | Daftar digambar ulang setiap data berubah, jadi kursor dikembalikan ke kolom yang tadi dipakai |
+
+- Pola ketiga aksinya sama: **ambil salinan → ubah salinan → simpan**.
+- Tugas **tidak** selesai otomatis saat semua langkah beres, hanya muncul pesan. Pengguna tetap mengeklik tombol Selesai.
+- Langkah pada tugas yang sudah selesai atau di Sampah hanya bisa dilihat.
+
 ### Bagian 7 — Cari + filter + urutkan
 ```js
 function ambilTugasTerfilter() {
@@ -697,6 +722,7 @@ Isi teks → beri class `toast tampil` (atau `toast tampil error` jika error) �
 2. Tambah tugas, lalu lihat dokumennya di Firebase Console → Firestore → `users` → klik uid-mu → `tasks`. Cocokkan field-nya.
 3. Tambah 6 tugas atau lebih → muncul tombol halaman. Coba pindah halaman dan ganti dropdown Urutkan.
 4. Buka tampilan **Papan**, seret satu tugas ke Dikerjakan, lalu lihat field `dikerjakan` berubah di Firebase Console.
+5. Tambah 3 langkah pada satu tugas, centang satu, lalu buka field `subtugas` di Firebase Console. Cocokkan isinya.
 
 ✅ **Cek paham:**
 - Apa beda `tambahTugasBernomor` (pakai `tx.set`) dan `updateDoc`?
@@ -754,7 +780,7 @@ Penguji sering meminta **mengubah sedikit kode secara langsung**, jadi latihan i
 3. **Demo register** → tunjukkan user baru di Firebase Authentication & `users`.
 4. **Demo login** salah lalu benar → tunjukkan pesan error. Sebutkan juga tombol **Lupa password?**.
 5. **Demo CRUD:** tambah 2 tugas → buka Firestore tunjukkan dokumennya (ID `0001`, `0002`) → edit.
-6. **Demo status:** klik tugas → "Sedang dikerjakan" (naik ke atas) → tombol **Selesai** → pesawat kertas terbang, matahari naik, kotak tercentang, statistik berubah. Lalu buka **Papan** dan seret satu tugas ke kolom lain.
+6. **Demo status:** klik tugas → "Sedang dikerjakan" (naik ke atas) → tombol **Selesai** → pesawat kertas terbang, matahari naik, kotak tercentang, statistik berubah. Lalu buka **Papan** dan seret satu tugas ke kolom lain. Tambahkan juga 2 **langkah** pada satu tugas dan centang salah satunya.
 7. **Demo Sampah:** hapus tugas → buka filter 🗑 Sampah → **Pulihkan**; hapus lagi → **Hapus Permanen** → tunjukkan dokumennya hilang di Firestore.
 8. **Demo cari, filter, urutkan, paginasi, dan mode gelap.**
 9. **Demo keamanan:** buka `dashboard.html` setelah logout → terlempar ke login; ketik `<script>alert(1)</script>` sebagai judul → tampil sebagai teks.
@@ -772,7 +798,7 @@ Contoh untuk tombol Selesai:
 | 1 | Sebutkan bahasa yang dipakai & fungsinya | HTML struktur, CSS tampilan, JS logika; Firestore database |
 | 2 | Firestore SQL atau NoSQL? | NoSQL — collection, document, field |
 | 3 | Struktur database? | `users/{uid}` (profil) dan subcollection `users/{uid}/tasks` (tugas milik user itu) |
-| 4 | Field di tugas? | nomor, judul, deskripsi, prioritas, kategori, deadline, selesai, dikerjakan, dihapus, dihapusPada, createdAt, updatedAt (ID dokumen: 0001, 0002, ...) |
+| 4 | Field di tugas? | nomor, judul, deskripsi, prioritas, kategori, deadline, selesai, dikerjakan, subtugas, dihapus, dihapusPada, createdAt, updatedAt (ID dokumen: 0001, 0002, ...) |
 | 5 | Penghubung user dan tugas? | Tugas disimpan di dalam dokumen user-nya (subcollection) → one-to-many, rapi per akun |
 | 6 | Fungsi CRUD Firestore yang dipakai? | Create `runTransaction` + `tx.set`, Read `onSnapshot`/`getDoc`, Update `updateDoc`, Delete `deleteDoc` |
 | 7 | Cara mencegah user belum login masuk dashboard? | `onAuthStateChanged`; jika user null → redirect ke index.html |
@@ -804,6 +830,8 @@ Contoh untuk tombol Selesai:
 | 33 | Bagaimana mode gelap bekerja? | `tema.js` menulis `<html data-tema="gelap">` dan menyimpan pilihan di `localStorage`. CSS bagian 1l mengganti nilai variabel warna, jadi semua warna ikut berubah |
 | 34 | Bagaimana papan Kanban bekerja? | Tugas dikelompokkan dengan `statusTugas`. Saat kartu dijatuhkan, ID-nya diambil dari `dataTransfer`, lalu `pindahStatus` menyimpan status baru dengan `updateDoc` |
 | 35 | Kenapa memakai `localStorage`, bukan Firestore, untuk tema dan tampilan? | Itu hanya pilihan tampilan per perangkat, bukan data penting, dan bisa dibaca seketika tanpa menunggu internet |
+| 36 | Bagaimana subtugas disimpan? | Array of object di field `subtugas` pada dokumen tugas: `[{ teks, selesai }]`. Tambah memakai `push`, hapus memakai `splice`, lalu seluruh array disimpan dengan `updateDoc` |
+| 37 | Kenapa subtugas tidak dibuat collection sendiri? | Jumlahnya sedikit dan selalu tampil bersama tugasnya, jadi cukup sekali baca. Collection sendiri cocok jika datanya banyak atau perlu dicari terpisah |
 
 ### 9.4 Ujian terakhir: ketik ulang dari nol
 Di folder baru, coba ketik ulang **`app.js` bagian 3–6** (read, create/update, delete, toggle) tanpa melihat. Jika macet, lihat panduan ini (bukan kodenya), lalu coba lagi. Lakukan sampai lancar — ini bekal jika penguji meminta membuat fitur di tempat.
@@ -819,5 +847,5 @@ Di folder baru, coba ketik ulang **`app.js` bagian 3–6** (read, create/update,
 - [ ] Bisa menunjukkan data di Firebase Console.
 - [ ] Bisa mendemokan alur status tugas (klik tugas → Sedang dikerjakan → Selesai) dan Sampah (Hapus → Pulihkan / Hapus Permanen).
 - [ ] Menyelesaikan minimal 5 dari 8 latihan modifikasi.
-- [ ] Menjawab 35 kuis tanpa melihat jawaban.
+- [ ] Menjawab 37 kuis tanpa melihat jawaban.
 - [ ] Sudah latihan demo minimal 2 kali (pakai timer 5 menit).
