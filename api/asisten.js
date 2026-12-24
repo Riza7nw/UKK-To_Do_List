@@ -8,22 +8,23 @@
 // =========================================================
 import Anthropic from "@anthropic-ai/sdk";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { MAKS_UCAPAN, bacaJawaban, pakaiJatah, susunPerintah } from "./_asisten.js";
+import { bacaUid } from "./_login.js";
 import { tanggalWIB } from "./_susun.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ pesan: "Metode tidak didukung" });
 
-  if (getApps().length === 0) {
-    initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
-  }
+  const akunServer = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+  if (getApps().length === 0) initializeApp({ credential: cert(akunServer) });
+
   let uid;
   try {
     const token = (req.headers.authorization || "").replace(/^Bearer /, "");
-    uid = (await getAuth().verifyIdToken(token)).uid;
-  } catch {
+    uid = await bacaUid(token, akunServer.project_id);
+  } catch (err) {
+    console.warn("Login ditolak:", err.code || err.name);
     return res.status(401).json({ pesan: "Silakan login ulang" });
   }
 
