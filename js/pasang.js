@@ -52,7 +52,7 @@
       try { localStorage.setItem("pasang-ditutup", "ya"); } catch (err) { /* tidak bisa disimpan */ }
     });
 
-    const dashboard = document.querySelector(".grid-utama");
+    const dashboard = document.querySelector(".grid-utama, .grid-statistik");
     if (dashboard) {
       dashboard.before(kotak);
     } else {

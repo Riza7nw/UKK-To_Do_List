@@ -1990,7 +1990,7 @@ input[type="time"] {
 .transaksi-jumlah.masuk  { color: var(--hijau); }
 .transaksi-jumlah.keluar { color: var(--merah); }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .halaman-uang { --horison: calc(250px + var(--aman-atas)); }
 
   .menu {
@@ -2002,10 +2002,70 @@ input[type="time"] {
     border-top: 1px solid var(--panel-tepi);
     border-radius: 0;
   }
-  .menu a     { flex: 1; justify-content: center; min-height: 46px; }
+  .menu a     { flex: 1; justify-content: center; gap: 6px; min-height: 46px; padding: 0 4px; font-size: var(--ukuran-sm); }
   .toast      { bottom: calc(76px + var(--aman-bawah)); }
   body:has(.menu) .container { padding-bottom: calc(90px + var(--aman-bawah)); }
   .daftar-kantong { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+
+/* =========================================================
+   13d. STATISTIK MINGGUAN (statistik.html)
+   Warna batang dipilih supaya tetap terbedakan oleh orang buta warna.
+   ========================================================= */
+:root                    { --batang-masuk: #0f7a53; --batang-keluar: #cf7a1c; }
+:root[data-tema="gelap"] { --batang-masuk: #148a5f; --batang-keluar: #c98500; }
+
+.stats-minggu dd         { font-size: 1.45rem; }
+.stats-minggu dd.banding { color: var(--teks-pudar); font-size: var(--ukuran-xs); font-weight: var(--tebal-biasa); letter-spacing: 0; }
+
+.grid-statistik { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--jarak-panel); margin-bottom: var(--jarak-panel); }
+.grafik-info    { margin: 4px 0 16px; color: var(--teks-pudar); font-size: var(--ukuran-sm); }
+.legenda        { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 10px; border-radius: 3px; }
+.legenda:first-child { margin-left: 0; }
+
+.grafik { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.grafik-minggu {
+  padding: 24px 0 6px;
+  border: 0;
+  border-radius: var(--radius-kecil);
+  background: none;
+  color: var(--teks-pudar);
+  font: inherit;
+  cursor: pointer;
+}
+.grafik-minggu:hover                { background: var(--panel-tipis); }
+.grafik-minggu[aria-pressed="true"] { background: var(--panel-fokus); color: var(--teks); }
+.grafik-batang {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  height: 130px;
+  border-bottom: 1px solid var(--panel-garis);
+}
+.batang         { position: relative; width: 14px; border-radius: 4px 4px 0 0; }
+.batang-selesai, .batang-masuk { background: var(--batang-masuk); }
+.batang-keluar  { background: var(--batang-keluar); }
+.batang[data-angka]::before {   /* angka di atas batang */
+  content: attr(data-angka);
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--teks);
+  font-size: var(--ukuran-xs);
+}
+.grafik-tanggal { display: block; margin-top: 6px; font-size: .7rem; letter-spacing: -.02em; white-space: nowrap; }
+
+.semua-angka summary { cursor: pointer; font-weight: var(--tebal-biasa); }
+.tabel-geser         { margin-top: 12px; overflow-x: auto; }
+.semua-angka table   { width: 100%; border-collapse: collapse; font-size: var(--ukuran-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.semua-angka :is(th, td)             { padding: 8px 10px; border-top: 1px solid var(--panel-garis); text-align: right; }
+.semua-angka :is(th, td):first-child { padding-left: 0; text-align: left; }
+
+@media (max-width: 760px) {
+  .grid-statistik { grid-template-columns: 1fr; }
 }
 
 

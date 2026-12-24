@@ -483,7 +483,7 @@ async function tandaiSelesai(id) {
   const t = semuaTugas.find((tugas) => tugas.id === id);
   if (t.selesai) return;   // misal tombolnya diketuk dua kali
 
-  const ubahan = { selesai: true, dikerjakan: false, updatedAt: serverTimestamp() };
+  const ubahan = { selesai: true, dikerjakan: false, selesaiPada: serverTimestamp(), updatedAt: serverTimestamp() };
   const pakaiModal = t.modal > 0 && cariKantong(t.modalKantong) !== undefined;
   try {
     const batch = writeBatch(db);
@@ -543,7 +543,7 @@ async function bukaLagi(id, dikerjakan) {
   const penerus = semuaTugas.find((tugas) => tugas.id === t.penerus);
   const penerusDipakai = penerus !== undefined && Boolean(penerus.updatedAt);
 
-  const ubahan = { selesai: false, dikerjakan: dikerjakan, updatedAt: serverTimestamp() };
+  const ubahan = { selesai: false, dikerjakan: dikerjakan, selesaiPada: null, updatedAt: serverTimestamp() };
   if (t.penerus && !penerusDipakai) {
     ubahan.penerus = null;   // jika diselesaikan lagi, tugas berikutnya dibuat lagi
   }
