@@ -7,6 +7,7 @@
 // Butuh indeks Firestore: grup koleksi "tasks", deadline naik + jam naik.
 // =========================================================
 import { sendNotification } from "web-push";
+import { ingatkanFokus } from "./_fokus.js";
 import { ingatkanJam } from "./_jam.js";
 import { rahasiaCocok, siapkanServer } from "./_siap.js";
 
@@ -15,7 +16,16 @@ export default async function handler(req, res) {
     return res.status(401).json({ pesan: "Tidak diizinkan" });
   }
   try {
-    const hasil = await ingatkanJam(siapkanServer(), new Date(), sendNotification);
+    const db = siapkanServer();
+    const waktu = new Date();
+    const semua = await Promise.allSettled([
+      ingatkanJam(db, waktu, sendNotification),
+      ingatkanFokus(db, waktu, sendNotification)
+    ]);
+    const rusak = semua.find((h) => h.status === "rejected");
+    if (rusak) throw rusak.reason;   // yang satu lagi tetap sudah dijalankan
+    const [jam, fokus] = semua.map((h) => h.value);
+    const hasil = { terkirim: jam.terkirim + fokus.terkirim, gagal: jam.gagal + fokus.gagal };
     return res.status(hasil.gagal > 0 ? 500 : 200).json(hasil);
   } catch (err) {
     console.error("Pengingat jam gagal:", err.message);   // jika indeks belum ada, pesannya berisi tautan pembuatnya

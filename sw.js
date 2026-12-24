@@ -9,7 +9,7 @@ const FILE_APLIKASI = [
   "index.html", "register.html", "dashboard.html", "keuangan.html", "statistik.html", "css/style.css",
   "js/tema.js", "js/latar.js", "js/pasang.js", "js/firebase.js", "js/auth.js",
   "js/app.js", "js/bantu.js", "js/kalender.js", "js/ulang.js", "js/pengingat.js", "js/kunci-notifikasi.js",
-  "js/umum.js", "js/uang.js", "js/dompet.js", "js/keuangan.js", "js/asisten.js", "js/minggu.js", "js/statistik.js",
+  "js/umum.js", "js/uang.js", "js/dompet.js", "js/keuangan.js", "js/asisten.js", "js/minggu.js", "js/fokus.js", "js/statistik.js",
   "manifest.webmanifest", "ikon/ikon.svg", "ikon/ikon-180.png", "ikon/ikon-192.png"
 ];
 const FIREBASE = "https://www.gstatic.com/firebasejs/10.12.2/firebase-";

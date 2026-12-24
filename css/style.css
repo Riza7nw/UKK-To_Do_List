@@ -2075,6 +2075,35 @@ input[type="time"] {
 
 
 /* =========================================================
+   13e. MODE FOKUS (satu layar penuh, dashboard.html)
+   ========================================================= */
+.fokus {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: calc(24px + var(--aman-atas)) 24px calc(24px + var(--aman-bawah));
+  border: 0;
+  background: var(--panel);
+  color: var(--teks);
+  text-align: center;
+}
+.fokus[open]  { display: flex; flex-direction: column; justify-content: center; align-items: center; overflow-y: auto; }
+.fokus > *    { flex: none; width: 100%; max-width: 360px; }
+.fokus h2     { margin-top: 6px; font-size: var(--judul-sedang); overflow-wrap: anywhere; }
+.fokus-status { color: var(--teks-pudar); font-weight: var(--tebal-biasa); }
+.fokus-waktu  { margin: 20px 0; font-size: clamp(4rem, 24vw, 7rem); font-weight: var(--tebal-sekali); font-variant-numeric: tabular-nums; letter-spacing: -.04em; line-height: 1; }
+.fokus-info   { margin-top: 18px; color: var(--teks-pudar); font-size: var(--ukuran-sm); }
+.fokus .btn-ghost { margin-top: 12px; }
+.fokus .pilihan-jenis { grid-template-columns: repeat(4, 1fr); }
+.fokus:not([data-keadaan="siap"]) .saat-siap,
+.fokus:not([data-keadaan="jalan"], [data-keadaan="jeda"]) .saat-jalan,
+.fokus:not([data-keadaan="habis"]) .saat-habis { display: none; }
+.fokus[data-keadaan="jalan"] .fokus-waktu { color: var(--tinta); }
+
+
+/* =========================================================
    14. RESPONSIF (tablet & HP)
    ========================================================= */
 

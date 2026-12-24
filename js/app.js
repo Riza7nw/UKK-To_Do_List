@@ -14,6 +14,7 @@ import { berulang, buatPenerus, teksUlang } from "./ulang.js";
 import { aturLencana } from "./pengingat.js";
 import { bacaRupiah, formatRupiah, hitungKekurangan } from "./uang.js";
 import { siapkanAsisten } from "./asisten.js";
+import { bukaFokus, siapkanFokus } from "./fokus.js";
 import { buangTransaksi, kabariBatas, koleksiUang, tulisTransaksi } from "./dompet.js";
 import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast, tungguJikaOnline } from "./umum.js";
 import {
@@ -91,6 +92,7 @@ bukaHalaman((u) => {
   muatTugas();
   muatKantong();
   siapkanAsisten(u, "tugas", "Tambah Tugas", isiDariAsisten);
+  siapkanFokus(u, aksiFokus);
 });
 
 async function tampilkanNama() {
@@ -476,6 +478,17 @@ async function toggleDikerjakan(id, statusSekarang) {
     tampilkanToast("Gagal mengubah status: " + err.message, true);
   }
 }
+
+// Dipakai mode fokus. Tugasnya bisa saja sudah dihapus atau selesai di perangkat lain.
+const aksiFokus = {
+  mulai(id) {
+    const t = semuaTugas.find((tugas) => tugas.id === id);
+    if (t && !t.selesai && !sedangDikerjakan(t)) toggleDikerjakan(id, false);
+  },
+  selesaikan(id) {
+    if (semuaTugas.some((tugas) => tugas.id === id && !diSampah(tugas))) tandaiSelesai(id);
+  }
+};
 
 // Tombol "Selesai" pada tugas yang sedang dikerjakan
 async function tandaiSelesai(id) {
@@ -1426,6 +1439,13 @@ function buatItemTugas(t) {
       const btnSelesai = buatElemen("button", "btn-kecil btn-selesai", "Selesai");
       btnSelesai.addEventListener("click", () => tandaiSelesai(t.id));
       aksi.appendChild(btnSelesai);
+    }
+
+    if (!t.selesai) {
+      const btnFokus = buatElemen("button", "btn-kecil btn-edit", "Fokus");
+      btnFokus.setAttribute("aria-label", "Mode fokus untuk " + t.judul);
+      btnFokus.addEventListener("click", () => bukaFokus(t));
+      aksi.appendChild(btnFokus);
     }
 
     // Tugas yang sudah selesai: bisa dibatalkan jika salah tandai

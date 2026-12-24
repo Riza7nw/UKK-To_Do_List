@@ -1,0 +1,203 @@
+// =========================================================
+// fokus.js — mode fokus: hitung mundur untuk mengerjakan satu tugas
+// Yang disimpan adalah JAM BERAKHIRNYA, bukan hitungannya. Jadi waktunya tetap benar walau layar
+// dikunci atau aplikasi ditutup. Server ikut mencatatnya di users/{uid}.fokus supaya
+// api/pengingat-jam.js bisa mengirim notifikasi saat waktunya habis.
+// =========================================================
+import { db } from "./firebase.js";
+import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const ambil = (id) => document.getElementById(id);
+const jendela = ambil("fokus");
+const KUNCI = "tugasku-fokus";
+const BASI = 60 * 60 * 1000;   // sesi yang habis lebih dari sejam lalu tidak ditampilkan lagi
+
+let uid = null;
+let aksi = null;
+let sesi = null;         // { uid, id, judul, menit, sampai, sisa } — sisa terisi (milidetik) saat dijeda
+let detak;               // setInterval
+let suara = null;        // AudioContext
+let kunciLayar = null;   // supaya layar tidak mati sendiri
+
+// aksi = { mulai(id), selesaikan(id) }
+export function siapkanFokus(user, aksiHalaman) {
+  uid = user.uid;
+  aksi = aksiHalaman;
+  sesi = bacaSesi();
+  if (sesi === null) return;
+  jendela.showModal();
+  tampilkan();
+}
+
+export function bukaFokus(t) {
+  sesi = { uid: uid, id: t.id, judul: t.judul, menit: 0, sampai: 0, sisa: 0 };   // menit 0 = belum dimulai
+  jendela.showModal();
+  tampilkan();
+}
+
+// 1500000 → "25:00"
+function formatSisa(ms) {
+  const detik = Math.max(0, Math.ceil(ms / 1000));
+  return Math.floor(detik / 60) + ":" + String(detik % 60).padStart(2, "0");
+}
+
+// ---------------- Tampilan: siap → berjalan ⇄ dijeda → habis ----------------
+function keadaan() {
+  if (sesi.menit === 0) return "siap";
+  if (sesi.sisa > 0) return "jeda";
+  return sesi.sampai > Date.now() ? "jalan" : "habis";
+}
+
+function tampilkan() {
+  const k = keadaan();
+  jendela.dataset.keadaan = k;
+  ambil("fokusJudul").textContent = sesi.judul;
+  ambil("fokusStatus").textContent = { siap: "Mau fokus berapa lama?", jalan: "Sedang fokus", jeda: "Dijeda",
+    habis: "Waktunya habis, istirahat sebentar ya" }[k];
+  ambil("fokusJeda").textContent = k === "jeda" ? "Lanjutkan" : "Jeda";
+  ambil("fokusTutup").textContent = { siap: "Batal", habis: "Tutup" }[k] || "Akhiri";
+  gambarWaktu();
+
+  clearInterval(detak);
+  if (k === "jalan") detak = setInterval(periksaWaktu, 250);
+  aturKunciLayar(k === "jalan");
+}
+
+function gambarWaktu() {
+  const k = keadaan();
+  const sisa = { siap: menitDipilih() * 60000, jeda: sesi.sisa, habis: 0, jalan: sesi.sampai - Date.now() }[k];
+  ambil("fokusWaktu").textContent = formatSisa(sisa);
+}
+
+function periksaWaktu() {
+  gambarWaktu();
+  if (keadaan() !== "habis") return;
+  if (!document.hidden) kabariServer(null);   // sudah terlihat di layar, notifikasi tidak perlu
+  tampilkan();
+  bunyikan();
+}
+
+const menitDipilih = () => Number(ambil("formFokus").elements.menit.value);
+
+// ---------------- Tombol ----------------
+ambil("formFokus").addEventListener("change", gambarWaktu);
+
+ambil("formFokus").addEventListener("submit", (e) => {
+  e.preventDefault();
+  suara = suara || siapkanSuara();   // iPhone hanya mengizinkan suara yang disiapkan saat tombol diketuk
+  sesi.menit = menitDipilih();
+  jalankan(sesi.menit * 60000);
+  aksi.mulai(sesi.id);
+});
+
+ambil("fokusJeda").addEventListener("click", () => {
+  if (keadaan() === "jeda") {
+    jalankan(sesi.sisa);
+  } else if (keadaan() === "jalan") {
+    sesi.sisa = sesi.sampai - Date.now();
+    simpanSesi();
+    kabariServer(null);
+    tampilkan();
+  }
+});
+
+ambil("fokusLagi").addEventListener("click", () => {
+  sesi.menit = 0;
+  hapusSesi();
+  tampilkan();
+});
+
+ambil("fokusSelesai").addEventListener("click", () => {
+  const id = sesi.id;
+  tutup();
+  aksi.selesaikan(id);
+});
+
+ambil("fokusTutup").addEventListener("click", tutup);
+// Tombol Esc / kembali: jangan sampai sesi yang berjalan berhenti tanpa sengaja
+jendela.addEventListener("cancel", (e) => {
+  e.preventDefault();
+  if (keadaan() === "siap" || keadaan() === "habis") tutup();
+});
+
+function jalankan(ms) {
+  sesi.sampai = Date.now() + ms;
+  sesi.sisa = 0;
+  simpanSesi();
+  kabariServer({ judul: sesi.judul, sampai: sesi.sampai });
+  tampilkan();
+}
+
+function tutup() {
+  const k = keadaan();
+  clearInterval(detak);
+  aturKunciLayar(false);
+  hapusSesi();
+  if (k !== "siap") kabariServer(null);
+  jendela.close();
+}
+
+// ---------------- Penyimpanan ----------------
+function simpanSesi() {
+  try { localStorage.setItem(KUNCI, JSON.stringify(sesi)); } catch (err) { /* tidak bisa disimpan */ }
+}
+
+function hapusSesi() {
+  try { localStorage.removeItem(KUNCI); } catch (err) { /* tidak bisa diakses */ }
+}
+
+function bacaSesi() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KUNCI));
+    if (s && s.uid === uid && s.menit > 0 && (s.sisa > 0 || s.sampai > Date.now() - BASI)) return s;
+  } catch (err) { /* rusak atau tidak bisa diakses */ }
+  hapusSesi();
+  return null;
+}
+
+// fokus = { judul, sampai } atau null. Kegagalan tidak mengganggu hitung mundur di layar.
+function kabariServer(fokus) {
+  setDoc(doc(db, "users", uid), { fokus: fokus }, { merge: true })
+    .catch((err) => console.warn("Notifikasi fokus:", err));
+}
+
+// ---------------- Layar & suara ----------------
+async function aturKunciLayar(nyala) {
+  try {
+    if (!nyala) {
+      const lama = kunciLayar;
+      kunciLayar = null;
+      if (lama) await lama.release();
+    } else if ("wakeLock" in navigator && !document.hidden && (kunciLayar === null || kunciLayar.released)) {
+      kunciLayar = await navigator.wakeLock.request("screen");
+    }
+  } catch (err) {
+    kunciLayar = null;   // misal baterai lemah → layar mati seperti biasa
+  }
+}
+
+function siapkanSuara() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  return Audio ? new Audio() : null;
+}
+
+function bunyikan() {
+  if (suara === null) return;
+  suara.resume().catch(() => {});
+  [0, 0.25, 0.5].forEach((jeda) => {   // tiga nada pendek
+    const nada = suara.createOscillator();
+    const volume = suara.createGain();
+    nada.frequency.value = 660;
+    volume.gain.value = 0.15;
+    nada.connect(volume).connect(suara.destination);
+    nada.start(suara.currentTime + jeda);
+    nada.stop(suara.currentTime + jeda + 0.15);
+  });
+}
+
+// Dibuka lagi setelah layar dikunci → waktunya langsung disesuaikan
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || sesi === null || !jendela.open) return;
+  if (jendela.dataset.keadaan === "jalan" && keadaan() === "habis") kabariServer(null);   // sudah dilihat sendiri
+  tampilkan();
+});

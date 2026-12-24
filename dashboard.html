@@ -253,6 +253,30 @@
     </svg>
   </template>
 
+  <!-- MODE FOKUS (tombol "Fokus" pada tugas). Bagian yang tampil diatur data-keadaan, lihat style.css -->
+  <dialog id="fokus" class="fokus" aria-labelledby="fokusJudul">
+    <p id="fokusStatus" class="fokus-status" role="status"></p>
+    <h2 id="fokusJudul"></h2>
+    <p id="fokusWaktu" class="fokus-waktu" role="timer"></p>
+
+    <form id="formFokus" class="saat-siap">
+      <fieldset class="pilihan-jenis">
+        <legend class="khusus-pembaca">Lama fokus dalam menit</legend>
+        <label><input type="radio" name="menit" value="5"><span>5 mnt</span></label>
+        <label><input type="radio" name="menit" value="15"><span>15 mnt</span></label>
+        <label><input type="radio" name="menit" value="25" checked><span>25 mnt</span></label>
+        <label><input type="radio" name="menit" value="45"><span>45 mnt</span></label>
+      </fieldset>
+      <button type="submit" class="btn btn-primary btn-block">Mulai Fokus</button>
+      <p class="fokus-info">Jika lonceng 🔔 aktif, kamu dikabari saat waktunya habis walau layar dikunci. Bisa telat sekitar satu menit.</p>
+    </form>
+
+    <button type="button" id="fokusJeda" class="btn btn-primary btn-block saat-jalan"></button>
+    <button type="button" id="fokusSelesai" class="btn btn-primary btn-block saat-habis">Tugasnya selesai</button>
+    <button type="button" id="fokusLagi" class="btn btn-ghost btn-block saat-habis">Fokus lagi</button>
+    <button type="button" id="fokusTutup" class="btn btn-ghost btn-block"></button>
+  </dialog>
+
   <!-- JENDELA KONFIRMASI (muncul saat klik Hapus / Hapus Permanen) -->
   <div id="modal" class="modal-latar tersembunyi">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalJudul" aria-describedby="modalPesan">
