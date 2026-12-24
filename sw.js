@@ -78,7 +78,8 @@ self.addEventListener("push", (e) => {
   const kerja = [self.registration.showNotification(pesan.judul, {
     body: pesan.isi,
     icon: "/ikon/ikon-192.png",
-    tag: pesan.tag || "pengingat"   // pengingat baru menggantikan yang lama
+    tag: pesan.tag || "pengingat",   // pengingat baru menggantikan yang lama
+    data: { halaman: pesan.halaman }
   })];
   if ("setAppBadge" in self.navigator && pesan.lencana > 0) {
     kerja.push(self.navigator.setAppBadge(pesan.lencana).catch(() => {}));
@@ -90,8 +91,10 @@ self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((jendela) => {
-      if (jendela.length > 0) return jendela[0].focus();
-      return self.clients.openWindow("/dashboard.html");
+      const halaman = e.notification.data && e.notification.data.halaman;
+      if (jendela.length === 0) return self.clients.openWindow(halaman || "/dashboard.html");
+      if (halaman) jendela[0].navigate(halaman).catch(() => {});
+      return jendela[0].focus();
     })
   );
 });

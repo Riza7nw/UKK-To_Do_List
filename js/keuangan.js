@@ -7,7 +7,7 @@ import { buatElemen, cocokkanKantong, formatTanggal, isiPilihanKantong, kunciTan
 import { bacaFilePindahan, bacaRupiah, butuhModal, formatRupiah, pengaruh, periksaBatas, ringkasBulan } from "./uang.js";
 import { siapkanAsisten } from "./asisten.js";
 import { ringkasMinggu } from "./minggu.js";
-import { buangTransaksi, koleksiUang, tulisTransaksi } from "./dompet.js";
+import { buangTransaksi, kabariBatas, koleksiUang, tulisTransaksi } from "./dompet.js";
 import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast, tungguJikaOnline } from "./umum.js";
 import {
   doc, getDoc, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, writeBatch
@@ -154,6 +154,7 @@ formUang.addEventListener("submit", async (e) => {
   halaman = 1;   // supaya catatan baru terlihat
   gambarRiwayat();
   tampilkanToast({ masuk: "Uang masuk", keluar: "Uang keluar", pindah: "Pindah kantong" }[t.jenis] + " dicatat ✅" + peringatan);
+  if (peringatan !== "") kabariBatas(user);   // notifikasi layar kunci, di semua perangkat
 });
 
 // Hasilnya pesan kesalahan, atau null jika boleh disimpan
@@ -343,6 +344,7 @@ formBatas.addEventListener("submit", async (e) => {
   if (!berhasil) return;
   bukaFormBatas(false);
   tampilkanToast(batas === 0 ? "Batas belanja dihapus" : "Batas belanja disimpan ✅");
+  if (batas > 0 && periksaBatas(mingguIni().keluar, batas).tingkat !== "aman") kabariBatas(user);
 });
 
 // =========================================================

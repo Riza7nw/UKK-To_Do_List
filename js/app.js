@@ -14,7 +14,7 @@ import { berulang, buatPenerus, teksUlang } from "./ulang.js";
 import { aturLencana } from "./pengingat.js";
 import { bacaRupiah, formatRupiah, hitungKekurangan } from "./uang.js";
 import { siapkanAsisten } from "./asisten.js";
-import { buangTransaksi, koleksiUang, tulisTransaksi } from "./dompet.js";
+import { buangTransaksi, kabariBatas, koleksiUang, tulisTransaksi } from "./dompet.js";
 import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast, tungguJikaOnline } from "./umum.js";
 import {
   collection, doc, getDoc, onSnapshot, runTransaction,
@@ -497,6 +497,7 @@ async function tandaiSelesai(id) {
     await tungguJikaOnline(batch.commit());
     tampilkanToast(pakaiModal ? "Selesai ✅ " + formatRupiah(t.modal) + " dicatat keluar" : "Tugas selesai ✅");
     kirimPesawat(titikAwal);
+    if (pakaiModal) kabariBatas(user);
   } catch (err) {
     tampilkanToast("Gagal menyimpan: " + err.message, true);
   }

@@ -35,3 +35,14 @@ export function buangTransaksi(batch, uid, id, t, idKantong) {
   batch.delete(doc(koleksiUang(uid, "transaksi"), id));
   ubahSaldo(batch, uid, t, -1, idKantong);
 }
+
+// Minta server memeriksa batas belanja mingguan dan mengirim notifikasi jika perlu.
+// Jika gagal atau offline, pengingat pagi yang mengirimnya.
+export async function kabariBatas(user) {
+  if (!navigator.onLine) return;
+  try {
+    await fetch("/api/pengingat-batas", { method: "POST", headers: { Authorization: "Bearer " + await user.getIdToken() } });
+  } catch (err) {
+    console.warn("Notifikasi batas:", err);
+  }
+}
