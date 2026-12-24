@@ -976,6 +976,10 @@ body:not(.memuat) .stats                        { animation-delay: .12s; }
 body:not(.memuat) .grid-utama > .card           { animation-delay: .22s; }
 body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
 
+/* pindah panel harus langsung terlihat, jadi animasi pembuka tidak diulang */
+body.pernah-pindah :is(.hero-teks, .stats, .grid-utama > .card) { animation: none !important; }
+main[hidden] { display: none; }
+
 @keyframes tampil-naik {
   from { opacity: 0; transform: translateY(34px); }
 }
@@ -1866,6 +1870,7 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
    13. TOAST (notifikasi di bawah layar)
    ========================================================= */
 .toast {
+  pointer-events: none;   /* saat tidak terlihat, jangan menutupi menu di bawahnya */
   position: fixed;
   bottom: calc(24px + var(--aman-bawah));
   left: 50%;
@@ -1889,6 +1894,7 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
 }
 
 .toast.tampil {
+  pointer-events: auto;
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
@@ -1977,16 +1983,33 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
 
 /* menu Tugas | Keuangan: di tengah header, di HP menjadi bilah bawah */
 .menu {
-  display: flex;
-  gap: 4px;
+  --pilihan: 0;   /* urutan menu yang terbuka, diisi js/panel.js */
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   margin: 0 auto;
   padding: 4px;
   border-radius: var(--radius-pil);
 }
 
+/* kapsul hijau yang meluncur ke menu yang dipilih */
+.menu::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: var(--radius-pil);
+  background: var(--tinta-muda);
+  transform: translateX(calc(var(--pilihan) * 100%));
+  transition: transform .4s cubic-bezier(.32, .72, 0, 1);   /* halus, tanpa memantul keluar bilah */
+  will-change: transform;
+}
+
 .menu a {
+  position: relative;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   min-height: 40px;
   padding: 0 16px;
@@ -1994,10 +2017,13 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
   color: var(--teks-pudar);
   font-weight: var(--tebal-biasa);
   text-decoration: none;
+  transition: color .25s;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.menu a:hover               { color: var(--teks); }
-.menu a[aria-current="page"] { background: var(--tinta-muda); color: var(--tinta); }
+.menu a:hover                { color: var(--teks); }
+.menu a[aria-current="page"] { color: var(--tinta); }
 
 .khusus-pembaca {
   position: absolute;
@@ -2126,16 +2152,16 @@ input::-webkit-date-and-time-value { margin: 0; text-align: left; }
     position: fixed;
     inset: auto 16px var(--dasar);
     z-index: 80;
-    gap: 0;
+    margin: 0;
   }
-  .menu a     { flex: 1; justify-content: center; gap: 6px; min-height: 46px; padding: 0 4px; font-size: var(--ukuran-sm); }
+  .menu a     { gap: 6px; min-height: 46px; padding: 0 4px; font-size: var(--ukuran-sm); }
   .toast      { bottom: calc(70px + var(--dasar)); }
   .tombol-tambah { right: 16px; bottom: calc(68px + var(--dasar)); }
-  body:has(.tombol-tambah) .toast { bottom: calc(126px + var(--dasar)); }
-  body:has(.tombol-tambah) .container { padding-bottom: calc(140px + var(--dasar)); }
+  body:has(main:not([hidden]) .tombol-tambah) .toast { bottom: calc(126px + var(--dasar)); }
   /* HP: lembar menempel di bawah layar */
   .lembar { width: 100%; max-height: calc(100% - 24px - var(--aman-atas)); margin: auto 0 0; padding: 18px 16px calc(20px + var(--aman-bawah)); border-radius: var(--radius-besar) var(--radius-besar) 0 0; }
   body:has(.menu) .container { padding-bottom: calc(90px + var(--aman-bawah)); }
+  body:has(.menu) .container:has(.tombol-tambah) { padding-bottom: calc(140px + var(--dasar)); }
   .daftar-kantong { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 

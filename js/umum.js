@@ -1,5 +1,5 @@
 // =========================================================
-// umum.js — bagian yang sama di halaman Tugas dan Keuangan:
+// umum.js — bagian yang dipakai panel Tugas, Keuangan, dan Statistik:
 // cek login, logout, jendela konfirmasi, toast, dan pita offline
 // =========================================================
 import { auth, hapusSalinanLokal } from "./firebase.js";
@@ -9,27 +9,31 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // ---------------- Login & logout ----------------
-let uid = null;   // akun yang sedang login
+let pengguna = null;        // akun yang sedang login
+const menungguLogin = [];   // fungsi mulai() dari tiap panel
 
 // mulai(user) dijalankan setelah dipastikan sudah login
 export function bukaHalaman(mulai) {
-  onAuthStateChanged(auth, (user) => {
-    if (user === null) {
-      window.location.href = "index.html";   // belum login → halaman login
-      return;
-    }
-    uid = user.uid;
-    document.body.classList.remove("memuat");   // tampilkan isi halaman
-    mulai(user);
-    siapkanPengingat(user.uid, tampilkanToast);
-  });
+  if (pengguna !== null) mulai(pengguna);
+  else menungguLogin.push(mulai);
 }
+
+onAuthStateChanged(auth, (user) => {
+  if (user === null) {
+    window.location.href = "index.html";   // belum login → halaman login
+    return;
+  }
+  pengguna = user;
+  document.body.classList.remove("memuat");   // tampilkan isi halaman
+  menungguLogin.splice(0).forEach((mulai) => mulai(user));
+  siapkanPengingat(user.uid, tampilkanToast);
+});
 
 document.getElementById("btnLogout").addEventListener("click", () => {
   tampilkanKonfirmasi("Keluar dari TugasKu?", "Kamu bisa masuk lagi kapan saja.", async () => {
     try {
       const batasWaktu = new Promise((lanjut) => setTimeout(lanjut, 3000));   // jaringan jelek → tetap keluar
-      await Promise.race([matikanPengingat(uid), batasWaktu]);
+      await Promise.race([matikanPengingat(pengguna.uid), batasWaktu]);
     } catch (err) {
       console.warn("Pengingat belum terhapus dari server:", err);
     }
@@ -49,7 +53,7 @@ export function tungguJikaOnline(janji) {
 }
 
 function tampilkanStatusInternet() {
-  document.getElementById("pitaOffline").classList.toggle("tersembunyi", navigator.onLine);
+  document.querySelectorAll(".pita-offline").forEach((pita) => pita.classList.toggle("tersembunyi", navigator.onLine));
 }
 window.addEventListener("online", tampilkanStatusInternet);
 window.addEventListener("offline", tampilkanStatusInternet);

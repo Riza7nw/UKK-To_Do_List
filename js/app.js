@@ -1,5 +1,5 @@
 // =========================================================
-// app.js — logika halaman Dashboard (dashboard.html)
+// app.js — logika panel Tugas (dashboard.html)
 // Fitur: tambah/lihat/edit/hapus tugas,
 //        status tugas, subtugas, sampah, cari, filter, urutkan, statistik,
 //        paginasi, papan Kanban, kalender,
@@ -13,7 +13,7 @@ import { gambarKalender, jumlahDiBulan } from "./kalender.js";
 import { berulang, buatPenerus, teksUlang } from "./ulang.js";
 import { aturLencana } from "./pengingat.js";
 import { bacaRupiah, hitungKekurangan } from "./uang.js";
-import { rupiahLayar } from "./sensor.js";
+import { rupiahLayar, siapkanSensor } from "./sensor.js";
 import { siapkanAsisten } from "./asisten.js";
 import { bukaFokus, siapkanFokus } from "./fokus.js";
 import { buangTransaksi, kabariBatas, koleksiUang, tulisTransaksi } from "./dompet.js";
@@ -1555,3 +1555,5 @@ function buatItemTugas(t) {
 function buatBadge(teks, kelas) {
   return buatElemen("span", "badge " + kelas, teks);
 }
+
+siapkanSensor(render);

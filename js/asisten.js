@@ -5,23 +5,20 @@
 // =========================================================
 import { tampilkanToast } from "./umum.js";
 
-const formAsisten = document.getElementById("formAsisten");
-const inputUcapan = document.getElementById("ucapan");
-const btnIsi      = document.getElementById("btnIsi");
-const btnBicara   = document.getElementById("btnBicara");
-const status      = document.getElementById("statusAsisten");
-
 // jenis = "tugas" atau "uang", tombolSimpan = nama tombol di form yang diisi,
 // isiForm(hasil) dijalankan setelah AI memahami kalimatnya dan mengembalikan catatan untuk pengguna
 export function siapkanAsisten(user, jenis, tombolSimpan, isiForm) {
-  formAsisten.addEventListener("submit", (e) => {
+  // Kotaknya ada dua. Id milik form uang berakhiran "Uang", misalnya "ucapanUang".
+  const ambil = (id) => document.getElementById(id + (jenis === "uang" ? "Uang" : ""));
+  const kotak = { ucapan: ambil("ucapan"), btnIsi: ambil("btnIsi"), btnBicara: ambil("btnBicara"), status: ambil("statusAsisten") };
+  ambil("formAsisten").addEventListener("submit", (e) => {
     e.preventDefault();
-    tanyaAsisten(user, jenis, tombolSimpan, isiForm);
+    tanyaAsisten(kotak, user, jenis, tombolSimpan, isiForm);
   });
-  siapkanMikrofon();
+  siapkanMikrofon(kotak);
 }
 
-async function tanyaAsisten(user, jenis, tombolSimpan, isiForm) {
+async function tanyaAsisten({ ucapan: inputUcapan, btnIsi, status }, user, jenis, tombolSimpan, isiForm) {
   const ucapan = inputUcapan.value.trim();
   if (ucapan === "" || btnIsi.disabled) return;
   if (!navigator.onLine) {
@@ -66,7 +63,7 @@ const PESAN_SUARA = {
   "network": "Pengenal suara butuh internet"
 };
 
-function siapkanMikrofon() {
+function siapkanMikrofon({ ucapan: inputUcapan, btnBicara, status }) {
   const Pengenal = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Pengenal) return;
 

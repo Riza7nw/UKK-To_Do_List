@@ -3,7 +3,9 @@
 // File ini di-import oleh auth.js dan app.js
 // =========================================================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  browserLocalPersistence, browserSessionPersistence, indexedDBLocalPersistence, initializeAuth
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   waitForPendingWrites, terminate, clearIndexedDbPersistence
@@ -24,7 +26,11 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-export const auth = getAuth(app);     // untuk login / register / logout
+// Untuk login / register / logout. getAuth() juga memuat perlengkapan login Google dan sejenisnya, yang
+// di iPhone ditunggu setiap kali dibuka. TugasKu hanya memakai email, jadi bagian itu tidak ikut dimuat.
+export const auth = initializeAuth(app, {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
+});
 
 // Database Firestore. Salinannya disimpan di perangkat, jadi tugas tetap tampil tanpa
 // internet, dan perubahan saat offline dikirim otomatis setelah tersambung lagi.

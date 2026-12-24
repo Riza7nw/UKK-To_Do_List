@@ -1,5 +1,5 @@
 // =========================================================
-// keuangan.js — logika halaman Keuangan (keuangan.html)
+// keuangan.js — logika panel Keuangan (dashboard.html#keuangan)
 // Fitur: kantong uang, uang masuk / keluar / pindah, riwayat, modal tugas
 // =========================================================
 import { db } from "./firebase.js";

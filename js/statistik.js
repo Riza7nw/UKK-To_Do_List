@@ -1,5 +1,5 @@
 // =========================================================
-// statistik.js — logika halaman Statistik (statistik.html)
+// statistik.js — logika panel Statistik (dashboard.html#statistik)
 // Ringkasan satu minggu + grafik beberapa minggu terakhir. Ketuk batang untuk memilih minggu.
 // =========================================================
 import { buatElemen, kunciTanggal } from "./bantu.js";

@@ -64,7 +64,8 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── js/auth.js        → logika login & daftar
 ├── js/app.js         → logika dashboard
 ├── js/kalender.js    → tampilan kalender
-├── keuangan.html     → halaman keuangan
+├── keuangan.html, statistik.html → alamat lama, dialihkan ke dashboard.html
+├── js/panel.js       → pindah panel Tugas, Keuangan, Statistik
 ├── js/keuangan.js    → logika halaman keuangan
 ├── js/uang.js        → hitungan uang (rupiah, saldo, kekurangan modal)
 ├── js/sensor.js      → menutupi nominal uang di layar

@@ -1,6 +1,6 @@
 // =========================================================
 // sensor.js — menutupi nominal uang di layar, supaya aman dari orang yang mengintip
-// Tombol mata ada di halaman Keuangan dan Statistik. Pilihannya diingat di perangkat ini.
+// Pilihannya diingat di perangkat ini.
 // =========================================================
 import { formatRupiah } from "./uang.js";
 
@@ -17,18 +17,26 @@ export function rupiahLayar(jumlah) {
   return disensor ? "Rp•••••" : formatRupiah(jumlah);
 }
 
-// Hidupkan tombol mata. gambarUlang = fungsi untuk menulis ulang isi halaman.
+// Tombol mata ada di panel Keuangan dan Statistik, dan mengatur semua panel sekaligus
+const daftarTombol = document.querySelectorAll(".btn-sensor");
+const daftarGambarUlang = [];
+
+// gambarUlang = fungsi untuk menulis ulang nominal di sebuah panel
 export function siapkanSensor(gambarUlang) {
-  const tombol = document.getElementById("btnSensor");
-  const pasang = () => {
+  daftarGambarUlang.push(gambarUlang);
+}
+
+function pasangTombol() {
+  daftarTombol.forEach((tombol) => {
     tombol.setAttribute("aria-pressed", disensor);
     tombol.title = disensor ? "Tampilkan nominal" : "Sembunyikan nominal";
-  };
-  pasang();
-  tombol.addEventListener("click", () => {
-    disensor = !disensor;
-    try { localStorage.setItem(KUNCI, disensor ? "ya" : "tidak"); } catch (err) { /* berlaku untuk kunjungan ini saja */ }
-    pasang();
-    gambarUlang();
   });
 }
+
+daftarTombol.forEach((tombol) => tombol.addEventListener("click", () => {
+  disensor = !disensor;
+  try { localStorage.setItem(KUNCI, disensor ? "ya" : "tidak"); } catch (err) { /* berlaku untuk kunjungan ini saja */ }
+  pasangTombol();
+  daftarGambarUlang.forEach((gambarUlang) => gambarUlang());
+}));
+pasangTombol();

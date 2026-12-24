@@ -28,7 +28,7 @@ export function pengingatBatas(profil, minggu) {
       judul: tingkat === "lewat" ? "Batas belanja terlewati" : "Batas belanja terpakai " + terpakaiPersen + "%",
       isi: terpakai + (sisa < 0 ? "Lebih " + formatRupiah(-sisa) + "." : "Sisa " + formatRupiah(sisa) + " untuk minggu ini."),
       tag: "batas",
-      halaman: "/keuangan.html"
+      halaman: "/dashboard.html#keuangan"
     }
   };
 }

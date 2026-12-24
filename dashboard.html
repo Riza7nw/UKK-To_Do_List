@@ -11,11 +11,31 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/ikon/ikon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/ikon/ikon-180.png">
-  <title>Dashboard — TugasKu</title>
+  <title>Tugas — TugasKu</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <!-- diambil bersamaan sejak awal, supaya tidak saling menunggu -->
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
+  <link rel="modulepreload" href="js/firebase.js">
+  <link rel="modulepreload" href="js/umum.js">
+  <link rel="modulepreload" href="js/app.js">
+  <link rel="modulepreload" href="js/keuangan.js">
+  <link rel="modulepreload" href="js/statistik.js">
+  <link rel="modulepreload" href="js/bantu.js">
+  <link rel="modulepreload" href="js/uang.js">
+  <link rel="modulepreload" href="js/dompet.js">
+  <link rel="modulepreload" href="js/sensor.js">
+  <link rel="modulepreload" href="js/asisten.js">
+  <link rel="modulepreload" href="js/pengingat.js">
+  <link rel="modulepreload" href="js/kunci-notifikasi.js">
+  <link rel="modulepreload" href="js/kalender.js">
+  <link rel="modulepreload" href="js/ulang.js">
+  <link rel="modulepreload" href="js/minggu.js">
+  <link rel="modulepreload" href="js/fokus.js">
   <script src="js/tema.js"></script>
   <script defer src="js/latar.js"></script>
   <script defer src="js/pasang.js"></script>
@@ -26,9 +46,9 @@
   <header class="topbar">
     <div class="brand"><span class="brand-icon">✓</span> TugasKu</div>
     <nav class="menu" aria-label="Halaman">
-      <a href="dashboard.html" aria-current="page"><span aria-hidden="true">✓</span> Tugas</a>
-      <a href="keuangan.html"><span aria-hidden="true">💰</span> Keuangan</a>
-      <a href="statistik.html"><span aria-hidden="true">📊</span> Statistik</a>
+      <a href="#tugas" aria-current="page"><span aria-hidden="true">✓</span> Tugas</a>
+      <a href="#keuangan"><span aria-hidden="true">💰</span> Keuangan</a>
+      <a href="#statistik"><span aria-hidden="true">📊</span> Statistik</a>
     </nav>
     <div class="topbar-kanan">
       <button type="button" id="btnPengingat" class="btn-tema" aria-label="Pengingat deadline">🔕</button>
@@ -37,7 +57,8 @@
     </div>
   </header>
 
-  <main class="container app">
+  <!-- ==================== PANEL TUGAS ==================== -->
+  <main id="panel-tugas" class="container app">
 
     <!-- SAPAAN + MATAHARI PROGRES (makin banyak tugas selesai, makin tinggi) -->
     <section class="hero">
@@ -58,7 +79,7 @@
       </div>
     </section>
 
-    <p id="pitaOffline" class="pita-offline tersembunyi" role="status">Sedang offline. Perubahan disimpan di perangkat dan dikirim saat tersambung lagi.</p>
+    <p class="pita-offline tersembunyi" role="status">Sedang offline. Perubahan disimpan di perangkat dan dikirim saat tersambung lagi.</p>
 
     <div class="grid-utama satu-kolom">
 
@@ -108,6 +129,137 @@
 
     </div>
     <button type="button" id="btnTambah" class="btn btn-primary tombol-tambah">+ Tugas</button>
+  </main>
+
+  <!-- ==================== PANEL KEUANGAN ==================== -->
+  <main id="panel-keuangan" class="container app" hidden>
+
+    <section class="hero">
+      <div class="hero-teks">
+        <p>Total uangmu</p>
+        <div class="baris-total">
+          <h1 id="totalUang">Rp0</h1>
+          <button type="button" class="btn-tema btn-sensor" aria-label="Sembunyikan nominal" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path class="coret" d="M4 4l16 16"/></svg>
+          </button>
+        </div>
+        <p id="ringkasUang"></p>
+      </div>
+    </section>
+
+    <p class="pita-offline tersembunyi" role="status">Sedang offline. Perubahan disimpan di perangkat dan dikirim saat tersambung lagi.</p>
+
+    <!-- BATAS BELANJA MINGGUAN (Senin–Minggu) -->
+    <section class="card kartu-batas" aria-label="Batas belanja mingguan">
+      <div class="list-header">
+        <h2 id="judulBatas">Batas belanja mingguan</h2>
+        <button type="button" id="btnUbahBatas" class="btn-kecil btn-edit" aria-expanded="false" aria-controls="formBatas">Atur</button>
+      </div>
+      <div id="isiBatas" class="tersembunyi">
+        <div class="batas-jalur" aria-hidden="true"><span id="batangBatas"></span></div>
+        <p id="teksBatas" role="status"></p>
+      </div>
+      <form id="formBatas" class="tersembunyi">
+        <label for="batas">Batas uang keluar per minggu (Rp)</label>
+        <input type="text" id="batas" inputmode="numeric" placeholder="Kosongkan jika tanpa batas" autocomplete="off">
+        <label for="batasPersen">Ingatkan saat terpakai (%)</label>
+        <input type="number" id="batasPersen" inputmode="numeric" min="1" max="99" step="1" value="80" required>
+        <div class="form-aksi">
+          <button type="submit" class="btn btn-primary">Simpan Batas</button>
+          <button type="button" id="btnBatalBatas" class="btn btn-ghost">Batal</button>
+        </div>
+        <p class="asisten-info">Jika lonceng 🔔 aktif, kamu dapat notifikasi saat mencapai persen ini dan saat batasnya lewat.</p>
+      </form>
+    </section>
+
+    <div class="grid-utama dua-kolom">
+
+      <!-- KANTONG -->
+      <section class="card">
+        <div class="list-header">
+          <h2>Kantong</h2>
+          <button type="button" id="btnKantongBaru" class="btn-kecil btn-edit">+ Kantong</button>
+        </div>
+
+        <p id="kantongKosong" class="riwayat-kosong">Belum ada kantong. Buat satu dulu, misalnya "Transport" atau "Jajan".</p>
+        <div id="daftarKantong" class="daftar-kantong"></div>
+
+        <details id="pindahan" class="pindahan tersembunyi">
+          <summary>Pindahkan data dari CuanQuest</summary>
+          <label for="filePindahan">Pilih file pindahan (.json)</label>
+          <input type="file" id="filePindahan" accept=".json,application/json">
+        </details>
+      </section>
+
+      <!-- RIWAYAT -->
+      <section class="card" id="kartuRiwayat">
+        <div class="list-header">
+          <h2>Riwayat</h2>
+          <select id="filterRiwayat" class="filter-riwayat" aria-label="Pilih kantong"></select>
+        </div>
+        <div id="riwayat"></div>
+        <nav id="paginasiRiwayat" class="paginasi paginasi-riwayat tersembunyi" aria-label="Halaman riwayat">
+          <button type="button" id="btnLebihBaru" class="btn-halaman" aria-label="Halaman sebelumnya, lebih baru">‹ Baru</button>
+          <span id="infoHalaman" role="status"></span>
+          <button type="button" id="btnLebihLama" class="btn-halaman" aria-label="Halaman berikutnya, lebih lama">Lama ›</button>
+        </nav>
+        <button type="button" id="btnMuatLagi" class="btn btn-ghost btn-block tersembunyi">Muat lebih lama</button>
+      </section>
+
+    </div>
+    <button type="button" id="btnBukaCatat" class="btn btn-primary tombol-tambah">+ Catat</button>
+  </main>
+
+  <!-- ==================== PANEL STATISTIK ==================== -->
+  <main id="panel-statistik" class="container app" hidden>
+
+    <section class="hero">
+      <div class="hero-teks">
+        <div class="baris-total">
+          <h1 id="namaMinggu">Minggu ini</h1>
+          <button type="button" class="btn-tema btn-sensor" aria-label="Sembunyikan nominal" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path class="coret" d="M4 4l16 16"/></svg>
+          </button>
+        </div>
+        <p id="rentangMinggu"></p>
+      </div>
+    </section>
+
+    <!-- 4 ANGKA MINGGU TERPILIH -->
+    <section aria-label="Ringkasan minggu" aria-live="polite">
+      <dl class="stats stats-minggu">
+        <div class="stat"><dt>Tugas selesai</dt><dd id="selesai">0</dd><dd id="selesaiBanding" class="banding"></dd></div>
+        <div class="stat"><dt>Terlambat</dt><dd id="terlambat">0</dd><dd id="terlambatBanding" class="banding"></dd></div>
+        <div class="stat"><dt>Uang masuk</dt><dd id="masuk">Rp0</dd><dd id="masukBanding" class="banding"></dd></div>
+        <div class="stat"><dt>Uang keluar</dt><dd id="keluar">Rp0</dd><dd id="keluarBanding" class="banding"></dd></div>
+      </dl>
+    </section>
+
+    <p class="pita-offline tersembunyi" role="status">Sedang offline. Perubahan disimpan di perangkat dan dikirim saat tersambung lagi.</p>
+
+    <div class="grid-statistik">
+      <section class="card">
+        <h2>Tugas selesai</h2>
+        <p class="grafik-info">Per minggu. Ketuk satu minggu untuk melihat angkanya di atas.</p>
+        <div id="grafikTugas" class="grafik"></div>
+      </section>
+
+      <section class="card">
+        <h2>Uang masuk dan keluar</h2>
+        <p class="grafik-info"><span class="legenda batang-masuk"></span> Masuk <b id="legendaMasuk"></b> <span class="legenda batang-keluar"></span> Keluar <b id="legendaKeluar"></b></p>
+        <div id="grafikUang" class="grafik"></div>
+      </section>
+    </div>
+
+    <details class="card semua-angka">
+      <summary>Lihat semua angka</summary>
+      <div class="tabel-geser" tabindex="0" role="region" aria-label="Tabel semua angka">
+        <table>
+          <thead><tr><th scope="col">Minggu</th><th scope="col">Selesai</th><th scope="col">Terlambat</th><th scope="col">Masuk</th><th scope="col">Keluar</th></tr></thead>
+          <tbody id="isiTabel"></tbody>
+        </table>
+      </div>
+    </details>
   </main>
 
   <!-- ILUSTRASI DAFTAR KOSONG
@@ -237,6 +389,94 @@
     </form>
   </dialog>
 
+  <!-- FORM CATAT UANG (dibuka tombol "+ Catat") -->
+  <dialog id="dialogUang" class="lembar" aria-labelledby="judulUang">
+    <div class="list-header">
+      <h2 id="judulUang">Catat Uang</h2>
+      <button type="button" id="btnBatalUang" class="btn-kecil btn-edit">Batal</button>
+    </div>
+
+    <form id="formAsistenUang" class="asisten">
+      <label for="ucapanUang">✨ Tulis atau ucapkan saja</label>
+      <textarea id="ucapanUang" rows="2" maxlength="300" placeholder="Contoh: beli bensin 50 ribu dari Dompet"></textarea>
+      <div class="asisten-aksi">
+        <button type="submit" id="btnIsiUang" class="btn btn-ghost">Isi form</button>
+        <button type="button" id="btnBicaraUang" class="btn btn-ghost tersembunyi" aria-pressed="false">🎤 Bicara</button>
+      </div>
+      <p id="statusAsistenUang" class="asisten-status" role="status"></p>
+      <p class="asisten-info">Kalimatmu dikirim ke layanan AI pihak ketiga (FableAI). Jangan tulis data rahasia.</p>
+    </form>
+
+    <form id="formUang">
+      <fieldset class="pilihan-jenis">
+        <legend class="khusus-pembaca">Jenis catatan</legend>
+        <label><input type="radio" name="jenis" value="keluar" checked><span>Keluar</span></label>
+        <label><input type="radio" name="jenis" value="masuk"><span>Masuk</span></label>
+        <label><input type="radio" name="jenis" value="pindah"><span>Pindah</span></label>
+      </fieldset>
+
+      <label for="jumlah">Jumlah (Rp)</label>
+      <input type="text" id="jumlah" class="kolom-jumlah" inputmode="numeric" placeholder="0" autocomplete="off">
+
+      <label for="dariKantong" id="labelDari">Dari kantong</label>
+      <select id="dariKantong"></select>
+
+      <div id="barisKe" class="tersembunyi">
+        <label for="keKantong">Ke kantong</label>
+        <select id="keKantong"></select>
+      </div>
+
+      <label for="catatan">Catatan</label>
+      <input type="text" id="catatan" maxlength="100" placeholder="Contoh: Makan siang">
+
+      <label for="tanggal">Tanggal</label>
+      <input type="date" id="tanggal">
+
+      <button type="submit" id="btnCatat" class="btn btn-primary btn-block">Catat</button>
+    </form>
+  </dialog>
+
+  <!-- FORM KANTONG BARU / EDIT -->
+  <dialog id="dialogKantong" class="lembar" aria-labelledby="judulKantong">
+    <div class="list-header">
+      <h2 id="judulKantong">Kantong Baru</h2>
+      <button type="button" id="btnBatalKantong" class="btn-kecil btn-edit">Batal</button>
+    </div>
+
+    <form id="formKantong">
+      <div class="baris-2">
+        <div>
+          <label for="namaKantong">Nama kantong *</label>
+          <input type="text" id="namaKantong" maxlength="40" placeholder="Contoh: Transport" required>
+        </div>
+        <div>
+          <label for="ikonKantong">Ikon</label>
+          <select id="ikonKantong">
+            <option value="💰">💰 Uang</option>
+            <option value="🏦">🏦 Tabungan</option>
+            <option value="🚌">🚌 Transport</option>
+            <option value="🍜">🍜 Makan</option>
+            <option value="🎒">🎒 Sekolah</option>
+            <option value="🛍️">🛍️ Belanja</option>
+            <option value="🎮">🎮 Hiburan</option>
+            <option value="🚨">🚨 Darurat</option>
+          </select>
+        </div>
+      </div>
+      <div class="baris-2">
+        <div id="barisSaldoAwal">
+          <label for="saldoAwal">Saldo sekarang (Rp)</label>
+          <input type="text" id="saldoAwal" inputmode="numeric" placeholder="0" autocomplete="off">
+        </div>
+        <div>
+          <label for="targetKantong">Target (Rp)</label>
+          <input type="text" id="targetKantong" inputmode="numeric" placeholder="Opsional" autocomplete="off">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Simpan Kantong</button>
+    </form>
+  </dialog>
+
   <!-- MODE FOKUS (tombol "Fokus" pada tugas). Bagian yang tampil diatur data-keadaan, lihat style.css -->
   <dialog id="fokus" class="fokus" aria-labelledby="fokusJudul">
     <p id="fokusStatus" class="fokus-status" role="status"></p>
@@ -280,6 +520,9 @@
 
   <div id="toast" class="toast"></div>
 
+  <script type="module" src="js/panel.js"></script>
   <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/keuangan.js"></script>
+  <script type="module" src="js/statistik.js"></script>
 </body>
 </html>
