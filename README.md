@@ -23,6 +23,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 - **Kalender** — deadline per bulan, tugas bisa diseret ke tanggal lain.
 - **Bisa dipasang di HP** — sebagai aplikasi (PWA), tetap terbuka tanpa internet.
 - **Notifikasi per jam** — 10 menit sebelum dan tepat pada jam tugas. Dipicu tiap menit oleh cron-job.org lewat `api/pengingat-jam.js`.
+- **Batas belanja mingguan** — peringatan saat uang keluar mencapai 80% dan saat melewati batas.
 - **Statistik mingguan** — tugas selesai, terlambat, uang masuk dan keluar selama 6 minggu terakhir.
 - **Asisten AI** — tulis atau ucapkan satu kalimat, form tugas atau catatan uangnya terisi otomatis untuk diperiksa sebelum disimpan. Dibatasi 20 kali sehari per akun.
 - **Jam pada jadwal** — tugas bisa diberi jam; urutan, kalender, tanda terlambat, dan pengingat ikut menyesuaikan.

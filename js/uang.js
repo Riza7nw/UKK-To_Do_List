@@ -34,6 +34,16 @@ export function ringkasBulan(transaksi, bulan) {
   return hasil;
 }
 
+// Keadaan batas belanja mingguan. tingkat: "aman", "hampir" (mulai 80%), atau "lewat".
+export function periksaBatas(terpakai, batas) {
+  const sisa = batas - terpakai;
+  return {
+    sisa: sisa,
+    persen: Math.min(Math.floor(terpakai / batas * 100), 100),
+    tingkat: sisa < 0 ? "lewat" : terpakai >= batas * 0.8 ? "hampir" : "aman"
+  };
+}
+
 // Tugas aktif yang membutuhkan modal
 export function butuhModal(t) {
   return t.modal > 0 && Boolean(t.modalKantong) && !t.selesai && !t.dihapus;

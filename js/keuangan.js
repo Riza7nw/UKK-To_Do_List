@@ -4,8 +4,9 @@
 // =========================================================
 import { db } from "./firebase.js";
 import { buatElemen, cocokkanKantong, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang } from "./bantu.js";
-import { bacaFilePindahan, bacaRupiah, butuhModal, formatRupiah, pengaruh, ringkasBulan } from "./uang.js";
+import { bacaFilePindahan, bacaRupiah, butuhModal, formatRupiah, pengaruh, periksaBatas, ringkasBulan } from "./uang.js";
 import { siapkanAsisten } from "./asisten.js";
+import { ringkasMinggu } from "./minggu.js";
 import { buangTransaksi, koleksiUang, tulisTransaksi } from "./dompet.js";
 import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast, tungguJikaOnline } from "./umum.js";
 import {
@@ -34,6 +35,7 @@ let kantong = [];
 let transaksi = [];
 let tugas = [];
 let editKantong = null;          // null = kantong baru, berisi id = sedang diedit
+let batasMingguan = 0;           // 0 = tanpa batas
 let batasRiwayat = PER_MUAT;
 let halaman = 1;                 // halaman riwayat yang sedang dibuka
 let berhentiRiwayat = null;      // penghenti onSnapshot riwayat yang lama
@@ -50,6 +52,11 @@ bukaHalaman((u) => {
   onSnapshot(koleksiUang(user.uid, "tasks"), (snap) => {
     tugas = bacaDokumen(snap);
     render();
+  }, gagalMuat);
+  onSnapshot(doc(db, "users", user.uid), (snap) => {
+    const profil = snap.data() || {};
+    batasMingguan = profil.batasMingguan || 0;
+    gambarBatas();
   }, gagalMuat);
   muatRiwayat();
   siapkanAsisten(user, "uang", "Catat", isiDariAsisten);
@@ -135,6 +142,7 @@ formUang.addEventListener("submit", async (e) => {
     return;
   }
 
+  const peringatan = peringatanBatas(t);   // dihitung sebelum catatannya masuk ke daftar
   const tombol = ambil("btnCatat");
   tombol.disabled = true;
   const berhasil = await simpan((batch) => tulisTransaksi(batch, user.uid, null, t, idKantong()));
@@ -145,7 +153,7 @@ formUang.addEventListener("submit", async (e) => {
   inputCatatan.value = "";
   halaman = 1;   // supaya catatan baru terlihat
   gambarRiwayat();
-  tampilkanToast({ masuk: "Uang masuk", keluar: "Uang keluar", pindah: "Pindah kantong" }[t.jenis] + " dicatat ✅");
+  tampilkanToast({ masuk: "Uang masuk", keluar: "Uang keluar", pindah: "Pindah kantong" }[t.jenis] + " dicatat ✅" + peringatan);
 });
 
 // Hasilnya pesan kesalahan, atau null jika boleh disimpan
@@ -279,6 +287,63 @@ function buatKartuKantong(k) {
   kartu.appendChild(aksi);
   return kartu;
 }
+
+// =========================================================
+// 3b. BATAS BELANJA MINGGUAN
+// Disimpan di users/{uid}.batasMingguan. Yang dihitung: semua uang keluar, termasuk modal tugas.
+// =========================================================
+const formBatas = ambil("formBatas");
+const inputBatas = ambil("batas");
+rapikanKolomUang(inputBatas);
+
+const mingguIni = () => ringkasMinggu([], transaksi, new Date(), 1)[0];
+
+function gambarBatas() {
+  const minggu = mingguIni();
+  ambil("isiBatas").classList.toggle("tersembunyi", batasMingguan === 0);
+  if (batasMingguan === 0) return;
+
+  const b = periksaBatas(minggu.keluar, batasMingguan);
+  const batang = ambil("batangBatas");
+  batang.style.width = b.persen + "%";
+  batang.className = "batas-" + b.tingkat;
+
+  const awalan = { aman: "", hampir: "⚠️ Hampir habis. ", lewat: "🚨 Batas terlewati. " }[b.tingkat];
+  const sisa = b.sisa < 0 ? "Lebih " + formatRupiah(-b.sisa) + "."
+    : "Sisa " + formatRupiah(b.sisa) + " sampai " + formatTanggal(minggu.sampai) + ".";
+  ambil("teksBatas").textContent = awalan + "Terpakai " + formatRupiah(minggu.keluar) + " dari " + formatRupiah(batasMingguan)
+    + ". " + sisa;
+}
+
+// Tambahan pesan setelah mencatat uang keluar, atau "" jika masih aman
+function peringatanBatas(t) {
+  const minggu = mingguIni();
+  if (batasMingguan === 0 || t.jenis !== "keluar" || t.tanggal < minggu.mulai || t.tanggal > minggu.sampai) return "";
+  const b = periksaBatas(minggu.keluar + t.jumlah, batasMingguan);
+  if (b.tingkat === "lewat") return " 🚨 Batas minggu ini lewat " + formatRupiah(-b.sisa);
+  if (b.tingkat === "hampir") return " ⚠️ Sisa batas minggu ini " + formatRupiah(b.sisa);
+  return "";
+}
+
+function bukaFormBatas(buka) {
+  formBatas.classList.toggle("tersembunyi", !buka);
+  ambil("btnUbahBatas").setAttribute("aria-expanded", buka);
+  if (buka) {
+    inputBatas.value = batasMingguan ? batasMingguan.toLocaleString("id-ID") : "";
+    inputBatas.focus();
+  }
+}
+ambil("btnUbahBatas").addEventListener("click", () => bukaFormBatas(formBatas.classList.contains("tersembunyi")));
+ambil("btnBatalBatas").addEventListener("click", () => bukaFormBatas(false));
+
+formBatas.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const batas = bacaRupiah(inputBatas.value);
+  const berhasil = await simpan((batch) => batch.set(doc(db, "users", user.uid), { batasMingguan: batas }, { merge: true }));
+  if (!berhasil) return;
+  bukaFormBatas(false);
+  tampilkanToast(batas === 0 ? "Batas belanja dihapus" : "Batas belanja disimpan ✅");
+});
 
 // =========================================================
 // 4. RIWAYAT
@@ -424,4 +489,5 @@ function render() {
   isiPilihanKantong(inputKe, kantong, "Pilih kantong");
   isiPilihanKantong(filterRiwayat, kantong, "Semua kantong");
   gambarRiwayat();
+  gambarBatas();
 }

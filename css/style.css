@@ -1971,6 +1971,11 @@ input[type="time"] {
 /* riwayat */
 .filter-riwayat  { width: auto; max-width: 55%; }
 .riwayat-tanggal { margin: 16px 0 4px; color: var(--teks-pudar); font-size: var(--ukuran-sm); }
+.kartu-batas  { margin-bottom: var(--jarak-panel); }
+.batas-jalur  { height: 10px; margin: 12px 0 8px; overflow: hidden; border-radius: var(--radius-pil); background: var(--panel-fokus); }
+.batas-jalur span { display: block; height: 100%; border-radius: inherit; background: var(--tinta); transition: width var(--sedang); }
+.batas-jalur .batas-hampir { background: var(--kuning); }
+.batas-jalur .batas-lewat  { background: var(--merah); }
 .paginasi-riwayat { align-items: center; justify-content: space-between; color: var(--teks-pudar); font-size: var(--ukuran-sm); }
 #kartuRiwayat    { scroll-margin-top: 90px; }   /* tidak tertutup menu atas */
 .riwayat-kosong  { padding: 12px 0; color: var(--teks-pudar); }

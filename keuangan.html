@@ -49,6 +49,26 @@
 
     <p id="pitaOffline" class="pita-offline tersembunyi" role="status">Sedang offline. Perubahan disimpan di perangkat dan dikirim saat tersambung lagi.</p>
 
+    <!-- BATAS BELANJA MINGGUAN (Senin–Minggu) -->
+    <section class="card kartu-batas" aria-label="Batas belanja mingguan">
+      <div class="list-header">
+        <h2 id="judulBatas">Batas belanja mingguan</h2>
+        <button type="button" id="btnUbahBatas" class="btn-kecil btn-edit" aria-expanded="false" aria-controls="formBatas">Atur</button>
+      </div>
+      <div id="isiBatas" class="tersembunyi">
+        <div class="batas-jalur" aria-hidden="true"><span id="batangBatas"></span></div>
+        <p id="teksBatas" role="status"></p>
+      </div>
+      <form id="formBatas" class="tersembunyi">
+        <label for="batas">Batas uang keluar per minggu (Rp)</label>
+        <input type="text" id="batas" inputmode="numeric" placeholder="Kosongkan jika tanpa batas" autocomplete="off">
+        <div class="form-aksi">
+          <button type="submit" class="btn btn-primary">Simpan Batas</button>
+          <button type="button" id="btnBatalBatas" class="btn btn-ghost">Batal</button>
+        </div>
+      </form>
+    </section>
+
     <div class="grid-utama">
 
       <!-- CATAT UANG -->
