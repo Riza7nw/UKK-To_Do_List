@@ -47,6 +47,26 @@ export function rapikanKolomUang(input) {
   });
 }
 
+// Kartu atau baris yang diketuk untuk menampilkan tombolnya. kunci dipakai untuk mengembalikan fokus.
+export function bisaDibuka(elemen, kunci, terbuka, aksi) {
+  elemen.classList.add("bisa-dibuka");
+  elemen.tabIndex = 0;
+  elemen.dataset.fokus = kunci;
+  elemen.setAttribute("role", "button");
+  elemen.setAttribute("aria-expanded", terbuka);
+  const jalankan = () => {
+    aksi();
+    const baru = document.querySelector("[data-fokus=\"" + kunci + "\"]");   // sudah digambar ulang
+    if (baru !== null) baru.focus({ preventScroll: true });
+  };
+  elemen.addEventListener("click", jalankan);
+  elemen.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    jalankan();
+  });
+}
+
 // ---------------- Waktu tugas: field deadline "2026-11-20" dan jam "15:00" (boleh kosong) ----------------
 
 // "15:00" → "15.00"

@@ -12,6 +12,8 @@ try {
   // penyimpanan browser diblokir → nominal ditampilkan
 }
 
+export const sedangDisensor = () => disensor;
+
 // Dipakai untuk semua nominal yang tampil di layar: "Rp150.000", atau "Rp•••••" saat disensor
 export function rupiahLayar(jumlah) {
   return disensor ? "Rp•••••" : formatRupiah(jumlah);

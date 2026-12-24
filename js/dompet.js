@@ -2,10 +2,12 @@
 // dompet.js — menyimpan transaksi ke Firestore
 // Lokasi: users/{uid}/kantong/{id}    { nama, ikon, target, saldo, createdAt }
 //         users/{uid}/transaksi/{id}  { jenis, jumlah, kantong, keKantong, tanggal, catatan, tugas, createdAt }
+//         users/{uid}.aset            lihat aset.js
 // Transaksi dan saldo kantong selalu ditulis dalam satu batch: berhasil semua atau gagal semua.
 // =========================================================
 import { db } from "./firebase.js";
 import { pengaruh } from "./uang.js";
+import { pengaruhAset } from "./aset.js";
 import {
   collection, doc, increment, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -22,6 +24,10 @@ function ubahSaldo(batch, uid, t, arah, idKantong) {
       batch.update(doc(koleksiUang(uid, "kantong"), id), { saldo: increment(arah * jumlah) });
     }
   }
+  const a = pengaruhAset(t);
+  if (a !== null) {
+    batch.set(doc(db, "users", uid), { aset: { [a.kode]: { unit: increment(arah * a.unit), modal: increment(arah * a.modal) } } }, { merge: true });
+  }
 }
 
 export function tulisTransaksi(batch, uid, id, t, idKantong) {
@@ -34,6 +40,13 @@ export function tulisTransaksi(batch, uid, id, t, idKantong) {
 export function buangTransaksi(batch, uid, id, t, idKantong) {
   batch.delete(doc(koleksiUang(uid, "transaksi"), id));
   ubahSaldo(batch, uid, t, -1, idKantong);
+}
+
+// Ubah isi satu catatan: pengaruh yang lama dibatalkan, yang baru diterapkan
+export function gantiTransaksi(batch, uid, id, lama, baru, idKantong) {
+  batch.update(doc(koleksiUang(uid, "transaksi"), id), { keKantong: null, ...baru });
+  ubahSaldo(batch, uid, lama, -1, idKantong);
+  ubahSaldo(batch, uid, baru, 1, idKantong);
 }
 
 // Minta server memeriksa batas belanja mingguan dan mengirim notifikasi jika perlu.

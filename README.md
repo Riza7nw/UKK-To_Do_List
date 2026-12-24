@@ -31,6 +31,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 - **Obrolan asisten** — tombol bintang di semua menu: cukup cerita, lalu tugas dan uangnya langsung tercatat dan bisa dibatalkan. Bisa juga menandai tugas selesai dan menanyakan tugas atau saldo. Daftar tugas dan saldo tidak dikirim ke AI. Riwayat chat 100 pesan terakhir tersimpan di akun dan bisa dihapus. Asisten dibatasi 50 pesan sehari per akun.
 - **Jam pada jadwal** — tugas bisa diberi jam; urutan, kalender, tanda terlambat, dan pengingat ikut menyesuaikan.
 - **Keuangan** — kantong uang, catatan masuk / keluar / pindah, dan modal per tugas yang otomatis tercatat saat tugas selesai.
+- **Aset dan level** — kripto, emas, dan mata uang asing dengan harga otomatis, total kekayaan gabungan, untung rugi, level, dan rekor.
 - **Tugas berulang** — tiap hari, Senin–Jumat, minggu, atau bulan; tugas berikutnya dibuat otomatis setelah selesai.
 - **Pengingat deadline** — notifikasi setiap pagi (sekitar 06.00 WIB), walau aplikasinya ditutup.
 - **Konfirmasi hapus** — jendela Batal / Konfirmasi sebelum tugas dihapus.
@@ -66,6 +67,9 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── js/app.js         → logika dashboard
 ├── js/kalender.js    → tampilan kalender
 ├── keuangan.html, statistik.html → alamat lama, dialihkan ke dashboard.html
+├── js/aset.js        → hitungan aset, kekayaan, dan level
+├── js/kekayaan.js    → tampilan aset dan level di Keuangan
+├── js/harga.js       → harga aset dari CoinGecko
 ├── js/panel.js       → pindah panel Tugas, Keuangan, Statistik
 ├── js/keuangan.js    → logika halaman keuangan
 ├── js/uang.js        → hitungan uang (rupiah, saldo, kekurangan modal)

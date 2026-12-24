@@ -173,7 +173,7 @@ Aturan:
 - Pesan terbaru bisa melengkapi pesan sebelumnya. Gabungkan keduanya menjadi satu aksi lengkap.
 - Yang bertanda [sudah dicatat] jangan dibuat lagi, kecuali pengguna memintanya lagi.
 - Memindahkan uang antar kantong bisa, dengan aksi uang jenis "pindah".
-- Mengedit, menghapus, dan membuat kantong belum bisa lewat obrolan. Arahkan pengguna melakukannya di aplikasi.
+- Mengedit, menghapus, membuat kantong, serta membeli atau menjual aset (kripto, emas, mata uang asing) belum bisa lewat obrolan. Arahkan pengguna melakukannya di aplikasi.
 - Rencana membeli tanpa hari yang pasti ("minggu depan mau beli sepatu 300 ribu") tetap langsung dibuat tugasnya, tanpa bertanya. "Minggu depan" tanpa nama hari = ${tanggalWIB(waktu, 7)}.
 - Jangan mengarang isi yang tidak disebut, dan jangan mengarang data milik pengguna.
 

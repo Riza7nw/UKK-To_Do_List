@@ -24,6 +24,9 @@
   <link rel="modulepreload" href="js/umum.js">
   <link rel="modulepreload" href="js/app.js">
   <link rel="modulepreload" href="js/keuangan.js">
+  <link rel="modulepreload" href="js/kekayaan.js">
+  <link rel="modulepreload" href="js/aset.js">
+  <link rel="modulepreload" href="js/harga.js">
   <link rel="modulepreload" href="js/statistik.js">
   <link rel="modulepreload" href="js/bantu.js">
   <link rel="modulepreload" href="js/uang.js">
@@ -138,14 +141,19 @@
 
     <section class="hero">
       <div class="hero-teks">
-        <p>Total uangmu</p>
+        <p id="judulTotal">Total uangmu</p>
         <div class="baris-total">
           <h1 id="totalUang">Rp0</h1>
           <button type="button" class="btn-tema btn-sensor" aria-label="Sembunyikan nominal" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path class="coret" d="M4 4l16 16"/></svg>
           </button>
         </div>
+        <p id="rincianTotal" class="tersembunyi"></p>
         <p id="ringkasUang"></p>
+        <button type="button" id="btnLevel" class="baris-level tersembunyi" aria-haspopup="dialog">
+          <span id="namaLevel"></span><span id="sisaLevel"></span>
+          <span class="level-jalur" aria-hidden="true"><span id="batangLevel"></span></span>
+        </button>
       </div>
     </section>
 
@@ -176,6 +184,7 @@
 
     <div class="grid-utama dua-kolom">
 
+      <div class="kolom-uang">
       <!-- KANTONG -->
       <section class="card">
         <div class="list-header">
@@ -193,12 +202,26 @@
         </details>
       </section>
 
+      <!-- ASET: kripto, emas, dan mata uang asing -->
+      <section class="card" id="kartuAset">
+        <div class="list-header">
+          <h2>Aset</h2>
+          <button type="button" id="btnAsetBaru" class="btn-kecil btn-edit">+ Aset</button>
+        </div>
+        <p id="asetKosong" class="riwayat-kosong">Punya emas, kripto, atau uang asing? Catat di sini, nilainya ikut dihitung ke totalmu.</p>
+        <div id="daftarAset"></div>
+        <p id="infoHarga" class="info-harga tersembunyi"></p>
+      </section>
+      </div>
+
       <!-- RIWAYAT -->
       <section class="card" id="kartuRiwayat">
         <div class="list-header">
           <h2>Riwayat</h2>
-          <select id="filterRiwayat" class="filter-riwayat" aria-label="Pilih kantong"></select>
+          <select id="filterRiwayat" class="filter-riwayat" aria-label="Tampilkan"></select>
+          <button type="button" id="btnCariRiwayat" class="btn-kecil btn-edit" aria-expanded="false" aria-controls="cariRiwayat">Cari</button>
         </div>
+        <input type="search" id="cariRiwayat" class="tersembunyi" placeholder="Cari catatan" aria-label="Cari catatan" autocomplete="off">
         <div id="riwayat"></div>
         <nav id="paginasiRiwayat" class="paginasi paginasi-riwayat tersembunyi" aria-label="Halaman riwayat">
           <button type="button" id="btnLebihBaru" class="btn-halaman" aria-label="Halaman sebelumnya, lebih baru">‹ Baru</button>
@@ -249,6 +272,19 @@
         <h2>Uang masuk dan keluar</h2>
         <p class="grafik-info"><span class="legenda batang-masuk"></span> Masuk <b id="legendaMasuk"></b> <span class="legenda batang-keluar"></span> Keluar <b id="legendaKeluar"></b></p>
         <div id="grafikUang" class="grafik"></div>
+      </section>
+
+      <section class="card">
+        <h2>Total kekayaan</h2>
+        <p class="grafik-info" id="infoKekayaan"></p>
+        <div id="grafikKekayaan" class="grafik"></div>
+        <p class="grafik-info info-laju" id="infoLaju"></p>
+      </section>
+
+      <section class="card">
+        <h2>Isi kekayaan</h2>
+        <p class="grafik-info" id="infoIsi">Dari yang terbesar.</p>
+        <ul id="isiKekayaan" class="isi-kekayaan"></ul>
       </section>
     </div>
 
@@ -433,6 +469,51 @@
 
       <button type="submit" id="btnCatat" class="btn btn-primary btn-block">Catat</button>
     </form>
+  </dialog>
+
+  <!-- FORM TAMBAH / JUAL ASET -->
+  <dialog id="dialogAset" class="lembar" aria-labelledby="judulAset">
+    <div class="list-header">
+      <h2 id="judulAset">Tambah Aset</h2>
+      <button type="button" id="btnBatalAset" class="btn-kecil btn-edit">Batal</button>
+    </div>
+    <form id="formAset">
+      <fieldset class="pilihan-jenis pilihan-dua">
+        <legend class="khusus-pembaca">Tambah atau jual</legend>
+        <label><input type="radio" name="jenisAset" value="beli" checked><span>Tambah</span></label>
+        <label><input type="radio" name="jenisAset" value="jual"><span>Jual</span></label>
+      </fieldset>
+      <label for="pilihAset">Aset</label>
+      <select id="pilihAset"></select>
+      <p id="infoAset" class="asisten-info" role="status"></p>
+      <div class="baris-2">
+        <div>
+          <label for="unitAset" id="labelUnit">Banyaknya</label>
+          <input type="text" id="unitAset" inputmode="decimal" maxlength="20" placeholder="0" autocomplete="off">
+        </div>
+        <div>
+          <label for="nilaiAset" id="labelNilai">Harga beli (Rp)</label>
+          <input type="text" id="nilaiAset" inputmode="numeric" placeholder="0" autocomplete="off">
+        </div>
+      </div>
+      <button type="button" id="btnSemuaAset" class="btn-kecil btn-edit tersembunyi">Jual semua</button>
+      <p class="asisten-info">Isi salah satu, yang lain dihitung dari harga sekarang dan bisa kamu ubah.</p>
+      <label for="kantongAset" id="labelKantongAset">Dibayar dari</label>
+      <select id="kantongAset"></select>
+      <label for="tanggalAset">Tanggal</label>
+      <input type="date" id="tanggalAset">
+      <button type="submit" id="btnSimpanAset" class="btn btn-primary btn-block">Simpan Aset</button>
+    </form>
+  </dialog>
+
+  <!-- DAFTAR LEVEL -->
+  <dialog id="dialogLevel" class="lembar" aria-labelledby="judulLevel">
+    <div class="list-header">
+      <h2 id="judulLevel">Level</h2>
+      <button type="button" id="btnTutupLevel" class="btn-kecil btn-edit">Tutup</button>
+    </div>
+    <p id="rekorUang" class="asisten-info"></p>
+    <ol id="daftarLevel" class="daftar-level"></ol>
   </dialog>
 
   <!-- FORM KANTONG BARU / EDIT -->

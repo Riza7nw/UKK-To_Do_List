@@ -968,17 +968,17 @@ body.memuat .app {
 /* --- saat halaman dibuka: sapaan, statistik, form, daftar muncul bergantian --- */
 body:not(.memuat) .hero-teks,
 body:not(.memuat) .stats,
-body:not(.memuat) .grid-utama > .card,
+body:not(.memuat) .grid-utama > :is(.card, .kolom-uang),
 .auth-card {
   animation: tampil-naik .6s cubic-bezier(.2, .8, .3, 1) backwards;
 }
 
 body:not(.memuat) .stats                        { animation-delay: .12s; }
-body:not(.memuat) .grid-utama > .card           { animation-delay: .22s; }
+body:not(.memuat) .grid-utama > :is(.card, .kolom-uang)           { animation-delay: .22s; }
 body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
 
 /* pindah panel harus langsung terlihat, jadi animasi pembuka tidak diulang */
-body.pernah-pindah :is(.hero-teks, .stats, .grid-utama > .card) { animation: none !important; }
+body.pernah-pindah :is(.hero-teks, .stats, .grid-utama > :is(.card, .kolom-uang)) { animation: none !important; }
 main[hidden] { display: none; }
 
 @keyframes tampil-naik {
@@ -2165,8 +2165,51 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
 .pindahan         { margin-top: 16px; font-size: var(--ukuran-md); }
 .pindahan summary { cursor: pointer; color: var(--teks-pudar); }
 
+/* aset dan level */
+.kolom-uang      { display: grid; align-content: start; gap: var(--jarak-panel); }
+.aset            { flex-wrap: wrap; }
+.aset:last-child { border-bottom: 0; }
+.aset .kantong-ikon { flex: none; border-radius: var(--radius-kecil); color: var(--tinta); font-size: 1rem; font-weight: var(--tebal); }
+.aset-rincian    { flex-basis: 100% !important; }
+.aset-rincian p  { color: var(--teks-pudar); font-size: var(--ukuran-sm); }
+.aset-rincian .aksi { display: flex; gap: 4px; margin: 4px 0 0 -8px; }
+.info-harga      { margin-top: 10px; color: var(--teks-pudar); font-size: var(--ukuran-xs); }
+.pilihan-dua     { grid-template-columns: repeat(2, 1fr); }
+#btnSemuaAset    { min-height: 44px; }
+
+.baris-level {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  width: min(100%, 340px);
+  min-height: 44px;
+  margin: 6px 0 14px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--teks);
+  font: inherit;
+  font-size: var(--ukuran-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.level-jalur      { display: block; grid-column: 1 / -1; height: 6px; overflow: hidden; border-radius: var(--radius-pil); background: var(--panel-fokus); }
+.level-jalur span { display: block; height: 100%; border-radius: inherit; background: var(--tinta); transition: width var(--sedang); }
+
+.daftar-level         { margin: 10px 0 0; padding: 0; list-style: none; }
+.daftar-level li      { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: var(--radius-kecil); }
+.daftar-level div     { flex: 1; min-width: 0; }
+.daftar-level :is(strong, small) { display: block; }
+.daftar-level small   { color: var(--teks-pudar); font-size: var(--ukuran-sm); }
+.daftar-level strong  { font-weight: var(--tebal-biasa); }
+.level-nomor          { width: 1.5em; color: var(--teks-pudar); font-variant-numeric: tabular-nums; text-align: center; }
+.daftar-level .level-ini { background: var(--panel-fokus); }
+.level-nanti strong   { color: var(--teks-pudar); }
+
 /* riwayat */
-.filter-riwayat  { width: auto; max-width: 55%; }
+#cariRiwayat     { margin-top: 8px; }
+#btnCariRiwayat  { min-height: 44px; }
+.filter-riwayat  { width: auto; max-width: 55%; margin-left: auto; }
 .riwayat-tanggal { margin: 16px 0 4px; color: var(--teks-pudar); font-size: var(--ukuran-sm); }
 .kartu-batas  { margin-bottom: var(--jarak-panel); }
 .batas-jalur  { height: 10px; margin: 12px 0 8px; overflow: hidden; border-radius: var(--radius-pil); background: var(--panel-fokus); }
@@ -2247,6 +2290,13 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
 .batang         { position: relative; width: 14px; border-radius: 4px 4px 0 0; }
 .batang-selesai, .batang-masuk { background: var(--batang-masuk); }
 .batang-keluar  { background: var(--batang-keluar); }
+.batang-total   { width: 22px; background: var(--batang-masuk); }
+.batang-total[data-angka]::before { white-space: nowrap; font-size: .7rem; }
+.info-laju      { margin: 14px 0 0; }
+.isi-kekayaan    { margin: 0; padding: 0; list-style: none; }
+.isi-kekayaan li { display: grid; grid-template-columns: 1fr auto 3em; gap: 6px 8px; align-items: baseline; padding: 9px 0; font-size: var(--ukuran-md); }
+.isi-kekayaan strong { font-variant-numeric: tabular-nums; }
+.isi-kekayaan small  { color: var(--teks-pudar); text-align: right; }
 .batang[data-angka]::before {   /* angka di atas batang */
   content: attr(data-angka);
   position: absolute;
