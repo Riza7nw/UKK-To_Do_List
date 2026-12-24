@@ -557,6 +557,21 @@ textarea {
   resize: vertical;
 }
 
+/* Kotak asisten AI di atas form tugas */
+.asisten {
+  margin-bottom: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--panel-tepi);
+}
+
+.asisten label          { margin-top: 0; }
+.asisten-aksi           { display: flex; gap: 10px; margin-top: 10px; }
+.asisten-aksi .btn      { flex: 1; }
+.asisten-status         { margin-top: 10px; font-size: var(--ukuran-md); }
+.asisten-status:empty   { display: none; }
+.asisten-info           { margin-top: 8px; font-size: var(--ukuran-sm); color: var(--teks-pudar); }
+#btnBicara[aria-pressed="true"] { background: var(--merah-muda); color: var(--merah); }
+
 /* Dua kolom berdampingan: Prioritas & Kategori */
 .baris-2 {
   display: grid;

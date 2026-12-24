@@ -13,6 +13,7 @@ import { gambarKalender, jumlahDiBulan } from "./kalender.js";
 import { berulang, buatPenerus, teksUlang } from "./ulang.js";
 import { aturLencana } from "./pengingat.js";
 import { bacaRupiah, formatRupiah, hitungKekurangan } from "./uang.js";
+import { siapkanAsisten } from "./asisten.js";
 import { buangTransaksi, koleksiUang, tulisTransaksi } from "./dompet.js";
 import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast, tungguJikaOnline } from "./umum.js";
 import {
@@ -89,6 +90,7 @@ bukaHalaman((u) => {
   tampilkanNama();
   muatTugas();
   muatKantong();
+  siapkanAsisten(u, isiDariAsisten);
 });
 
 async function tampilkanNama() {
@@ -329,6 +331,29 @@ function mulaiEdit(id) {
   aturModeForm(true);
   inputJudul.focus();
   formTugas.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// Isi form dari hasil asisten AI. Belum disimpan, pengguna memeriksanya dulu.
+// Hasilnya catatan untuk pengguna, atau "" jika tidak ada yang perlu dilengkapi.
+function isiDariAsisten(t) {
+  resetForm();
+  inputJudul.value     = t.judul;
+  inputDeskripsi.value = t.deskripsi;
+  inputPrioritas.value = t.prioritas;
+  inputKategori.value  = t.kategori;
+  inputDeadline.value  = t.deadline || "";
+  inputJam.value       = t.jam || "";
+  inputUlang.value     = t.ulang;
+  if (!t.modal) return "";
+  if (kantong.length === 0) return "Modalnya belum terisi karena kamu belum punya kantong di Keuangan.";
+
+  // Kantong dicocokkan di sini, supaya nama kantong tidak perlu dikirim ke AI
+  inputModal.value = t.modal.toLocaleString("id-ID");
+  const nama = t.kantong.toLowerCase();
+  let cocok = kantong.find((k) => k.nama.toLowerCase() === nama);
+  if (nama === "" && kantong.length === 1) cocok = kantong[0];   // tidak disebut, dan pilihannya cuma satu
+  if (cocok) inputKantong.value = cocok.id;
+  return inputKantong.value === "" ? "Pilih juga kantong untuk modalnya." : "";
 }
 
 // Kosongkan form dan kembali ke mode Tambah

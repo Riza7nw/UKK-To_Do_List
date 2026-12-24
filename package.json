@@ -6,6 +6,7 @@
     "test": "node --test"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "firebase-admin": "^14.7.0",
     "web-push": "^4.0.0"
   }

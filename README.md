@@ -22,6 +22,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 - **Sampah** — tugas yang dihapus bisa dipulihkan; *Hapus Permanen* baru menghapus data dari database.
 - **Kalender** — deadline per bulan, tugas bisa diseret ke tanggal lain.
 - **Bisa dipasang di HP** — sebagai aplikasi (PWA), tetap terbuka tanpa internet.
+- **Asisten AI** — tulis atau ucapkan satu kalimat, form tugasnya terisi otomatis untuk diperiksa sebelum disimpan. Dibatasi 20 kali sehari per akun.
 - **Jam pada jadwal** — tugas bisa diberi jam; urutan, kalender, tanda terlambat, dan pengingat ikut menyesuaikan.
 - **Keuangan** — kantong uang, catatan masuk / keluar / pindah, dan modal per tugas yang otomatis tercatat saat tugas selesai.
 - **Tugas berulang** — tiap hari, Senin–Jumat, minggu, atau bulan; tugas berikutnya dibuat otomatis setelah selesai.
@@ -63,6 +64,8 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── js/uang.js        → hitungan uang (rupiah, saldo, kekurangan modal)
 ├── js/dompet.js      → menyimpan transaksi dan saldo bersamaan
 ├── js/umum.js        → login, logout, konfirmasi, dan toast untuk semua halaman
+├── js/asisten.js     → kotak asisten AI
+├── api/asisten.js    → server asisten AI (kuncinya hanya ada di server)
 ├── js/ulang.js       → hitungan tugas berulang
 ├── js/pengingat.js   → tombol lonceng (notifikasi deadline)
 ├── js/kunci-notifikasi.js → kunci publik notifikasi
