@@ -1,0 +1,66 @@
+// =========================================================
+// sw.js — service worker: membuat TugasKu tetap terbuka tanpa internet
+// - File TugasKu       → ambil dari internet dulu (selalu versi terbaru), cadangan dari simpanan
+// - Library & font     → ambil dari simpanan dulu (isinya tidak berubah)
+// - Data tugas & login → TIDAK disentuh, diurus sendiri oleh Firebase
+// =========================================================
+const SIMPANAN = "tugasku-1";
+const FILE_APLIKASI = [
+  "index.html", "register.html", "dashboard.html", "css/style.css",
+  "js/tema.js", "js/latar.js", "js/pasang.js", "js/firebase.js", "js/auth.js",
+  "js/app.js", "js/bantu.js", "js/kalender.js",
+  "manifest.webmanifest", "ikon/ikon.svg", "ikon/ikon-180.png", "ikon/ikon-192.png"
+];
+const FIREBASE = "https://www.gstatic.com/firebasejs/10.12.2/firebase-";
+const FILE_LUAR = [FIREBASE + "app.js", FIREBASE + "auth.js", FIREBASE + "firestore.js"];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(
+    caches.open(SIMPANAN)
+      .then((s) => s.addAll([...FILE_APLIKASI, ...FILE_LUAR]))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((nama) => Promise.all(nama.filter((n) => n !== SIMPANAN).map((n) => caches.delete(n))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET") return;
+  const url = new URL(e.request.url);
+
+  if (url.origin === self.location.origin) {
+    e.respondWith(internetDulu(e.request));
+  } else if (url.href.startsWith(FIREBASE) || url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
+    e.respondWith(simpananDulu(e.request));
+  }
+});
+
+async function internetDulu(request) {
+  const simpanan = await caches.open(SIMPANAN);
+  try {
+    const jawaban = await fetch(request);
+    if (jawaban.ok && !jawaban.redirected) await simpanan.put(request, jawaban.clone());
+    return jawaban;
+  } catch (err) {
+    const lama = await simpanan.match(request, { ignoreSearch: true });
+    if (lama) return lama;
+    if (request.mode === "navigate") return simpanan.match("index.html");
+    throw err;
+  }
+}
+
+async function simpananDulu(request) {
+  const simpanan = await caches.open(SIMPANAN);
+  const lama = await simpanan.match(request);
+  if (lama) return lama;
+
+  const jawaban = await fetch(request);
+  if (jawaban.ok || jawaban.type === "opaque") await simpanan.put(request, jawaban.clone());
+  return jawaban;
+}

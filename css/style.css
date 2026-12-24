@@ -19,9 +19,11 @@
    9b. SUBTUGAS          → langkah kecil di dalam tugas
    10. STATUS TUGAS      → sedang dikerjakan, selesai, sampah
   10b. PAPAN KANBAN      → tampilan tiga kolom
+  10c. KALENDER          → tampilan bulanan
    11. PAGINASI          → tombol halaman
    12. JENDELA KONFIRMASI→ modal Hapus / Hapus Permanen
    13. TOAST             → notifikasi di bawah layar
+  13b. APLIKASI HP       → ajakan pasang, pita offline, layar iPhone
    14. RESPONSIF         → tampilan tablet & HP
    15. AKSESIBILITAS     → pengguna yang mematikan animasi
    ========================================================= */
@@ -125,7 +127,10 @@
   --jarak-tepi:    24px;      /* jarak isi ke tepi layar (desktop) */
   --jarak-tepi-hp: 16px;      /* jarak isi ke tepi layar (HP) */
   --jarak-panel:   24px;      /* jarak antar panel */
-  --horison:       330px;     /* jarak dari atas layar ke bukit terdekat */
+  --aman-atas:     env(safe-area-inset-top, 0px);      /* tinggi bilah jam iPhone (saat dipasang) */
+  --aman-bawah:    env(safe-area-inset-bottom, 0px);   /* garis geser di bawah layar iPhone */
+  --bar-status:    #1b719c;   /* latar bilah jam iPhone, tulisannya selalu putih */
+  --horison:       calc(330px + var(--aman-atas));     /* jarak dari atas layar ke bukit terdekat */
   --matahari-besar: 88px;     /* garis tengah matahari */
 
   /* ---------- 1j. Sudut melengkung ---------- */
@@ -150,6 +155,7 @@
 :root[data-tema="gelap"] {
   /* pemandangan malam */
   --langit-atas:    #0b1533;
+  --bar-status:     #0b1533;
   --langit-bawah:   #2a4470;
   --bukit-jauh:     #24506a;
   --bukit-tengah:   #17404a;
@@ -288,7 +294,7 @@ a {
 /* di halaman login & daftar: pojok kanan atas */
 .auth-page .btn-tema {
   position: fixed;
-  top: 16px;
+  top: calc(16px + var(--aman-atas));
   right: 16px;
 }
 
@@ -666,7 +672,7 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px 16px;
+  padding: calc(24px + var(--aman-atas)) 16px calc(24px + var(--aman-bawah));
 }
 
 .auth-card {
@@ -742,7 +748,7 @@ body.memuat .app {
   align-items: center;
   width: calc(100% - 2 * var(--jarak-tepi));
   max-width: calc(var(--lebar-halaman) - 2 * var(--jarak-tepi));
-  margin: 18px auto 0;
+  margin: calc(18px + var(--aman-atas)) auto 0;
 }
 
 .topbar-kanan {
@@ -763,13 +769,13 @@ body.memuat .app {
 .container {
   max-width: var(--lebar-halaman);
   margin: 0 auto;
-  padding: 0 var(--jarak-tepi) 64px;
+  padding: 0 var(--jarak-tepi) calc(64px + var(--aman-bawah));
 }
 
 /* --- sapaan di kiri, matahari progres di kanan --- */
 .hero {
   position: relative;
-  min-height: calc(var(--horison) - 40px);
+  min-height: calc(var(--horison) - 40px - var(--aman-atas));
   padding-top: 44px;
 }
 
@@ -1370,9 +1376,9 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
 
 .list-header h2 { flex: 1; }
 
-/* mode papan: papan selebar halaman, form pindah ke bawahnya */
-.grid-utama.mode-papan { grid-template-columns: 1fr; }
-.mode-papan > .card:last-child { order: -1; }
+/* mode lebar (Papan & Kalender): selebar halaman, form pindah ke bawahnya */
+.grid-utama.mode-lebar { grid-template-columns: 1fr; }
+.mode-lebar > .card:last-child { order: -1; }
 
 .daftar-tugas.papan {
   display: grid;
@@ -1432,6 +1438,199 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
   .daftar-tugas.papan { grid-template-columns: 1fr; }
   .kolom { min-height: 0; }
   .list-header { flex-wrap: wrap; }
+}
+
+
+/* =========================================================
+   10c. KALENDER
+   ========================================================= */
+
+/* --- kepala: Desember 2026  ‹ ›  Hari ini --- */
+.kal-kepala {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 12px;
+}
+
+.kal-kepala h3 {
+  margin-right: 8px;
+  font-size: var(--judul-sedang);
+  font-weight: var(--tebal-sekali);
+}
+
+.kal-kepala .btn-kecil { margin-left: auto; white-space: nowrap; }
+
+.kal-geser {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--panel-tepi);
+  border-radius: var(--radius-kecil);
+  background: var(--panel);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.kal-geser:hover { background: var(--panel-fokus); }
+
+/* --- kisi 7 kolom, garisnya dari celah 1px --- */
+.kal-kisi {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--panel-garis);
+  border-radius: var(--radius);
+  background: var(--panel-garis);
+}
+
+.kal-kisi.maju   { animation: kal-maju .3s ease-out; }
+.kal-kisi.mundur { animation: kal-mundur .3s ease-out; }
+
+@keyframes kal-maju   { from { opacity: 0; transform: translateX(28px); } }
+@keyframes kal-mundur { from { opacity: 0; transform: translateX(-28px); } }
+
+.kal-nama-hari {
+  padding: 8px 4px;
+  background: var(--panel-tipis);
+  color: var(--teks-pudar);
+  font-size: var(--ukuran-xs);
+  font-weight: var(--tebal);
+  text-align: center;
+}
+
+.kal-kotak {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 108px;
+  padding: 5px;
+  background: var(--panel);
+  cursor: pointer;
+  transition: background var(--cepat), box-shadow var(--cepat);
+}
+
+.kal-kotak:hover    { background: var(--panel-tipis); }
+.kal-kotak.luar     { background: var(--panel-tipis); }
+.kal-kotak.dipilih  { box-shadow: inset 0 0 0 2px var(--tinta); }
+.kal-kotak.sasaran  { background: var(--panel-fokus); box-shadow: inset 0 0 0 2px var(--tinta); }
+
+.kal-nomor {
+  align-self: flex-start;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 4px;
+  border: none;
+  border-radius: var(--radius-pil);
+  background: none;
+  color: var(--teks);
+  font: inherit;
+  font-size: var(--ukuran-sm);
+  font-weight: var(--tebal);
+  cursor: pointer;
+}
+
+.kal-kotak.luar .kal-nomor     { color: var(--teks-pudar); font-weight: 400; }
+.kal-kotak.hari-ini .kal-nomor { background: var(--tinta); color: var(--teks-tombol); }
+
+/* --- keping tugas: garis kiri berwarna sesuai prioritas / status --- */
+.keping {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 2px 6px;
+  border: none;
+  border-left: 3px solid var(--warna-keping, var(--kuning));
+  border-radius: 5px;
+  background: var(--panel-fokus);
+  color: var(--teks);
+  font: inherit;
+  font-size: var(--ukuran-xs);
+  font-weight: var(--tebal-biasa);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: grab;
+}
+
+.keping.rendah     { --warna-keping: var(--hijau); }
+.keping.tinggi     { --warna-keping: var(--merah); }
+.keping.terlambat  { --warna-keping: var(--merah); background: var(--merah-muda); color: var(--merah); }
+.keping.dikerjakan { --warna-keping: var(--progres); background: var(--panel-terang); }
+.keping.selesai    { --warna-keping: var(--tinta); color: var(--teks-pudar); text-decoration: line-through; }
+.keping.diseret    { opacity: .4; }
+
+.kal-lagi {
+  padding-left: 6px;
+  color: var(--teks-pudar);
+  font-size: var(--ukuran-xs);
+}
+
+/* --- rak tugas tanpa deadline --- */
+.kal-rak {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1.5px dashed var(--garis-putus);
+  border-radius: var(--radius);
+}
+
+.kal-rak h4 {
+  margin: 0 4px 0 0;
+  color: var(--teks-pudar);
+  font-size: var(--ukuran-sm);
+}
+
+.kal-rak .keping { max-width: 240px; padding: 5px 10px; }
+.kal-rak.sasaran { border-color: var(--tinta); background: var(--panel-fokus); }
+
+/* --- tugas pada tanggal yang dipilih --- */
+.kal-hari { margin-top: 20px; }
+
+.kal-hari-kepala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+}
+
+.kal-hari-kepala h3 { font-size: var(--judul-kecil); font-weight: var(--tebal-sekali); }
+.kal-kosong         { color: var(--teks-pudar); }
+
+/* HP: keping menjadi titik warna, judulnya terbaca di daftar hari */
+@media (max-width: 760px) {
+  .kal-kotak {
+    flex-flow: row wrap;
+    align-content: flex-start;
+    gap: 4px;
+    min-height: 58px;
+    padding: 3px;
+  }
+
+  .kal-nomor { flex-basis: 100%; text-align: left; }
+  .kal-kotak.hari-ini .kal-nomor { flex-basis: auto; margin-right: 50%; text-align: center; }
+
+  .kal-kotak .keping {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--warna-keping, var(--kuning));
+    font-size: 0;
+  }
+
+  .kal-kotak .kal-lagi { padding: 0; font-size: 0; }
+  .kal-kepala h3 { font-size: var(--judul-kecil); }
+  .pilih-tampilan button { padding: 6px 10px; }
 }
 
 
@@ -1542,7 +1741,7 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
    ========================================================= */
 .toast {
   position: fixed;
-  bottom: 24px;
+  bottom: calc(24px + var(--aman-bawah));
   left: 50%;
   z-index: 100;
   max-width: calc(100% - 32px);
@@ -1571,6 +1770,68 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
 
 
 /* =========================================================
+   13b. APLIKASI HP
+   ========================================================= */
+
+/* latar di belakang jam & baterai iPhone (tingginya 0 di browser biasa) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 90;
+  height: var(--aman-atas);
+  background: var(--bar-status);
+}
+
+/* ajakan memasang aplikasi */
+.pasang {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: var(--jarak-panel) 0;
+  padding: 12px 14px;
+  border: 1px solid var(--panel-tepi);
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-size: var(--ukuran-md);
+}
+
+.auth-card .pasang { margin: 20px 0 0; background: var(--panel-tipis); }
+.pasang img        { flex: none; border-radius: 10px; }
+.pasang details,
+.pasang > span     { flex: 1; padding-top: 8px; font-weight: var(--tebal-biasa); }
+.pasang summary    { cursor: pointer; color: var(--tinta); }
+.pasang ol         { margin: 8px 0 0; padding-left: 20px; font-weight: 400; }
+.pasang li + li    { margin-top: 6px; }
+.pasang .btn-kecil { align-self: center; }
+
+.pasang-tutup {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: none;
+  color: var(--teks-pudar);
+  cursor: pointer;
+}
+
+.pita-offline {
+  margin-top: var(--jarak-panel);
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--stabilo);
+  color: var(--stabilo-teks);
+  font-size: var(--ukuran-md);
+  font-weight: var(--tebal-biasa);
+}
+
+/* layar sentuh: di bawah 16px, iPhone otomatis memperbesar halaman saat mengetik */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; }
+}
+
+
+/* =========================================================
    14. RESPONSIF (tablet & HP)
    ========================================================= */
 
@@ -1584,13 +1845,13 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
 /* --- HP: layar ≤ 640px --- */
 @media (max-width: 640px) {
   :root {
-    --horison: 390px;                      /* bukit lebih rendah: matahari di bawah sapaan */
+    --horison: calc(390px + var(--aman-atas));                      /* bukit lebih rendah: matahari di bawah sapaan */
     --matahari-besar: 74px;
   }
 
   .topbar {
     width: calc(100% - 2 * var(--jarak-tepi-hp));
-    margin-top: 12px;
+    margin-top: calc(12px + var(--aman-atas));
   }
 
   .container {
@@ -1611,7 +1872,7 @@ body:not(.memuat) .grid-utama > .card:last-child { animation-delay: .32s; }
   }
 
   .jalur {
-    top: 190px;
+    top: 156px;
     left: 44px;
     right: auto;
     width: calc(100% - 100px);

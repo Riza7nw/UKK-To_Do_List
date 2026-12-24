@@ -26,6 +26,7 @@ function bacaTema() {
 // Pasang tema ke <html data-tema="..."> dan sesuaikan tombolnya
 function pasangTema(tema) {
   document.documentElement.dataset.tema = tema;
+  document.querySelector('meta[name="theme-color"]').content = tema === "gelap" ? "#0b1533" : "#8fd3f4";
 
   const tombol = document.getElementById("btnTema");
   if (tombol === null) return;   // halaman belum selesai dimuat

@@ -4,7 +4,10 @@
 // =========================================================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  waitForPendingWrites, terminate, clearIndexedDbPersistence
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // GANTI isi objek ini dengan config dari:
 // Firebase Console → Project settings (ikon gerigi) → Your apps → Web app
@@ -22,4 +25,25 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);     // untuk login / register / logout
-export const db = getFirestore(app);  // untuk database Firestore
+
+// Database Firestore. Salinannya disimpan di perangkat, jadi tugas tetap tampil tanpa
+// internet, dan perubahan saat offline dikirim otomatis setelah tersambung lagi.
+export const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+});
+
+// Dipanggil saat logout: hapus salinan tugas dari perangkat, supaya tidak tertinggal
+// di HP / komputer yang dipakai bersama.
+export async function hapusSalinanLokal() {
+  try {
+    const terkirim = await Promise.race([
+      waitForPendingWrites(db).then(() => true),
+      new Promise((lanjut) => setTimeout(() => lanjut(false), 3000))
+    ]);
+    if (!terkirim) return;   // masih ada perubahan yang belum terkirim → jangan dibuang
+    await terminate(db);
+    await clearIndexedDbPersistence(db);
+  } catch (err) {
+    console.warn("Salinan lokal tidak terhapus:", err);   // misal TugasKu terbuka di tab lain
+  }
+}

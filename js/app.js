@@ -2,9 +2,11 @@
 // app.js — logika halaman Dashboard (dashboard.html)
 // Fitur: cek login, logout, tambah/lihat/edit/hapus tugas,
 //        status tugas, subtugas, sampah, cari, filter, urutkan, statistik,
-//        paginasi, papan Kanban, animasi
+//        paginasi, papan Kanban, kalender, animasi
 // =========================================================
-import { auth, db } from "./firebase.js";
+import { auth, db, hapusSalinanLokal } from "./firebase.js";
+import { buatElemen, formatTanggal } from "./bantu.js";
+import { gambarKalender, jumlahDiBulan } from "./kalender.js";
 import {
   onAuthStateChanged, signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -42,11 +44,35 @@ let user = null;        // user yang sedang login
 let semuaTugas = [];    // semua tugas milik user (dari Firestore)
 let editId = null;      // null = mode tambah, berisi id = mode edit
 let halaman = 1;        // halaman daftar yang sedang dibuka
-let tampilan = "daftar"; // "daftar" atau "papan" (Kanban)
+let tampilan = "daftar"; // "daftar", "papan" (Kanban), atau "kalender"
 let pertamaMuat = true; // true sampai data pertama datang (belum perlu animasi)
 let langkahTerbuka = {}; // tugas yang daftar langkahnya dibuka, contoh: { "0003": true }
 let ketikanLangkah = {}; // tulisan yang belum disimpan di kolom "Tambah langkah"
 let animasiAktif = {};  // animasi yang sedang berjalan, contoh: { "0003": { kelas: "baru", mulai: 1730000000000 } }
+
+// Saat offline, Firestore menyimpan perubahan di perangkat dan baru mengirimnya setelah
+// tersambung lagi. Janjinya tidak selesai sampai saat itu, jadi tidak perlu ditunggu.
+function tungguJikaOnline(janji) {
+  if (navigator.onLine) return janji;
+  janji.catch((err) => tampilkanToast("Gagal mengirim perubahan: " + err.message, true));
+  return Promise.resolve();
+}
+
+function ubahDokumen(ref, data) {
+  return tungguJikaOnline(updateDoc(ref, data));
+}
+
+function hapusDokumen(ref) {
+  return tungguJikaOnline(deleteDoc(ref));
+}
+
+// Pita "Sedang offline" di atas daftar
+function tampilkanStatusInternet() {
+  document.getElementById("pitaOffline").classList.toggle("tersembunyi", navigator.onLine);
+}
+window.addEventListener("online", tampilkanStatusInternet);
+window.addEventListener("offline", tampilkanStatusInternet);
+tampilkanStatusInternet();
 
 // Lokasi tugas di Firestore: users/{uid}/tasks
 function koleksiTugas() {
@@ -75,11 +101,14 @@ onAuthStateChanged(auth, (u) => {
 });
 
 async function tampilkanNama() {
-  const snap = await getDoc(doc(db, "users", user.uid));
-
   let nama = user.email;          // cadangan jika profil tidak ditemukan
-  if (snap.exists()) {
-    nama = snap.data().nama;
+  try {
+    const snap = await getDoc(doc(db, "users", user.uid));
+    if (snap.exists()) {
+      nama = snap.data().nama;
+    }
+  } catch (err) {
+    // offline dan profil belum pernah tersimpan di perangkat → pakai email
   }
 
   document.getElementById("sapaan").textContent = salamWaktu() + ", " + nama;
@@ -97,12 +126,12 @@ function salamWaktu() {
 // =========================================================
 // 2. LOGOUT
 // =========================================================
-document.getElementById("btnLogout").addEventListener("click", async () => {
-  const yakin = confirm("Yakin ingin keluar?");
-  if (yakin) {
+document.getElementById("btnLogout").addEventListener("click", () => {
+  tampilkanKonfirmasi("Keluar dari TugasKu?", "Kamu bisa masuk lagi kapan saja.", async () => {
+    await hapusSalinanLokal();   // sebelum signOut, karena setelah itu halaman langsung berpindah
     await signOut(auth);
     window.location.href = "index.html";
-  }
+  });
 });
 
 // =========================================================
@@ -151,6 +180,12 @@ formTugas.addEventListener("submit", async (e) => {
     return;
   }
 
+  // Nomor tugas baru (0001, 0002, ...) harus dibaca dari server
+  if (editId === null && !navigator.onLine) {
+    tampilkanToast("Butuh internet untuk menambah tugas baru", true);
+    return;
+  }
+
   let deadline = inputDeadline.value;
   if (deadline === "") {
     deadline = null;    // deadline kosong disimpan sebagai null
@@ -169,7 +204,7 @@ formTugas.addEventListener("submit", async (e) => {
     if (editId !== null) {
       // UPDATE
       data.updatedAt = serverTimestamp();
-      await updateDoc(dokumenTugas(editId), data);
+      await ubahDokumen(dokumenTugas(editId), data);
       tampilkanToast("Tugas berhasil diperbarui ✏️");
     } else {
       // CREATE
@@ -338,7 +373,7 @@ function hapusTugas(id) {
 async function pindahkanKeSampah(id) {
   await animasiKeluar(id);
   try {
-    await updateDoc(dokumenTugas(id), {
+    await ubahDokumen(dokumenTugas(id), {
       dihapus: true,
       dihapusPada: serverTimestamp()
     });
@@ -355,7 +390,7 @@ async function pindahkanKeSampah(id) {
 async function pulihkanTugas(id) {
   await animasiKeluar(id);
   try {
-    await updateDoc(dokumenTugas(id), {
+    await ubahDokumen(dokumenTugas(id), {
       dihapus: false,
       dihapusPada: null
     });
@@ -380,7 +415,7 @@ function hapusPermanen(id) {
 async function hapusPermanenSekarang(id) {
   await animasiKeluar(id);
   try {
-    await deleteDoc(dokumenTugas(id));
+    await hapusDokumen(dokumenTugas(id));
     tampilkanToast("Tugas dihapus permanen");
   } catch (err) {
     render();
@@ -400,7 +435,7 @@ function diSampah(t) {
 // Tombol "Batal selesai": tugas kembali menjadi belum selesai
 async function toggleSelesai(id, statusSekarang) {
   try {
-    await updateDoc(dokumenTugas(id), {
+    await ubahDokumen(dokumenTugas(id), {
       selesai: !statusSekarang,   // ! membalik: true jadi false, false jadi true
       dikerjakan: false,          // tugas selesai / dibuka lagi → tidak lagi "sedang dikerjakan"
       updatedAt: serverTimestamp()
@@ -413,7 +448,7 @@ async function toggleSelesai(id, statusSekarang) {
 // Klik tugas: mulai dikerjakan / batal dikerjakan
 async function toggleDikerjakan(id, statusSekarang) {
   try {
-    await updateDoc(dokumenTugas(id), {
+    await ubahDokumen(dokumenTugas(id), {
       dikerjakan: !statusSekarang,
       updatedAt: serverTimestamp()
     });
@@ -432,7 +467,7 @@ async function toggleDikerjakan(id, statusSekarang) {
 async function tandaiSelesai(id) {
   const titikAwal = ambilTitikTugas(id);   // dicatat sekarang, sebelum kartunya pindah tempat
   try {
-    await updateDoc(dokumenTugas(id), {
+    await ubahDokumen(dokumenTugas(id), {
       selesai: true,
       dikerjakan: false,
       updatedAt: serverTimestamp()
@@ -465,7 +500,7 @@ function ambilSubtugas(id) {
 // Simpan seluruh daftar langkah. Hasilnya true jika berhasil.
 async function simpanSubtugas(id, daftar) {
   try {
-    await updateDoc(dokumenTugas(id), {
+    await ubahDokumen(dokumenTugas(id), {
       subtugas: daftar,
       updatedAt: serverTimestamp()
     });
@@ -806,10 +841,21 @@ function render() {
   const list = ambilTugasTerfilter();
   const fokusLama = document.activeElement.dataset.fokus;   // elemen yang sedang dipakai
   const posisiLama = catatPosisi();   // letak kartu sebelum daftar digambar ulang
-  const pakaiPapan = tampilan === "papan" && filterStatus.value !== "sampah" && list.length > 0;
+  const diSampahSekarang = filterStatus.value === "sampah";   // Sampah selalu memakai tampilan daftar
+  const pakaiPapan = tampilan === "papan" && !diSampahSekarang && list.length > 0;
+  const pakaiKalender = tampilan === "kalender" && !diSampahSekarang;
   daftarTugas.innerHTML = "";
   daftarTugas.classList.toggle("papan", pakaiPapan);
   paginasi.innerHTML = "";
+
+  // Tampilan kalender (tetap digambar walau kosong, supaya bisa menambah tugas dari tanggal)
+  if (pakaiKalender) {
+    infoJumlah.textContent = jumlahDiBulan(list) + " deadline bulan ini";
+    gambarKalender(daftarTugas, list, aksiKalender);
+    geserDariPosisiLama(posisiLama);
+    kembalikanFokus(fokusLama);
+    return;
+  }
 
   // Jika tidak ada tugas yang bisa ditampilkan
   if (list.length === 0) {
@@ -818,7 +864,7 @@ function render() {
     return;
   }
 
-  // Tampilan papan (Sampah tetap memakai tampilan daftar)
+  // Tampilan papan
   if (pakaiPapan) {
     infoJumlah.textContent = list.length + " tugas";
     gambarPapan(list);
@@ -971,7 +1017,7 @@ async function pindahStatus(id, statusBaru) {
   }
 
   try {
-    await updateDoc(dokumenTugas(id), {
+    await ubahDokumen(dokumenTugas(id), {
       selesai: false,
       dikerjakan: statusBaru === "dikerjakan",
       updatedAt: serverTimestamp()
@@ -981,12 +1027,53 @@ async function pindahStatus(id, statusBaru) {
   }
 }
 
-// Ganti tampilan "daftar" / "papan" dan ingat pilihannya di browser
+// ---------------- 9d. Kalender (digambar oleh kalender.js) ----------------
+const aksiKalender = {
+  buatKartu: buatItemTugas,
+  edit: mulaiEdit,
+  gambarUlang: render,
+  pindahDeadline: pindahDeadline,
+  tambahDiTanggal: tambahDiTanggal
+};
+
+// Tugas dijatuhkan ke tanggal lain. tanggal = null → deadline dihapus
+async function pindahDeadline(id, tanggal) {
+  const t = semuaTugas.find((tugas) => tugas.id === id);
+  if (!t || (t.deadline || null) === tanggal) return;   // bukan tugas, atau tanggalnya sama
+
+  try {
+    await ubahDokumen(dokumenTugas(id), { deadline: tanggal, updatedAt: serverTimestamp() });
+    if (tanggal === null) {
+      tampilkanToast("Deadline dihapus");
+    } else {
+      tampilkanToast("Deadline dipindah ke " + formatTanggal(tanggal));
+    }
+  } catch (err) {
+    tampilkanToast("Gagal memindahkan deadline: " + err.message, true);
+  }
+}
+
+function tambahDiTanggal(tanggal) {
+  resetForm();
+  inputDeadline.value = tanggal;
+  inputJudul.focus();
+  formTugas.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+// ---------------- 9e. Pilihan tampilan: Daftar | Papan | Kalender ----------------
+const TOMBOL_TAMPILAN = {
+  daftar: document.getElementById("btnDaftar"),
+  papan: document.getElementById("btnPapan"),
+  kalender: document.getElementById("btnKalender")
+};
+
+// Ganti tampilan dan ingat pilihannya di browser
 function pasangTampilan(pilihan) {
   tampilan = pilihan;
-  document.getElementById("btnDaftar").setAttribute("aria-pressed", pilihan === "daftar");
-  document.getElementById("btnPapan").setAttribute("aria-pressed", pilihan === "papan");
-  document.querySelector(".grid-utama").classList.toggle("mode-papan", pilihan === "papan");
+  for (const nama in TOMBOL_TAMPILAN) {
+    TOMBOL_TAMPILAN[nama].setAttribute("aria-pressed", nama === pilihan);
+  }
+  document.querySelector(".grid-utama").classList.toggle("mode-lebar", pilihan !== "daftar");
   try {
     localStorage.setItem("tampilan", pilihan);
   } catch (err) {
@@ -994,8 +1081,12 @@ function pasangTampilan(pilihan) {
   }
 }
 
-document.getElementById("btnDaftar").addEventListener("click", () => { pasangTampilan("daftar"); render(); });
-document.getElementById("btnPapan").addEventListener("click", () => { pasangTampilan("papan"); render(); });
+for (const nama in TOMBOL_TAMPILAN) {
+  TOMBOL_TAMPILAN[nama].addEventListener("click", () => {
+    pasangTampilan(nama);
+    render();
+  });
+}
 
 let tampilanTersimpan = null;
 try {
@@ -1003,7 +1094,7 @@ try {
 } catch (err) {
   // penyimpanan browser diblokir → pakai tampilan daftar
 }
-pasangTampilan(tampilanTersimpan === "papan" ? "papan" : "daftar");
+pasangTampilan(tampilanTersimpan in TOMBOL_TAMPILAN ? tampilanTersimpan : "daftar");
 
 // ---------------- 9b. Animasi ----------------
 const LAMA_ANIMASI = 700;   // milidetik, sama dengan animasi terlama di style.css bagian 10
@@ -1263,23 +1354,8 @@ function buatItemTugas(t) {
   return item;
 }
 
-// Membuat elemen HTML beserta class dan teksnya.
-// Memakai textContent agar aman dari XSS (kode <script> tampil sebagai teks biasa).
-function buatElemen(tag, kelas, teks) {
-  const elemen = document.createElement(tag);
-  elemen.className = kelas;
-  elemen.textContent = teks;
-  return elemen;
-}
-
 function buatBadge(teks, kelas) {
   return buatElemen("span", "badge " + kelas, teks);
-}
-
-// "2026-11-20" → "20 Nov 2026"
-function formatTanggal(tgl) {
-  const tanggal = new Date(tgl + "T00:00:00");
-  return tanggal.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 }
 
 // =========================================================
