@@ -20,10 +20,17 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 - **Penanda deadline** — label *Terlambat* dan *Hari ini*.
 - **Paginasi** — 5 tugas per halaman.
 - **Sampah** — tugas yang dihapus bisa dipulihkan; *Hapus Permanen* baru menghapus data dari database.
+- **Kalender** — deadline per bulan, tugas bisa diseret ke tanggal lain.
+- **Bisa dipasang di HP** — sebagai aplikasi (PWA), tetap terbuka tanpa internet.
 - **Konfirmasi hapus** — jendela Batal / Konfirmasi sebelum tugas dihapus.
 - **Mode terang dan gelap** — pilihan tersimpan di browser.
 - **Realtime** — perubahan data langsung tampil tanpa refresh.
 - **Responsif** — nyaman dipakai di HP maupun laptop.
+
+## Memasang di HP
+
+**iPhone:** buka situsnya di Safari → **Bagikan** → **Tambah ke Layar Utama** → **Tambah**.
+**Android:** buka di Chrome, lalu ketuk **Pasang**.
 
 ## Teknologi
 
@@ -46,8 +53,14 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── js/firebase.js    → koneksi ke Firebase
 ├── js/auth.js        → logika login & daftar
 ├── js/app.js         → logika dashboard
+├── js/kalender.js    → tampilan kalender
+├── js/bantu.js       → fungsi kecil yang dipakai bersama
+├── js/pasang.js      → ajakan memasang aplikasi
 ├── js/latar.js       → pemandangan bergerak di latar
 ├── js/tema.js        → mode terang / gelap
+├── sw.js             → service worker (mode offline)
+├── manifest.webmanifest → nama, warna, dan ikon aplikasi
+├── ikon/             → ikon aplikasi
 └── firestore.rules   → aturan keamanan database
 ```
 
