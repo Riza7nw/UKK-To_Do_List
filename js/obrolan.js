@@ -10,6 +10,7 @@
 import { bangunkanAsisten, hubungiAsisten, siapkanMikrofon } from "./asisten.js";
 import { buatElemen, formatWaktuDekat, kunciTanggal } from "./bantu.js";
 import { db } from "./firebase.js";
+import { gerakBalasan, gerakBatal, gerakKartu, gerakMenunggu, gerakRiwayat, gerakTerkirim, geserHalus } from "./gerak-obrolan.js";
 import { siapkanSensor, tutupiNominal } from "./sensor.js";
 import { bukaHalaman } from "./umum.js";
 import { doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -33,6 +34,7 @@ let user = null;
 let riwayat = [];
 let termuat = false;        // riwayat lama sudah dibaca, jadi aman ditulis ulang
 let tergambar = null;       // riwayat yang sedang tampil di layar
+let menunggu = null;        // gelembung titik-titik selama jawaban ditunggu
 
 // Diisi app.js dan keuangan.js. Tiap fungsi menerima isi aksi dan mengembalikan kartu:
 // { judul, rincian, gagal, daftar: [{ teks, rincian }], pilihan: [{ teks, pilih() }], batalkan() }
@@ -147,6 +149,7 @@ document.getElementById("btnObrolan").addEventListener("click", () => {
   bangunkanAsisten();
   aturTinggi();
   keBawah();
+  gerakRiwayat(isi);
   if (matchMedia("(hover: hover)").matches) kotak.ucapan.focus();   // di HP, keyboard jangan langsung muncul
 });
 document.getElementById("btnTutupObrolan").addEventListener("click", () => dialog.close());
@@ -178,14 +181,18 @@ async function kirim() {
   btnKirim.disabled = true;
   kotak.status.textContent = "";
   aturPilihan(() => false);   // jangan dipilih selagi menunggu, supaya tidak tercatat dua kali
-  if (riwayat.length === 0) isi.replaceChildren();   // sapaannya diganti percakapan
-  const pesanku = tambahGelembung("aku", teks);
+  let pesanku;
+  geserHalus(isi, () => {
+    if (riwayat.length === 0) isi.replaceChildren();   // sapaannya diganti percakapan
+    kotak.ucapan.value = "";
+    pesanku = tambahGelembung("aku", teks);
+    menunggu = tambahMenunggu();
+  });
+  gerakTerkirim(pesanku, btnKirim);
+  gerakMenunggu(menunggu);
   const entriku = catat({ dari: "aku", teks: teks });
-  kotak.ucapan.value = "";
-  const menunggu = tambahGelembung("asisten menunggu", "Sebentar…");
 
   const jawaban = await hubungiAsisten(user, { jenis: "obrolan", pesan: konteks() });
-  menunggu.remove();
   // "dari dompet" menghasilkan catatan lengkap, jadi pertanyaan kantongnya tidak berlaku lagi.
   // Pertanyaan yang belum terjawab tetap bisa dipilih walau sudah membahas hal lain.
   const pengganti = jawaban.gagal ? [] : jawaban.obrolan.aksi.map(kunciAksi);
@@ -193,7 +200,10 @@ async function kirim() {
 
   if (jawaban.gagal) {
     riwayat.splice(riwayat.indexOf(entriku), 1);   // belum terjawab: kembalikan ke kotak supaya bisa dikirim lagi
-    pesanku.remove();
+    gerakBatal(pesanku, () => geserHalus(isi, () => {
+      pesanku.remove();
+      buangMenunggu();
+    }));
     if (kotak.ucapan.value === "") kotak.ucapan.value = teks;
     kotak.status.textContent = jawaban.gagal;
     btnKirim.disabled = false;
@@ -202,11 +212,17 @@ async function kirim() {
 
   for (const aksi of jawaban.obrolan.aksi) await kerjakan(aksi);   // berurutan, karena saldo saling memengaruhi
   if (jawaban.obrolan.balasan !== "") {
-    const gelembung = tambahGelembung("asisten", jawaban.obrolan.balasan);
-    // Balasan panjang dibaca dari awal, bukan dari ujungnya
-    if (gelembung.offsetHeight > isi.clientHeight) isi.scrollTop += gelembung.getBoundingClientRect().top - isi.getBoundingClientRect().top;
+    let gelembung;
+    geserHalus(isi, () => {
+      buangMenunggu();
+      gelembung = tambahGelembung("asisten", jawaban.obrolan.balasan);
+      // Balasan panjang dibaca dari awal, bukan dari ujungnya
+      if (gelembung.offsetHeight > isi.clientHeight) isi.scrollTop += gelembung.getBoundingClientRect().top - isi.getBoundingClientRect().top;
+    });
+    gerakBalasan(gelembung);
     catat({ dari: "asisten", teks: jawaban.obrolan.balasan });
   }
+  buangMenunggu();   // jawaban kosong
   if (jawaban.sisa <= SISA_DIKABARI) kotak.status.textContent = "Sisa " + jawaban.sisa + " pesan untuk hari ini";
   simpanRiwayat();
   btnKirim.disabled = false;
@@ -256,10 +272,15 @@ async function gambarHasil(wadah, kerja, entri) {
   else if (kartu.pilihan) keadaan = MEMILIH;
   Object.assign(entri, { judul, rincian, gagal, daftar, keadaan });
 
-  gambarKartu(wadah, entri, kartu.pilihan);
-  if (kartu.pilihan) wadah.appendChild(buatPilihan(wadah, kartu.pilihan, entri));
-  if (kartu.batalkan) wadah.appendChild(buatTombolBatal(wadah, kartu.batalkan, entri));
-  keBawah();
+  const baru = wadah.childElementCount === 0;
+  geserHalus(isi, () => {
+    buangMenunggu();
+    gambarKartu(wadah, entri, kartu.pilihan);
+    if (kartu.pilihan) wadah.appendChild(buatPilihan(wadah, kartu.pilihan, entri));
+    if (kartu.batalkan) wadah.appendChild(buatTombolBatal(wadah, kartu.batalkan, entri));
+    keBawah();
+  });
+  gerakKartu(wadah, baru);
 }
 
 // bisaDipilih = tombol pilihannya masih ada. Di kartu lama tombolnya sudah tidak ada.
@@ -307,7 +328,8 @@ function buatTombolBatal(wadah, batalkan, entri) {
     try {
       await batalkan();
       entri.keadaan = DIBATALKAN;
-      gambarKartu(wadah, entri);
+      geserHalus(isi, () => gambarKartu(wadah, entri));
+      gerakKartu(wadah, false);
       simpanRiwayat();
     } catch (err) {
       console.warn("Obrolan:", err);
@@ -322,6 +344,20 @@ function tambahGelembung(kelas, teks) {
   const gelembung = tambahTeks(isi, "p", "gelembung " + kelas, teks);
   keBawah();
   return gelembung;
+}
+
+// Tiga titik yang bernapas, tetap terbaca "Sebentar" oleh pembaca layar
+function tambahMenunggu() {
+  const gelembung = buatElemen("p", "gelembung asisten menunggu", "");
+  gelembung.append(buatElemen("span", "khusus-pembaca", "Sebentar…"), ...[1, 2, 3].map(() => document.createElement("i")));
+  isi.appendChild(gelembung);
+  keBawah();
+  return gelembung;
+}
+
+function buangMenunggu() {
+  menunggu?.remove();
+  menunggu = null;
 }
 
 // Teks aslinya disimpan di elemen, supaya nominalnya bisa ditutup dan dibuka lagi

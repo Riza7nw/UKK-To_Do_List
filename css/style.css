@@ -1906,9 +1906,13 @@ main[hidden] { display: none; }
 .gelembung { white-space: pre-line; }
 .tanggal-obrolan { align-self: center; color: var(--teks-pudar); font-size: var(--ukuran-xs); }
 #btnHapusObrolan { margin-left: auto; }
-.gelembung.asisten { align-self: flex-start; background: var(--tinta-muda); }
-.gelembung.aku { align-self: flex-end; background: var(--tinta); color: var(--teks-tombol); }
-.gelembung.menunggu { color: var(--teks-pudar); }
+.gelembung.asisten { align-self: flex-start; transform-origin: left bottom; border-bottom-left-radius: 6px; background: var(--tinta-muda); }
+.gelembung.aku { align-self: flex-end; transform-origin: right bottom; border-bottom-right-radius: 6px; background: var(--tinta); color: var(--teks-tombol); }
+.gelembung.menunggu { position: relative; display: flex; align-items: center; gap: 5px; min-height: 44px; padding-inline: 16px; }
+.gelembung.menunggu i { width: 8px; height: 8px; border-radius: 50%; background: var(--tinta); animation: titik-napas 1.2s ease-in-out infinite; }
+.gelembung.menunggu i:nth-of-type(2) { animation-delay: .16s; }
+.gelembung.menunggu i:nth-of-type(3) { animation-delay: .32s; }
+@keyframes titik-napas { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-4px); } }
 .kartu-obrolan { align-self: flex-start; border: 1px solid var(--tinta-garis); }
 .kartu-obrolan:empty { display: none; }
 .kartu-obrolan.gagal { border-color: var(--merah); }
