@@ -26,6 +26,9 @@ function daftarTanggal(waktu, dari, sampai) {
   return baris.join("\n");
 }
 
+// Tiap kata yang ditulis AI menambah waktu tunggu. Isian yang tidak ditulis diisi nilai bawaan oleh pemeriksa di bawah.
+const RINGKAS = `Tulis JSON dalam satu baris tanpa spasi tambahan, dan JANGAN tulis isian yang nilainya null, "", "tidak", "sedang", atau "Lainnya".`;
+
 // ---------------- Tugas ----------------
 const ISI_TUGAS = `"judul": string singkat tanpa tanggal, jam, dan jumlah uang
 "deskripsi": string, keterangan tambahan dari pengguna atau ""
@@ -48,6 +51,7 @@ ${daftarTanggal(waktu, 0, 13)}
 
 Balas HANYA satu objek JSON tanpa teks lain, dengan isi:
 ${ISI_TUGAS}
+${RINGKAS}
 Jangan mengarang isi yang tidak disebut.`;
 }
 
@@ -114,6 +118,7 @@ ${daftarTanggal(waktu, -13, 0)}
 
 Balas HANYA satu objek JSON tanpa teks lain, dengan isi:
 ${ISI_UANG}
+${RINGKAS}
 Jangan mengarang isi yang tidak disebut.`;
 }
 
@@ -168,6 +173,7 @@ Rencana membeli sesuatu nanti adalah tugas dengan modal, bukan catatan uang.
 4. {"aksi": "lihat", "tentang": salah satu dari ${TENTANG.map((t) => '"' + t + '"').join(", ")}} = pengguna menanyakan data miliknya. Aplikasi yang menampilkan datanya, kamu tidak bisa melihatnya
 
 Aturan:
+- ${RINGKAS}
 - "balasan" paling banyak 3 kalimat. Jika ada aksi, isi "" karena aplikasi menampilkan hasilnya sendiri. Jangan pernah menulis bahwa sesuatu sudah dicatat.
 - Judul tugas atau jumlah uang belum jelas = jangan buat aksinya, tanyakan lewat "balasan". Yang lain tidak perlu ditanyakan.
 - Pesan terbaru bisa melengkapi pesan sebelumnya. Gabungkan keduanya menjadi satu aksi lengkap.

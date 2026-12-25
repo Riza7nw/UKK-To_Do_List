@@ -23,11 +23,14 @@ const KEMAMPUAN = {
 };
 
 export default async function handler(req, res) {
+  // Dipanggil saat chat dibuka, supaya server sudah bangun ketika pesan pertama dikirim
+  if (req.method === "GET") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ pesan: "Metode tidak didukung" });
 
   const akunServer = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
   if (getApps().length === 0) initializeApp({ credential: cert(akunServer) });
 
+  const mulai = Date.now();
   let uid, terverifikasi;
   try {
     const token = (req.headers.authorization || "").replace(/^Bearer /, "");
@@ -53,9 +56,11 @@ export default async function handler(req, res) {
   const sisa = await pakaiJatah(getFirestore(), uid, tanggalWIB(waktu));
   if (sisa === null) return res.status(429).json({ pesan: "Jatah asisten hari ini habis. Coba lagi besok" });
 
+  const siap = Date.now();
   try {
     const kunci = process.env.FABLEAI_API_KEY.trim();
     const hasil = jenis === "obrolan" ? await mengobrol(kunci, ucapan, waktu) : await tanyaAI(kunci, ucapan, waktu, jenis);
+    console.log("Asisten", jenis, "| persiapan", siap - mulai, "ms | AI", Date.now() - siap, "ms");
     if (hasil === null) return res.status(422).json({ pesan: "Kalimatnya belum dipahami. Coba tulis lebih jelas" });
     return res.status(200).json({ [jenis]: hasil, sisa: sisa });
   } catch (err) {
@@ -85,6 +90,7 @@ export async function tanyaAI(kunci, ucapan, waktu, jenis = "tugas") {
   const jawaban = await ai.messages.create({
     model: "claude-sonnet-5-6",
     max_tokens: jenis === "obrolan" ? 4000 : 1500,
+    output_config: { effort: "low" },   // kalimatnya pendek, jadi tidak perlu berpikir lama
     system: KEMAMPUAN[jenis].perintah(waktu),
     messages: [{ role: "user", content: ucapan }]
   });

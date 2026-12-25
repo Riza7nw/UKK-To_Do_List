@@ -399,19 +399,33 @@ option {
   50% { opacity: .25; }
 }
 
-/* --- awan berjalan dari kiri ke kanan --- */
+/* --- awan melayang dari kiri ke kanan. Di dashboard mulainya di kanan sapaan, supaya tulisannya bersih --- */
 .awan {
+  --awan-terang: color-mix(in srgb, var(--awan) 70%, #fff);
+  --awan-bayang: color-mix(in srgb, var(--awan) 76%, var(--langit-atas));
+  --awan-emas:   color-mix(in srgb, var(--awan) 45%, #ffc663);
   left: 0;
   z-index: -3;
-  fill: var(--awan);
-  animation: jalan var(--awan-lambat) linear infinite;
+  opacity: 0;
+  animation: awan-lewat 90s linear infinite;
 }
+[data-waktu="malam"] .awan { --awan-terang: color-mix(in srgb, var(--awan) 74%, #b9c8ff); --awan-emas: color-mix(in srgb, var(--awan) 62%, #ffdf9a); }
+[data-musim="hujan"] .awan { --awan-emas: var(--awan-terang); }
+.awan svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 6px 8px rgba(30, 70, 110, .12)); }
+.awan-tepi     { fill: var(--awan-emas); stroke: var(--awan-emas); stroke-width: 4; }
+.awan-belakang { fill: var(--awan-bayang); }
+.awan-ikal     { fill: none; stroke: var(--awan-emas); stroke-width: 2.4; stroke-linecap: round; opacity: .85; }
 
-.awan svg { display: block; width: 100%; }
+.awan-1 { top: 88px;  width: 210px; animation-delay: -38s; }
+.awan-2 { top: 176px; width: 118px; animation-delay: -14s; animation-duration: 74s; }
+.awan-3 { top: 100px; width: 168px; animation-delay: -96s; animation-duration: 118s; }
 
-.awan-1 { top: 104px; width: 150px; animation-delay: -22s; }
-.awan-2 { top: 46px;  width: 96px;  animation-delay: -88s; animation-duration: calc(var(--awan-lambat) * 1.35); }
-.awan-3 { top: 170px; width: 118px; animation-delay: -70s; animation-duration: calc(var(--awan-lambat) * .85); }
+@keyframes awan-lewat {
+  0%   { opacity: 0; transform: translateX(var(--awan-mulai, 44vw)); }
+  10%, 92% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(100vw); }
+}
+.auth-page { --awan-mulai: -220px; }
 
 @keyframes jalan {
   from { transform: translateX(-200px); }
@@ -1247,6 +1261,16 @@ textarea {
 .asisten-aksi .btn      { flex: 1; }
 .asisten-status         { margin-top: 10px; font-size: var(--ukuran-md); }
 .asisten-status:empty   { display: none; }
+/* animasi saat mendengarkan suara */
+.gelombang             { display: none; align-items: center; justify-content: center; gap: 9px; height: 52px; margin-top: 10px; contain: strict; }
+.gelombang.aktif       { display: flex; animation: muncul .25s ease; }
+.gelombang i           { --tinggi: 18px; width: 11px; height: 11px; border-radius: 6px; background: #2f80ed; animation: gelombang 1.1s ease-in-out infinite; }
+.gelombang i:nth-child(2) { background: #eb5757; animation-delay: -.92s; }
+.gelombang i:nth-child(3) { background: #f2b01e; animation-delay: -.74s; }
+.gelombang i:nth-child(4) { background: #27ae60; animation-delay: -.56s; }
+.gelombang.bersuara i  { --tinggi: 44px; animation-duration: .62s; }
+.gelombang.bersuara i:nth-child(even) { --tinggi: 32px; }
+@keyframes gelombang   { 0%, 100% { height: 11px; } 50% { height: var(--tinggi); } }
 .asisten-info           { margin-top: 8px; font-size: var(--ukuran-sm); color: var(--teks-pudar); }
 #btnBicara[aria-pressed="true"], #btnBicaraUang[aria-pressed="true"], #btnBicaraObrolan[aria-pressed="true"] { background: var(--merah-muda); color: var(--merah); }
 
@@ -2591,6 +2615,12 @@ body::before {
   font-size: var(--ukuran-md);
 }
 
+/* pop-up sambutan pengguna baru */
+.sambutan     { text-align: center; }
+.sambutan img { display: block; margin: 4px auto 14px; border-radius: 16px; }
+.sambutan ul  { display: grid; gap: 12px; margin: 18px 0 22px; padding: 0; list-style: none; text-align: left; }
+.sambutan li  { display: flex; gap: 12px; align-items: baseline; }
+.sambutan .btn + .btn { margin-top: 10px; }
 .auth-card .pasang { margin: 20px 0 0; background: var(--panel-tipis); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .pasang img        { flex: none; border-radius: 10px; }
 .pasang details,
@@ -3057,6 +3087,10 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
   .barongsai { left: 25%; width: 88px; }
   .masjid  { left: 23%; width: 100px; }
   .bedug   { display: none !important; }
+  body     { --awan-mulai: -170px; }
+  .awan-1  { top: calc(var(--horison) - 100px); width: 140px; }
+  .awan-2  { top: calc(var(--horison) - 62px); width: 84px; }
+  .awan-3  { top: calc(var(--horison) - 128px); width: 112px; }
   .hias:not(.tali, .cahaya, .merpati, .jejak) { scale: .68; transform-origin: 50% 100%; }
   .derek, .sapi { left: 48%; }
   .kambing { left: 66%; }
@@ -3171,9 +3205,10 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
   }
 
   /* awan tetap ada, hanya diam di tempat */
-  .awan-1 { left: 8%; }
-  .awan-2 { left: 44%; }
-  .awan-3 { left: 74%; }
+  .awan   { opacity: 1; }
+  .awan-1 { left: 50%; }
+  .awan-2 { left: 66%; }
+  .awan-3 { left: 82%; }
 
   ::view-transition-group(*),
   ::view-transition-old(*),

@@ -7,7 +7,7 @@
 //   { waktu, dari: "aku" | "asisten", teks }
 //   { waktu, dari: "kartu", judul, rincian, gagal, daftar, keadaan, sebutan }
 // =========================================================
-import { hubungiAsisten, siapkanMikrofon } from "./asisten.js";
+import { bangunkanAsisten, hubungiAsisten, siapkanMikrofon } from "./asisten.js";
 import { buatElemen, formatWaktuDekat, kunciTanggal } from "./bantu.js";
 import { db } from "./firebase.js";
 import { siapkanSensor, tutupiNominal } from "./sensor.js";
@@ -144,6 +144,7 @@ function tenangkanHapus() {
 document.getElementById("btnObrolan").addEventListener("click", () => {
   if (tergambar !== riwayat) gambarRiwayat();
   dialog.showModal();
+  bangunkanAsisten();
   aturTinggi();
   keBawah();
   if (matchMedia("(hover: hover)").matches) kotak.ucapan.focus();   // di HP, keyboard jangan langsung muncul

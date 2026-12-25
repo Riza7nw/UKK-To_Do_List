@@ -63,6 +63,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── dashboard.html    → halaman utama (kelola tugas)
 ├── css/style.css     → semua tampilan
 ├── js/akun.js        → pengaturan Firebase dan akun yang login
+├── js/sambutan.js    → pop-up sambutan untuk pengguna baru
 ├── js/firebase.js    → koneksi ke database
 ├── js/auth.js        → logika login & daftar
 ├── js/app.js         → logika dashboard

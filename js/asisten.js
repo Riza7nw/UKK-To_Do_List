@@ -33,6 +33,11 @@ async function tanyaAsisten({ ucapan: inputUcapan, btnIsi, status }, user, jenis
     + (catatan ? " " + catatan : "") + " Sisa hari ini: " + jawaban.sisa + ".";
 }
 
+// Bangunkan server lebih dulu, supaya jawaban pertama tidak menunggunya
+export function bangunkanAsisten() {
+  if (navigator.onLine) fetch("/api/asisten").catch(() => {});
+}
+
 // Hasilnya jawaban server, atau { gagal: pesan untuk pengguna }
 export async function hubungiAsisten(user, isi) {
   if (!navigator.onLine) return { gagal: "Asisten butuh internet" };
@@ -70,12 +75,28 @@ export function siapkanMikrofon({ ucapan: inputUcapan, btnBicara, status }, pesa
 
   const pengenal = new Pengenal();
   let aktif = false;
+  let terdengar = false;
   let batasMulai;   // menjaga jika browser tidak pernah mulai mendengarkan
+  // Empat titik yang bergelombang selagi mendengarkan, dan meninggi saat ada suara
+  const gelombang = document.createElement("div");
+  gelombang.className = "gelombang";
+  gelombang.setAttribute("aria-hidden", "true");
+  gelombang.innerHTML = "<i></i><i></i><i></i><i></i>";
+  status.before(gelombang);
+  let redakan;
+  function adaSuara() {
+    clearTimeout(redakan);
+    gelombang.classList.add("bersuara");
+    redakan = setTimeout(() => gelombang.classList.remove("bersuara"), 900);
+  }
+
   pengenal.lang = "id-ID";
+  pengenal.interimResults = true;   // kata-katanya langsung tampil selagi berbicara
 
   function selesai(pesan) {
     clearTimeout(batasMulai);
     aktif = false;
+    gelombang.classList.remove("aktif", "bersuara");
     btnBicara.setAttribute("aria-pressed", "false");
     if (pesan) status.textContent = pesan;
   }
@@ -83,16 +104,23 @@ export function siapkanMikrofon({ ucapan: inputUcapan, btnBicara, status }, pesa
   pengenal.onstart = () => {
     clearTimeout(batasMulai);
     status.textContent = "Mendengarkan…";
+    gelombang.classList.add("aktif");
   };
+  pengenal.onspeechstart = adaSuara;
   pengenal.onresult = (e) => {
-    inputUcapan.value = e.results[0][0].transcript.slice(0, inputUcapan.maxLength);
-    selesai(pesanSelesai);
+    if (!aktif) return;
+    const teks = Array.from(e.results, (h) => h[0].transcript).join("");
+    terdengar = teks.trim() !== "";
+    adaSuara();
+    inputUcapan.value = teks.slice(0, inputUcapan.maxLength);
+    inputUcapan.scrollTop = inputUcapan.scrollHeight;
+    if (e.results[e.results.length - 1].isFinal) selesai(pesanSelesai);
   };
   pengenal.onerror = (e) => {
     if (aktif) selesai(PESAN_SUARA[e.error] || "Suaranya belum terdengar jelas. Coba lagi");
   };
   pengenal.onend = () => {
-    if (aktif) selesai("Suaranya belum terdengar. Coba lagi");   // berhenti tanpa hasil
+    if (aktif) selesai(terdengar ? pesanSelesai : "Suaranya belum terdengar. Coba lagi");
   };
 
   btnBicara.classList.remove("tersembunyi");
@@ -102,6 +130,7 @@ export function siapkanMikrofon({ ucapan: inputUcapan, btnBicara, status }, pesa
       return;
     }
     aktif = true;
+    terdengar = false;
     btnBicara.setAttribute("aria-pressed", "true");
     status.textContent = "Menyiapkan mikrofon…";
     batasMulai = setTimeout(() => {

@@ -3,6 +3,7 @@
 // =========================================================
 import { auth, siapkanLoginGoogle } from "./akun.js";
 import { dalamAplikasiLain, perluVerifikasi } from "./bantu.js";
+import { sambutPenggunaBaru } from "./sambutan.js";
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
@@ -27,7 +28,9 @@ const btnLupa = document.getElementById("btnLupa");             // hanya ada di 
 let sedangProses = false;
 
 onAuthStateChanged(auth, (user) => {
-  if (user !== null && sedangProses === false) lanjutkan(user);
+  if (sedangProses) return;
+  if (user !== null) lanjutkan(user);
+  else if (!document.activeElement.matches("input")) sambutPenggunaBaru();   // sedang mengetik → jangan diganggu
 });
 
 // Setelah login: email akun baru harus diverifikasi dulu. Profilnya dilengkapi di dashboard (app.js),
