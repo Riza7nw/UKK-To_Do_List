@@ -398,9 +398,16 @@ function gambarLatar() {
   latar.innerHTML = `
     <div class="langit"></div>
     <div class="bintang">${bintang}</div>
-    <div class="awan awan-1"></div>
-    <div class="awan awan-2"></div>
-    <div class="awan awan-3"></div>
+    <div class="barisan-awan"></div>
+    <div class="awan tipis awan-1"></div>
+    <div class="awan tipis2 awan-2"></div>
+    <div class="awan lebar awan-3"></div>
+    <div class="awan menara awan-4"></div>
+    <div class="awan gumpal awan-5"></div>
+    <div class="awan kecil awan-6"></div>
+    <div class="awan mungil awan-7"></div>
+    <div class="awan gumpal awan-8"></div>
+    <div class="awan mungil awan-9"></div>
     <div class="bintang-jatuh"></div>
     <div class="bintang-jatuh bintang-jatuh-2"></div>
     <div class="lampion">${ulangi(LAMPION, ([kiri, lebar, jeda]) =>

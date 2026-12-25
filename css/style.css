@@ -394,22 +394,35 @@ option {
   50% { opacity: .25; }
 }
 
-/* --- awan melayang dari kiri ke kanan. Di dashboard mulainya di kanan sapaan, supaya tulisannya bersih.
-   Gambarnya ada di folder gambar/, dan hanya yang sesuai waktunya yang diunduh --- */
-.awan {
-  left: 0;
-  z-index: -3;
-  background: var(--awan-siang) center / contain no-repeat;
-  opacity: 0;
-  animation: awan-lewat 90s linear infinite;
-}
-[data-waktu="sore"] .awan  { background-image: var(--awan-sore); }
-[data-waktu="malam"] .awan { background-image: var(--awan-malam); }
-[data-musim="hujan"] .awan { filter: grayscale(.6) brightness(.86); }
+/* --- awan berlapis: barisan di balik bukit, gumpalan di tengah, dan yang tipis di atas. Yang dekat bergerak lebih cepat.
+   Di dashboard mulainya di kanan sapaan, supaya tulisannya bersih. Hanya gambar yang sesuai waktunya yang diunduh --- */
+.awan, .barisan-awan { left: 0; z-index: -3; background: var(--siang) center / contain no-repeat; }
+[data-waktu="sore"] :is(.awan, .barisan-awan)  { background-image: var(--sore); }
+[data-waktu="malam"] :is(.awan, .barisan-awan) { background-image: var(--malam); }
+[data-musim="hujan"] :is(.awan, .barisan-awan) { filter: grayscale(.6) brightness(.86); }
+.awan { opacity: 0; animation: awan-lewat 120s linear infinite; }
+.barisan-awan { --siang: url("../gambar/barisan-siang.webp"); --sore: url("../gambar/barisan-sore.webp"); --malam: url("../gambar/barisan-malam.webp");
+  position: fixed; top: calc(var(--horison) - 142px); width: calc(100% + 600px); height: 110px; pointer-events: none;
+  background-position: 0 0; background-repeat: repeat-x; background-size: 600px 110px; opacity: .8; animation: barisan-lewat 200s linear infinite; }
+@keyframes barisan-lewat { from { transform: translateX(-600px); } to { transform: none; } }
 
-.awan-1 { --awan-siang: url("../gambar/awan-1-siang.webp"); --awan-sore: url("../gambar/awan-1-sore.webp"); --awan-malam: url("../gambar/awan-1-malam.webp"); top: 84px; width: 250px; aspect-ratio: 358 / 176; animation-delay: -38s; }
-.awan-2 { --awan-siang: url("../gambar/awan-2-siang.webp"); --awan-sore: url("../gambar/awan-2-sore.webp"); --awan-malam: url("../gambar/awan-2-malam.webp"); top: 178px; width: 130px; aspect-ratio: 216 / 113; animation-delay: -14s; animation-duration: 74s; }
-.awan-3 { --awan-siang: url("../gambar/awan-3-siang.webp"); --awan-sore: url("../gambar/awan-3-sore.webp"); --awan-malam: url("../gambar/awan-3-malam.webp"); top: 100px; width: 220px; aspect-ratio: 388 / 111; animation-delay: -96s; animation-duration: 118s; }
+.tipis   { --siang: url("../gambar/tipis-siang.webp"); --sore: url("../gambar/tipis-sore.webp"); --malam: url("../gambar/tipis-malam.webp"); aspect-ratio: 560 / 130; }
+.tipis2  { --siang: url("../gambar/tipis2-siang.webp"); --sore: url("../gambar/tipis2-sore.webp"); --malam: url("../gambar/tipis2-malam.webp"); aspect-ratio: 420 / 100; }
+.lebar   { --siang: url("../gambar/lebar-siang.webp"); --sore: url("../gambar/lebar-sore.webp"); --malam: url("../gambar/lebar-malam.webp"); aspect-ratio: 520 / 170; }
+.menara  { --siang: url("../gambar/menara-siang.webp"); --sore: url("../gambar/menara-sore.webp"); --malam: url("../gambar/menara-malam.webp"); aspect-ratio: 420 / 300; }
+.gumpal  { --siang: url("../gambar/gumpal-siang.webp"); --sore: url("../gambar/gumpal-sore.webp"); --malam: url("../gambar/gumpal-malam.webp"); aspect-ratio: 400 / 210; }
+.kecil   { --siang: url("../gambar/kecil-siang.webp"); --sore: url("../gambar/kecil-sore.webp"); --malam: url("../gambar/kecil-malam.webp"); aspect-ratio: 220 / 120; }
+.mungil  { --siang: url("../gambar/mungil-siang.webp"); --sore: url("../gambar/mungil-sore.webp"); --malam: url("../gambar/mungil-malam.webp"); aspect-ratio: 150 / 80; }
+
+.awan-1 { top: 70px; width: 300px; animation-duration: 260s; animation-delay: -150s; }
+.awan-2 { top: 118px; width: 220px; animation-duration: 230s; animation-delay: -60s; }
+.awan-3 { top: 150px; width: 250px; animation-duration: 150s; animation-delay: -112s; }
+.awan-4 { top: 82px; width: 220px; animation-duration: 170s; animation-delay: -52s; }
+.awan-5 { top: 76px; width: 170px; animation-duration: 140s; animation-delay: -126s; }
+.awan-6 { top: 186px; width: 104px; animation-duration: 110s; animation-delay: -12s; }
+.awan-7 { top: 92px; width: 62px; animation-duration: 125s; animation-delay: -28s; }
+.awan-8 { top: 140px; width: 112px; animation-duration: 130s; animation-delay: -84s; }
+.awan-9 { top: 204px; width: 54px; animation-duration: 105s; animation-delay: -72s; }
 
 @keyframes awan-lewat {
   0%   { opacity: 0; transform: translateX(var(--awan-mulai, 44vw)); }
@@ -3083,9 +3096,16 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
   .masjid  { left: 23%; width: 100px; }
   .bedug   { display: none !important; }
   body     { --awan-mulai: -200px; }
-  .awan-1  { top: calc(var(--horison) - 96px); width: 180px; }
-  .awan-2  { top: calc(var(--horison) - 58px); width: 100px; }
-  .awan-3  { top: calc(var(--horison) - 128px); width: 150px; }
+  .barisan-awan { top: calc(var(--horison) - 112px); height: 88px; background-size: 480px 88px; }
+  .awan-1  { top: calc(var(--horison) - 186px); width: 230px; }
+  .awan-2  { top: calc(var(--horison) - 150px); width: 170px; }
+  .awan-3  { top: calc(var(--horison) - 112px); width: 170px; }
+  .awan-4  { top: calc(var(--horison) - 132px); width: 150px; }
+  .awan-5  { top: calc(var(--horison) - 158px); width: 116px; }
+  .awan-6  { top: calc(var(--horison) - 98px); width: 76px; }
+  .awan-7  { top: calc(var(--horison) - 172px); width: 46px; }
+  .awan-8  { top: calc(var(--horison) - 120px); width: 84px; }
+  .awan-9  { top: calc(var(--horison) - 142px); width: 42px; }
   .hias:not(.tali, .cahaya, .merpati, .jejak) { scale: .68; transform-origin: 50% 100%; }
   .derek, .sapi { left: 48%; }
   .kambing { left: 66%; }
@@ -3201,9 +3221,15 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
 
   /* awan tetap ada, hanya diam di tempat */
   .awan   { opacity: 1; }
-  .awan-1 { left: 50%; }
-  .awan-2 { left: 66%; }
-  .awan-3 { left: 82%; }
+  .awan-1 { left: 46%; }
+  .awan-2 { left: 74%; }
+  .awan-3 { left: 70%; }
+  .awan-4 { left: 50%; }
+  .awan-5 { left: 84%; }
+  .awan-6 { left: 64%; }
+  .awan-7 { left: 44%; }
+  .awan-8 { left: 60%; }
+  .awan-9 { left: 90%; }
 
   ::view-transition-group(*),
   ::view-transition-old(*),
