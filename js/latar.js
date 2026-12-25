@@ -7,38 +7,6 @@
 // Gerak  → style.css bagian 3
 // =========================================================
 
-// Awan disusun dari bola-bola [x, y, jari-jari] yang masing-masing punya cahaya sendiri, dengan tepi
-// keemasan dan ukiran ikal seperti batik mega mendung. Tiap awan bentuknya berbeda.
-function gambarAwan(nomor, lebar, tinggi, belakang, depan, ikal) {
-  const bola = (daftar) => daftar.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("");
-  const ukiran = ikal.map(([x, y, r]) =>
-    `<path d="M${x - r} ${y + r * .3}a${r} ${r} 0 1 1 ${r * 1.7} ${r * .4}a${r * .62} ${r * .62} 0 1 1-${r * .55}-${r * 1.02}a${r * .3} ${r * .3} 0 0 1 ${r * .1} ${r * .56}"/>`).join("");
-  return `
-  <svg viewBox="0 0 ${lebar} ${tinggi}">
-    <radialGradient id="awan-isi-${nomor}" cx=".36" cy=".26" r=".82">
-      <stop offset="0" style="stop-color: var(--awan-terang)"/><stop offset=".5" style="stop-color: var(--awan)"/><stop offset="1" style="stop-color: var(--awan-bayang)"/>
-    </radialGradient>
-    <g class="awan-tepi">${bola(belakang)}${bola(depan)}</g>
-    <g class="awan-belakang">${bola(belakang)}</g>
-    <g fill="url(#awan-isi-${nomor})">${bola(depan)}</g>
-    <g class="awan-ikal">${ukiran}</g>
-  </svg>`;
-}
-const GAMBAR_AWAN = [
-  gambarAwan(1, 260, 140,
-    [[92, 52, 32], [168, 50, 30], [132, 38, 30]],
-    [[30, 100, 22], [226, 102, 22], [64, 84, 32], [198, 86, 30], [160, 72, 38], [108, 66, 42], [92, 108, 24], [172, 110, 22], [132, 108, 26]],
-    [[106, 64, 19], [164, 76, 15], [62, 88, 13]]),
-  gambarAwan(2, 200, 110,
-    [[74, 44, 24], [128, 42, 22]],
-    [[24, 82, 16], [176, 82, 17], [56, 70, 25], [146, 68, 26], [100, 54, 34], [82, 86, 18], [122, 86, 18]],
-    [[99, 54, 16], [147, 70, 12]]),
-  gambarAwan(3, 270, 100,
-    [[150, 38, 24], [110, 44, 20]],
-    [[18, 80, 11], [46, 74, 17], [250, 78, 14], [82, 66, 24], [220, 70, 22], [178, 58, 30], [130, 54, 32], [106, 80, 15], [150, 80, 17], [196, 82, 14]],
-    [[128, 54, 15], [180, 61, 13], [82, 69, 10]])
-];
-
 const GAMBAR_PESAWAT = `
   <svg viewBox="0 0 48 40">
     <path class="pesawat-sayap" d="M2 18L46 2 30 38 20 24z"/>
@@ -430,9 +398,9 @@ function gambarLatar() {
   latar.innerHTML = `
     <div class="langit"></div>
     <div class="bintang">${bintang}</div>
-    <div class="awan awan-1">${GAMBAR_AWAN[0]}</div>
-    <div class="awan awan-2">${GAMBAR_AWAN[1]}</div>
-    <div class="awan awan-3">${GAMBAR_AWAN[2]}</div>
+    <div class="awan awan-1"></div>
+    <div class="awan awan-2"></div>
+    <div class="awan awan-3"></div>
     <div class="bintang-jatuh"></div>
     <div class="bintang-jatuh bintang-jatuh-2"></div>
     <div class="lampion">${ulangi(LAMPION, ([kiri, lebar, jeda]) =>

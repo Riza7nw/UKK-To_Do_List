@@ -42,7 +42,6 @@
   --bukit-jauh:     #a5dcbf;
   --bukit-tengah:   #6cc297;
   --tanah:          #3da276;   /* bukit terdekat + seluruh latar bawah */
-  --awan:           #ffffff;
   --matahari:       #ffcf3f;
   --matahari-tepi:  #ffe48f;   /* lingkaran cahaya di sekeliling matahari */
   --matahari-teks:  #4d3800;   /* tulisan persen di dalam matahari */
@@ -160,7 +159,6 @@
   --sedang:        .25s;
   --pegas:         cubic-bezier(.34, 1.45, .64, 1);   /* sedikit memantul, seperti iOS */
   --lambat:        1.2s;      /* matahari naik */
-  --awan-lambat:   110s;      /* waktu awan menyeberangi layar */
   --pesawat-lewat: 38s;       /* jarak waktu pesawat kertas melintas */
 
   color-scheme: light;        /* kalender & dropdown bawaan browser ikut terang */
@@ -173,7 +171,6 @@
   --langit-bawah:   #ffe6cc;
   --bukit-jauh:     #b9dcc0;
   --bukit-tengah:   #7cc79a;
-  --awan:           #fff6ee;
   --matahari:       #ffd76a;
   --matahari-tepi:  #ffedb8;
   --langit:         #a9d8f3;
@@ -185,7 +182,6 @@
   --langit-bawah:   #ffe2b0;
   --bukit-jauh:     #d3c58c;
   --bukit-tengah:   #92b67c;
-  --awan:           #ffeedd;
   --matahari:       #ff9f45;
   --matahari-tepi:  #ffc98a;
   --matahari-teks:  #452600;
@@ -207,7 +203,6 @@
   --bukit-jauh:     #24506a;
   --bukit-tengah:   #17404a;
   --tanah:          #0e2c30;
-  --awan:           #30497a;
   --matahari:       #f4f0dc;
   --matahari-tepi:  rgba(244, 240, 220, .20);
   --matahari-teks:  #2b2c3d;
@@ -399,33 +394,29 @@ option {
   50% { opacity: .25; }
 }
 
-/* --- awan melayang dari kiri ke kanan. Di dashboard mulainya di kanan sapaan, supaya tulisannya bersih --- */
+/* --- awan melayang dari kiri ke kanan. Di dashboard mulainya di kanan sapaan, supaya tulisannya bersih.
+   Gambarnya ada di folder gambar/, dan hanya yang sesuai waktunya yang diunduh --- */
 .awan {
-  --awan-terang: color-mix(in srgb, var(--awan) 70%, #fff);
-  --awan-bayang: color-mix(in srgb, var(--awan) 76%, var(--langit-atas));
-  --awan-emas:   color-mix(in srgb, var(--awan) 45%, #ffc663);
   left: 0;
   z-index: -3;
+  background: var(--awan-siang) center / contain no-repeat;
   opacity: 0;
   animation: awan-lewat 90s linear infinite;
 }
-[data-waktu="malam"] .awan { --awan-terang: color-mix(in srgb, var(--awan) 74%, #b9c8ff); --awan-emas: color-mix(in srgb, var(--awan) 62%, #ffdf9a); }
-[data-musim="hujan"] .awan { --awan-emas: var(--awan-terang); }
-.awan svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 6px 8px rgba(30, 70, 110, .12)); }
-.awan-tepi     { fill: var(--awan-emas); stroke: var(--awan-emas); stroke-width: 4; }
-.awan-belakang { fill: var(--awan-bayang); }
-.awan-ikal     { fill: none; stroke: var(--awan-emas); stroke-width: 2.4; stroke-linecap: round; opacity: .85; }
+[data-waktu="sore"] .awan  { background-image: var(--awan-sore); }
+[data-waktu="malam"] .awan { background-image: var(--awan-malam); }
+[data-musim="hujan"] .awan { filter: grayscale(.6) brightness(.86); }
 
-.awan-1 { top: 88px;  width: 210px; animation-delay: -38s; }
-.awan-2 { top: 176px; width: 118px; animation-delay: -14s; animation-duration: 74s; }
-.awan-3 { top: 100px; width: 168px; animation-delay: -96s; animation-duration: 118s; }
+.awan-1 { --awan-siang: url("../gambar/awan-1-siang.webp"); --awan-sore: url("../gambar/awan-1-sore.webp"); --awan-malam: url("../gambar/awan-1-malam.webp"); top: 84px; width: 250px; aspect-ratio: 358 / 176; animation-delay: -38s; }
+.awan-2 { --awan-siang: url("../gambar/awan-2-siang.webp"); --awan-sore: url("../gambar/awan-2-sore.webp"); --awan-malam: url("../gambar/awan-2-malam.webp"); top: 178px; width: 130px; aspect-ratio: 216 / 113; animation-delay: -14s; animation-duration: 74s; }
+.awan-3 { --awan-siang: url("../gambar/awan-3-siang.webp"); --awan-sore: url("../gambar/awan-3-sore.webp"); --awan-malam: url("../gambar/awan-3-malam.webp"); top: 100px; width: 220px; aspect-ratio: 388 / 111; animation-delay: -96s; animation-duration: 118s; }
 
 @keyframes awan-lewat {
   0%   { opacity: 0; transform: translateX(var(--awan-mulai, 44vw)); }
   10%, 92% { opacity: 1; }
   100% { opacity: 0; transform: translateX(100vw); }
 }
-.auth-page { --awan-mulai: -220px; }
+.auth-page { --awan-mulai: -260px; }
 
 @keyframes jalan {
   from { transform: translateX(-200px); }
@@ -782,14 +773,13 @@ option {
 :root[data-musim="hujan"] {
   --langit-atas:  #93acba;
   --langit-bawah: #dbe8ea;
-  --awan:         #edf2f4;
   --bukit-jauh:   #94c4ae;
   --bukit-tengah: #5cab86;
   --tanah:        #35906a;
 }
 :root[data-musim="hujan"][data-waktu="pagi"]  { --langit-atas: #a3b8c4; --langit-bawah: #ece6dd; }
-:root[data-musim="hujan"][data-waktu="sore"]  { --langit-atas: #b79a90; --langit-bawah: #ecd9c4; --awan: #e8dcd6; }
-:root[data-musim="hujan"][data-waktu="malam"] { --langit-atas: #0d1626; --langit-bawah: #263a55; --awan: #2c3c55; --bukit-jauh: #1f4356; --bukit-tengah: #163a42; --tanah: #0e2c30; }
+:root[data-musim="hujan"][data-waktu="sore"]  { --langit-atas: #b79a90; --langit-bawah: #ecd9c4; }
+:root[data-musim="hujan"][data-waktu="malam"] { --langit-atas: #0d1626; --langit-bawah: #263a55; --bukit-jauh: #1f4356; --bukit-tengah: #163a42; --tanah: #0e2c30; }
 
 [data-musim="hujan"] :is(.hujan, .genangan, .katak) { display: block; }
 [data-musim="hujan"]:is([data-waktu="pagi"], [data-waktu="siang"]) .pelangi { display: block; }
@@ -2615,6 +2605,11 @@ body::before {
   font-size: var(--ukuran-md);
 }
 
+/* petunjuk jika email verifikasi masuk spam */
+.info-spam    { margin: 16px 0; padding: 14px 16px; border-radius: var(--radius); background: var(--tinta-muda); font-size: var(--ukuran-md); }
+.info-spam ol { display: grid; gap: 4px; margin: 6px 0 0; padding-left: 20px; }
+.info-spam p  { margin-top: 10px; }
+
 /* pop-up sambutan pengguna baru */
 .sambutan     { text-align: center; }
 .sambutan img { display: block; margin: 4px auto 14px; border-radius: 16px; }
@@ -3087,10 +3082,10 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
   .barongsai { left: 25%; width: 88px; }
   .masjid  { left: 23%; width: 100px; }
   .bedug   { display: none !important; }
-  body     { --awan-mulai: -170px; }
-  .awan-1  { top: calc(var(--horison) - 100px); width: 140px; }
-  .awan-2  { top: calc(var(--horison) - 62px); width: 84px; }
-  .awan-3  { top: calc(var(--horison) - 128px); width: 112px; }
+  body     { --awan-mulai: -200px; }
+  .awan-1  { top: calc(var(--horison) - 96px); width: 180px; }
+  .awan-2  { top: calc(var(--horison) - 58px); width: 100px; }
+  .awan-3  { top: calc(var(--horison) - 128px); width: 150px; }
   .hias:not(.tali, .cahaya, .merpati, .jejak) { scale: .68; transform-origin: 50% 100%; }
   .derek, .sapi { left: 48%; }
   .kambing { left: 66%; }

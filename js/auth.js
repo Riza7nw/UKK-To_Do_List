@@ -201,6 +201,7 @@ function tampilkanBukaDiBrowser() {
 // =========================================================
 function tampilkanVerifikasi(user) {
   document.getElementById("emailVerifikasi").textContent = user.email;
+  document.getElementById("saranGoogle").classList.toggle("tersembunyi", !/@gmail\.com$/i.test(user.email));
   bagianMasuk.classList.add("tersembunyi");
   bagianVerifikasi.classList.remove("tersembunyi");
   periksaVerifikasi(true);   // mungkin linknya sudah diklik di perangkat lain
@@ -218,7 +219,7 @@ async function periksaVerifikasi(diam) {
       await user.getIdToken(true);   // token baru, supaya database tahu emailnya sudah terverifikasi
       lanjutkan(user);
     } else if (!diam) {
-      tulisVerifikasi("Belum terverifikasi. Klik link di emailmu dulu.", false);
+      tulisVerifikasi("Belum terverifikasi. Klik link di emailmu dulu, cek juga folder Spam.", false);
     }
   } catch (err) {
     if (!diam) tulisVerifikasi(pesanError(err.code), false);
@@ -246,7 +247,7 @@ if (bagianVerifikasi !== null) {
     try {
       auth.languageCode = "id";
       await sendEmailVerification(auth.currentUser);
-      tulisVerifikasi("Link baru sudah dikirim.", true);
+      tulisVerifikasi("Link baru sudah dikirim. Cek juga folder Spam.", true);
       setTimeout(() => { btnKirimUlang.disabled = false; }, 60000);   // jeda semenit supaya tidak dikirim bertubi-tubi
     } catch (err) {
       tulisVerifikasi(pesanError(err.code), false);

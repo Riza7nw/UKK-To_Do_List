@@ -67,7 +67,16 @@
     <!-- Akun baru yang emailnya belum diverifikasi -->
     <div id="bagianVerifikasi" class="tersembunyi">
       <h1>Cek emailmu 📬</h1>
-      <p class="subtitle">Kami mengirim link verifikasi ke <strong id="emailVerifikasi"></strong>. Klik link itu, lalu kembali ke sini. Tidak ada? Cek folder Spam.</p>
+      <p class="subtitle">Kami mengirim link verifikasi ke <strong id="emailVerifikasi"></strong>. Klik link itu, lalu kembali ke sini.</p>
+      <div class="info-spam">
+        <strong>Tidak ada di kotak masuk?</strong>
+        <ol>
+          <li>Buka folder <strong>Spam</strong> di emailmu.</li>
+          <li>Buka email dari <strong>noreply@todolist…</strong>, lalu pilih <strong>Bukan spam</strong>.</li>
+          <li>Klik link verifikasinya.</li>
+        </ol>
+        <p id="saranGoogle" class="tersembunyi">Emailmu Gmail? Ketuk <strong>Pakai email lain</strong>, lalu <strong>Lanjutkan dengan Google</strong>. Tidak perlu verifikasi.</p>
+      </div>
       <p id="pesanVerifikasi" class="pesan-error" role="status"></p>
       <button type="button" id="btnSudahVerifikasi" class="btn btn-primary btn-block">Sudah saya klik</button>
       <button type="button" id="btnKirimUlang" class="btn btn-ghost btn-block">Kirim ulang</button>
