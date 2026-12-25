@@ -9,7 +9,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 
 ## Fitur
 
-- **Akun** — daftar, masuk, dan keluar (Firebase Authentication).
+- **Akun** — daftar dengan verifikasi email, masuk dengan email atau Google, dan keluar (Firebase Authentication).
 - **Kelola tugas** — tambah, lihat, edit, dan hapus tugas.
 - **Detail tugas** — judul, deskripsi, prioritas (rendah / sedang / tinggi), kategori, dan deadline.
 - **Status tugas** — belum, sedang dikerjakan, dan selesai.
@@ -35,7 +35,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 - **Tugas berulang** — tiap hari, Senin–Jumat, minggu, atau bulan; tugas berikutnya dibuat otomatis setelah selesai.
 - **Pengingat deadline** — notifikasi setiap pagi (sekitar 06.00 WIB), walau aplikasinya ditutup.
 - **Konfirmasi hapus** — jendela Batal / Konfirmasi sebelum tugas dihapus.
-- **Mode terang dan gelap** — pilihan tersimpan di browser.
+- **Latar mengikuti waktu** — pagi, siang, sore, dan malam sesuai jam perangkat, atau dikunci terang / gelap.
 - **Realtime** — perubahan data langsung tampil tanpa refresh.
 - **Responsif** — nyaman dipakai di HP maupun laptop.
 
@@ -51,7 +51,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 | Struktur halaman | HTML |
 | Tampilan | CSS (tanpa framework) |
 | Logika | JavaScript (ES Module) |
-| Login | Firebase Authentication (Email/Password) |
+| Login | Firebase Authentication (Email/Password dan Google) |
 | Database | Cloud Firestore |
 | Hosting | Vercel |
 
@@ -87,7 +87,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── js/bantu.js       → fungsi kecil yang dipakai bersama
 ├── js/pasang.js      → ajakan memasang aplikasi
 ├── js/latar.js       → pemandangan bergerak di latar
-├── js/tema.js        → mode terang / gelap
+├── js/tema.js        → suasana pagi, siang, sore, malam
 ├── sw.js             → service worker (mode offline)
 ├── manifest.webmanifest → nama, warna, dan ikon aplikasi
 ├── ikon/             → ikon aplikasi
@@ -115,7 +115,7 @@ Keamanan dijaga oleh `firestore.rules`: setiap pengguna hanya bisa membaca dan m
    ```
 2. **Siapkan Firebase** di [console.firebase.google.com](https://console.firebase.google.com):
    - Buat project baru.
-   - **Authentication** → aktifkan **Email/Password**.
+   - **Authentication** → aktifkan **Email/Password** dan **Google**, lalu tambahkan alamat situsmu di Settings → Authorized domains.
    - **Firestore Database** → buat database, lalu salin isi `firestore.rules` ke tab **Rules** dan klik **Publish**.
    - **Project settings** → **Your apps** → tambahkan Web app, lalu salin `firebaseConfig` ke `js/firebase.js`.
 3. **Jalankan** dengan extension **Live Server** di VS Code: klik kanan `index.html` → *Open with Live Server*.

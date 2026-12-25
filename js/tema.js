@@ -1,70 +1,84 @@
 // =========================================================
-// tema.js — mode terang / gelap (dipakai di semua halaman)
-// Dimuat di <head> supaya tema terpasang SEBELUM halaman tampil,
-// jadi layar tidak berkedip putih saat mode gelap.
-// Warna mode gelap diatur di style.css bagian 1l.
+// tema.js — suasana halaman mengikuti jam asli: pagi, siang, sore, malam (dipakai di semua halaman)
+// Dimuat di <head> supaya terpasang SEBELUM halaman tampil,
+// jadi layar tidak berkedip putih saat malam.
+// <html data-waktu="pagi | siang | sore | malam">  → warna langit, style.css bagian 1m
+// <html data-tema="terang | gelap">                → warna panel, style.css bagian 1l (gelap saat malam)
 // =========================================================
 
-// Baca pilihan yang tersimpan di browser ("terang" / "gelap")
-function bacaTema() {
-  try {
-    const tersimpan = localStorage.getItem("tema");
-    if (tersimpan === "terang" || tersimpan === "gelap") {
-      return tersimpan;
-    }
-  } catch (err) {
-    // penyimpanan browser diblokir → pakai pengaturan perangkat
-  }
-
-  // Belum pernah memilih → ikuti pengaturan perangkat
-  if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-    return "gelap";
-  }
-  return "terang";
+// Bagian hari menurut jam perangkat. Dipakai juga untuk salam di app.js.
+function waktuHari(sekarang) {
+  const jam = sekarang.getHours();
+  if (jam >= 4 && jam < 11)  return "pagi";
+  if (jam >= 11 && jam < 15) return "siang";
+  if (jam >= 15 && jam < 18) return "sore";
+  return "malam";
 }
 
-// Pasang tema ke <html data-tema="..."> dan sesuaikan tombolnya
-function pasangTema(tema) {
-  document.documentElement.dataset.tema = tema;
-  document.querySelector('meta[name="theme-color"]').content = tema === "gelap" ? "#0b1533" : "#8fd3f4";
+const WARNA_BILAH = { pagi: "#a9d8f3", siang: "#8fd3f4", sore: "#f7b58c", malam: "#0b1533" };
+
+// Tombolnya berputar: otomatis → terang → gelap → otomatis
+const PILIHAN_TEMA = {
+  otomatis: { ikon: "🕐", judul: "Mengikuti waktu. Ketuk untuk selalu terang", berikutnya: "terang" },
+  terang:   { ikon: "☀️", judul: "Selalu terang. Ketuk untuk selalu gelap", berikutnya: "gelap" },
+  gelap:    { ikon: "🌙", judul: "Selalu gelap. Ketuk untuk mengikuti waktu", berikutnya: "otomatis" }
+};
+
+let pilihanTema = "otomatis";
+try {
+  const tersimpan = localStorage.getItem("suasana");
+  if (Object.hasOwn(PILIHAN_TEMA, tersimpan)) pilihanTema = tersimpan;
+} catch (err) {
+  // penyimpanan browser diblokir → mengikuti waktu
+}
+
+// Waktu yang ditampilkan, sesuai jam dan pilihan pengguna
+function waktuTampil() {
+  const asli = waktuHari(new Date());
+  if (pilihanTema === "gelap") return "malam";
+  if (pilihanTema === "terang" && asli === "malam") return "siang";
+  return asli;
+}
+
+function pasangTema() {
+  const waktu = waktuTampil();
+  document.documentElement.dataset.waktu = waktu;
+  document.documentElement.dataset.tema = waktu === "malam" ? "gelap" : "terang";
+  document.querySelector('meta[name="theme-color"]').content = WARNA_BILAH[waktu];
 
   const tombol = document.getElementById("btnTema");
   if (tombol === null) return;   // halaman belum selesai dimuat
-
-  if (tema === "gelap") {
-    tombol.textContent = "☀️";
-    tombol.title = "Ganti ke mode terang";
-  } else {
-    tombol.textContent = "🌙";
-    tombol.title = "Ganti ke mode gelap";
-  }
+  tombol.textContent = PILIHAN_TEMA[pilihanTema].ikon;
+  tombol.title = PILIHAN_TEMA[pilihanTema].judul;
   tombol.setAttribute("aria-label", tombol.title);
 }
 
-// Dijalankan saat tombol tema diklik
-function gantiTema() {
-  let temaBaru = "gelap";
-  if (document.documentElement.dataset.tema === "gelap") {
-    temaBaru = "terang";
-  }
-
-  try {
-    localStorage.setItem("tema", temaBaru);
-  } catch (err) {
-    // tidak bisa disimpan → tema tetap berganti untuk kunjungan ini
-  }
-
-  // Perpindahan halus siang ↔ malam, jika browser mendukung
-  if (document.startViewTransition) {
-    document.startViewTransition(() => pasangTema(temaBaru));
-  } else {
-    pasangTema(temaBaru);
-  }
+// Perpindahan halus antar waktu, jika browser mendukung
+function gantiHalus() {
+  if (document.startViewTransition && !document.hidden) document.startViewTransition(pasangTema);
+  else pasangTema();
 }
 
-pasangTema(bacaTema());
+function gantiTema() {
+  pilihanTema = PILIHAN_TEMA[pilihanTema].berikutnya;
+  try {
+    localStorage.setItem("suasana", pilihanTema);
+  } catch (err) {
+    // tidak bisa disimpan → berlaku untuk kunjungan ini saja
+  }
+  gantiHalus();
+}
+
+// Halaman yang terbuka lama ikut berganti saat waktunya tiba
+function periksaWaktu() {
+  if (waktuTampil() !== document.documentElement.dataset.waktu) gantiHalus();
+}
+setInterval(periksaWaktu, 30000);
+document.addEventListener("visibilitychange", periksaWaktu);
+
+pasangTema();
 
 document.addEventListener("DOMContentLoaded", () => {
-  pasangTema(bacaTema());
+  pasangTema();
   document.getElementById("btnTema").addEventListener("click", gantiTema);
 });

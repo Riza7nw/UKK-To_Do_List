@@ -2,6 +2,13 @@
 // bantu.js — fungsi kecil yang dipakai app.js dan kalender.js
 // =========================================================
 
+// Akun yang dibuat sejak waktu ini harus memverifikasi email. Akun sebelumnya tetap bisa dipakai seperti biasa.
+const MULAI_VERIFIKASI = Date.parse("2026-12-25T22:00:00+07:00");
+
+export function perluVerifikasi(user) {
+  return !user.emailVerified && Date.parse(user.metadata.creationTime) >= MULAI_VERIFIKASI;
+}
+
 // Membuat elemen HTML beserta class dan teksnya.
 // Memakai textContent agar aman dari XSS (kode <script> tampil sebagai teks biasa).
 export function buatElemen(tag, kelas, teks) {

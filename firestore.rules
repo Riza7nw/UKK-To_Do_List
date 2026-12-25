@@ -2,9 +2,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Cek: yang login adalah pemilik data ini?
+    // Cek: yang login adalah pemilik data ini, dan emailnya sudah diverifikasi?
+    // Akun lama yang profilnya sudah ada sebelum aturan ini tetap boleh. Akun baru yang belum
+    // diverifikasi tidak bisa membuat profil, jadi tidak bisa menyimpan apa pun.
     function pemilik(userId) {
-      return request.auth != null && request.auth.uid == userId;
+      return request.auth != null && request.auth.uid == userId
+          && (request.auth.token.email_verified == true
+              || exists(/databases/$(database)/documents/users/$(userId)));
     }
 
     // Cek: isi tugas valid?

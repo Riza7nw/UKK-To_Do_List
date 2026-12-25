@@ -104,9 +104,7 @@ async function tampilkanNama() {
   let nama = user.email;          // cadangan jika profil tidak ditemukan
   try {
     const snap = await getDoc(doc(db, "users", user.uid));
-    if (snap.exists()) {
-      nama = snap.data().nama;
-    }
+    nama = snap.data()?.nama || nama;
   } catch (err) {
     // offline dan profil belum pernah tersimpan di perangkat → pakai email
   }
@@ -122,13 +120,9 @@ document.addEventListener("visibilitychange", () => {
   render();
 });
 
-// Salam sesuai jam sekarang
+// Salam sesuai jam sekarang (waktuHari ada di tema.js)
 function salamWaktu() {
-  const jam = new Date().getHours();
-  if (jam >= 4 && jam < 11)  return "Selamat pagi";
-  if (jam >= 11 && jam < 15) return "Selamat siang";
-  if (jam >= 15 && jam < 18) return "Selamat sore";
-  return "Selamat malam";
+  return "Selamat " + waktuHari(new Date());
 }
 
 // =========================================================

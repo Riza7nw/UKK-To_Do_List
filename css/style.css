@@ -161,6 +161,33 @@
   color-scheme: light;        /* kalender & dropdown bawaan browser ikut terang */
 }
 
+/* ---------- 1m. PAGI & SORE: langitnya saja yang berubah (siang = bagian 1a, malam = 1l) ----------
+   Aktif saat <html data-waktu="..."> (dipasang oleh js/tema.js mengikuti jam). */
+:root[data-waktu="pagi"] {
+  --langit-atas:    #a9d8f3;
+  --langit-bawah:   #ffe6cc;
+  --bukit-jauh:     #b9dcc0;
+  --bukit-tengah:   #7cc79a;
+  --awan:           #fff6ee;
+  --matahari:       #ffd76a;
+  --matahari-tepi:  #ffedb8;
+  --langit:         #a9d8f3;
+}
+
+:root[data-waktu="sore"] {
+  --langit-atas:    #f7b58c;
+  --bar-status:     #a34f28;   /* tulisan jam iPhone selalu putih */
+  --langit-bawah:   #ffe2b0;
+  --bukit-jauh:     #d3c58c;
+  --bukit-tengah:   #92b67c;
+  --awan:           #ffeedd;
+  --matahari:       #ff9f45;
+  --matahari-tepi:  #ffc98a;
+  --matahari-teks:  #452600;
+  --dinding:        #ffe6c2;
+  --langit:         #f7b58c;
+}
+
 /* ---------- 1l. MODE GELAP: malam hari, matahari menjadi bulan ----------
    Aktif saat <html data-tema="gelap"> (dipasang oleh js/tema.js).
    Nama variabelnya sama dengan di atas; di sini hanya warnanya yang diganti. */
@@ -289,7 +316,7 @@ a {
   display: none !important;
 }
 
-/* Tombol ganti tema (bulan / matahari) */
+/* Tombol suasana: mengikuti waktu / selalu terang / selalu gelap */
 .btn-tema {
   display: grid;
   place-items: center;
@@ -770,6 +797,10 @@ textarea {
 
 .pesan-error  { color: var(--merah); }
 .pesan-sukses { color: var(--hijau); }
+
+.atau { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--teks-pudar); font-size: var(--ukuran-sm); }
+.atau::before, .atau::after { content: ""; flex: 1; height: 1px; background: var(--panel-garis); }
+.btn-google { display: flex; align-items: center; justify-content: center; gap: 8px; padding-inline: 8px; width: 100%; min-height: 44px; color: var(--teks); }
 
 .switch {
   margin-top: 20px;
@@ -2448,6 +2479,8 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
     justify-content: flex-start;
     margin-top: 6px;
   }
+
+  .auth-page { padding-top: calc(76px + var(--aman-atas)); }   /* tombol suasana tidak tertutup kotaknya */
 
   .auth-card {
     padding: 28px 22px;

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bandingkanWaktu, cocokkanKantong, formatWaktuDekat, sudahLewat, waktuCatat } from "../js/bantu.js";
+import { bandingkanWaktu, cocokkanKantong, formatWaktuDekat, perluVerifikasi, sudahLewat, waktuCatat } from "../js/bantu.js";
 
 test("urutan: tanggal, jam, lalu yang tanpa jam dan tanpa deadline", () => {
   const list = [{ id: 1 }, { id: 2, deadline: "2026-12-24" }, { id: 3, deadline: "2026-12-24", jam: "15:00" },
@@ -42,4 +42,11 @@ test("waktu catatan uang sampai detik, dengan tanggal jika ditulis di hari lain"
   assert.deepEqual(waktuCatat("2026-12-25", dibuat), ["Pukul", "14.05.09"]);
   assert.deepEqual(waktuCatat("2026-12-20", dibuat), ["Dicatat", "25 Des 2026, 14.05.09"]);
   assert.deepEqual(waktuCatat("2026-12-25", new Date(2026, 11, 25, 0, 0, 3).getTime()), ["Pukul", "00.00.03"]);
+});
+
+test("hanya akun baru yang wajib verifikasi email", () => {
+  const perlu = (emailVerified, creationTime) => perluVerifikasi({ emailVerified, metadata: { creationTime } });
+  assert.equal(perlu(false, "Mon, 30 Nov 2026 10:00:00 GMT"), false);
+  assert.equal(perlu(false, "Sat, 26 Dec 2026 10:00:00 GMT"), true);
+  assert.equal(perlu(true, "Sat, 26 Dec 2026 10:00:00 GMT"), false);
 });

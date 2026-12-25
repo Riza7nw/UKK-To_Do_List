@@ -13,7 +13,7 @@ import {
   MAKS_UCAPAN, bacaJawaban, bacaJawabanUang, bacaObrolan, obrolanJanggal, pakaiJatah, rapikanPercakapan,
   susunPerintah, susunPerintahObrolan, susunPerintahUang
 } from "./_asisten.js";
-import { bacaUid } from "./_login.js";
+import { bacaLogin } from "./_login.js";
 import { tanggalWIB } from "./_susun.js";
 
 const KEMAMPUAN = {
@@ -28,10 +28,10 @@ export default async function handler(req, res) {
   const akunServer = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
   if (getApps().length === 0) initializeApp({ credential: cert(akunServer) });
 
-  let uid;
+  let uid, terverifikasi;
   try {
     const token = (req.headers.authorization || "").replace(/^Bearer /, "");
-    uid = await bacaUid(token, akunServer.project_id);
+    ({ uid, terverifikasi } = await bacaLogin(token, akunServer.project_id));
   } catch (err) {
     console.warn("Login ditolak:", err.code || err.name);
     return res.status(401).json({ pesan: "Silakan login ulang" });
@@ -43,6 +43,11 @@ export default async function handler(req, res) {
     return res.status(400).json({ pesan: "Tulis kalimatnya, maksimal " + MAKS_UCAPAN + " huruf" });
   }
   if (!process.env.FABLEAI_API_KEY) return res.status(503).json({ pesan: "Asisten belum diaktifkan" });
+
+  // Sama dengan firestore.rules: akun baru harus verifikasi email, akun lama sudah punya profil
+  if (!terverifikasi && !(await getFirestore().doc("users/" + uid).get()).exists) {
+    return res.status(403).json({ pesan: "Verifikasi emailmu dulu" });
+  }
 
   const waktu = new Date();
   const sisa = await pakaiJatah(getFirestore(), uid, tanggalWIB(waktu));

@@ -4,7 +4,7 @@
 // =========================================================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  browserLocalPersistence, browserSessionPersistence, indexedDBLocalPersistence, initializeAuth
+  browserLocalPersistence, browserPopupRedirectResolver, browserSessionPersistence, indexedDBLocalPersistence, initializeAuth
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
@@ -27,9 +27,11 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 // Untuk login / register / logout. getAuth() juga memuat perlengkapan login Google dan sejenisnya, yang
-// di iPhone ditunggu setiap kali dibuka. TugasKu hanya memakai email, jadi bagian itu tidak ikut dimuat.
+// di iPhone ditunggu setiap kali dibuka. Jadi bagian itu hanya dimuat di halaman yang punya tombol Google.
+const adaTombolGoogle = document.getElementById("btnGoogle") !== null;
 export const auth = initializeAuth(app, {
-  persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+  popupRedirectResolver: adaTombolGoogle ? browserPopupRedirectResolver : undefined
 });
 
 // Database Firestore. Salinannya disimpan di perangkat, jadi tugas tetap tampil tanpa

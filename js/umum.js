@@ -3,6 +3,7 @@
 // cek login, logout, jendela konfirmasi, toast, dan pita offline
 // =========================================================
 import { auth, hapusSalinanLokal } from "./firebase.js";
+import { perluVerifikasi } from "./bantu.js";
 import { matikanPengingat, siapkanPengingat } from "./pengingat.js";
 import {
   onAuthStateChanged, signOut
@@ -19,8 +20,8 @@ export function bukaHalaman(mulai) {
 }
 
 onAuthStateChanged(auth, (user) => {
-  if (user === null) {
-    window.location.href = "index.html";   // belum login → halaman login
+  if (user === null || perluVerifikasi(user)) {
+    window.location.href = "index.html";   // belum login atau email belum diverifikasi
     return;
   }
   pengguna = user;
