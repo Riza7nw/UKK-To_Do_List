@@ -202,7 +202,9 @@ async function kirim() {
 
   for (const aksi of jawaban.obrolan.aksi) await kerjakan(aksi);   // berurutan, karena saldo saling memengaruhi
   if (jawaban.obrolan.balasan !== "") {
-    tambahGelembung("asisten", jawaban.obrolan.balasan);
+    const gelembung = tambahGelembung("asisten", jawaban.obrolan.balasan);
+    // Balasan panjang dibaca dari awal, bukan dari ujungnya
+    if (gelembung.offsetHeight > isi.clientHeight) isi.scrollTop += gelembung.getBoundingClientRect().top - isi.getBoundingClientRect().top;
     catat({ dari: "asisten", teks: jawaban.obrolan.balasan });
   }
   if (jawaban.sisa <= SISA_DIKABARI) kotak.status.textContent = "Sisa " + jawaban.sisa + " pesan untuk hari ini";

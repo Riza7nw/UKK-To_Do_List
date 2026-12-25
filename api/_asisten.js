@@ -152,6 +152,25 @@ const TENTANG = ["tugas_hari_ini", "tugas_besok", "tugas_minggu_ini", "tugas_ter
 const MAKS_AKSI = 5;
 const PENGAKUAN = /\b(sudah|udah|telah|berhasil)\s+(ku|di|ter|aku |saya )\s?(catat|simpan|hapus|sembunyi|tambah|pindah|ubah|tandai)/i;
 
+const MAKS_BALASAN = 6000;   // huruf, cukup untuk panduan lengkap
+const PANJANG = 300;         // balasan di atas ini pasti penjelasan, bukan laporan "sudah dicatat"
+
+// Bahan untuk menjelaskan cara pakai. Perbarui jika fiturnya berubah, supaya AI tidak mengarang.
+const PANDUAN = `- Menu ada tiga: Tugas, Keuangan, Statistik. Tombol + menambah tugas, atau mencatat uang di menu Keuangan
+- Menambah tugas: isi judul, deadline, dan jam. "Detail lainnya" berisi pilihan tambahan seperti prioritas, kategori, modal, dan pengulangan. Bisa juga menulis atau mengucapkan satu kalimat di bagian atas form, lalu ketuk "Isi form"
+- Tugas bisa dilihat sebagai daftar, papan (belum, dikerjakan, selesai), atau kalender. Di papan dan kalender, tugas bisa diseret. Tugas bisa dicari, disaring, diurutkan, dan dipecah menjadi subtugas
+- Tugas yang dihapus masuk Sampah dan bisa dipulihkan: ketuk "Cari", lalu pilih Sampah di pilihan status
+- Tugas berulang: setelah selesai, tugas berikutnya dibuat otomatis
+- Mode fokus: hitung mundur untuk satu tugas, lamanya bebas diatur
+- Pengingat: ketuk lonceng dan izinkan notifikasi. Pengingat datang tiap pagi sekitar jam 6 WIB, serta 10 menit sebelum dan tepat pada jam tugas
+- Keuangan: buat kantong dulu dengan tombol "+ Kantong" (misalnya Dompet atau Bank), lalu ketuk + untuk catat uang masuk, keluar, atau pindah. Modal tugas otomatis tercatat sebagai uang keluar saat tugasnya ditandai selesai, tidak perlu dicatat lagi
+- Batas belanja harian, mingguan, bulanan, atau tahunan, dengan peringatan saat hampir habis dan saat terlewati
+- Aset: kripto, emas, dan mata uang asing dengan harga otomatis, untung rugi, dan level kekayaan
+- Tombol mata menutupi semua nominal uang
+- Statistik: tugas selesai, uang masuk dan keluar, serta kekayaan per minggu
+- Asisten (tombol bintang): cerita atau bicara lewat 🎤, lalu tugas dan uang langsung dicatat dan bisa dibatalkan. Batasnya ${BATAS_PENGGUNA} pesan sehari
+- TugasKu bisa dipasang di HP sebagai aplikasi dan tetap terbuka tanpa internet, kecuali asisten`;
+
 export function susunPerintahObrolan(waktu) {
   return `Kamu asisten di TugasKu, aplikasi daftar tugas dan catatan uang pribadi. Kamu mengobrol dalam bahasa Indonesia santai, singkat, dan ramah.
 Sekarang jam ${jamWIB(waktu)} WIB. Tanggal:
@@ -172,9 +191,12 @@ Rencana membeli sesuatu nanti adalah tugas dengan modal, bukan catatan uang.
 
 4. {"aksi": "lihat", "tentang": salah satu dari ${TENTANG.map((t) => '"' + t + '"').join(", ")}} = pengguna menanyakan data miliknya. Aplikasi yang menampilkan datanya, kamu tidak bisa melihatnya
 
+Cara pakai TugasKu:
+${PANDUAN}
+
 Aturan:
 - ${RINGKAS}
-- "balasan" paling banyak 3 kalimat. Jika ada aksi, isi "" karena aplikasi menampilkan hasilnya sendiri. Jangan pernah menulis bahwa sesuatu sudah dicatat.
+- "balasan" paling banyak 3 kalimat, kecuali pengguna minta penjelasan atau cara pakai. Untuk itu jelaskan selengkap yang diminta, paling banyak 2000 huruf dan selesai dengan utuh: beberapa bagian pendek, tiap butir diawali "• ", baris baru ditulis \\n, tanpa tanda ** atau #. Pakai hanya fitur di "Cara pakai TugasKu". Jika ada aksi, isi "" karena aplikasi menampilkan hasilnya sendiri. Jangan pernah menulis bahwa sesuatu sudah dicatat.
 - Judul tugas atau jumlah uang belum jelas = jangan buat aksinya, tanyakan lewat "balasan". Yang lain tidak perlu ditanyakan.
 - Pesan terbaru bisa melengkapi pesan sebelumnya. Gabungkan keduanya menjadi satu aksi lengkap.
 - Yang bertanda [sudah dicatat] jangan dibuat lagi, kecuali pengguna memintanya lagi.
@@ -205,7 +227,7 @@ export function rapikanPercakapan(pesan) {
 
 // Hasilnya { balasan, aksi }, dan aksi yang isinya salah dibuang. null = tidak bisa dipakai.
 export function bacaObrolan(teks, waktu) {
-  if (!/[{"]/.test(teks)) return teks.trim() === "" ? null : { balasan: kata(teks, 600), aksi: [] };
+  if (!/[{"]/.test(teks)) return teks.trim() === "" ? null : { balasan: rapikanBalasan(teks), aksi: [] };
 
   const data = bacaObjek(teks);
   const periksa = {
@@ -220,16 +242,17 @@ export function bacaObrolan(teks, waktu) {
     const isi = periksa[a.aksi](a);
     if (isi !== null) aksi.push({ aksi: a.aksi, ...isi });
   });
-  let balasan = kata(data.balasan, 600);
+  let balasan = rapikanBalasan(data.balasan);
   // Hasil pencatatan ditulis aplikasi. Kata "sudah dicatat" dari AI bisa keliru, jadi hanya pertanyaannya yang dipakai.
   if (!/\p{L}/u.test(balasan) || (aksi.length > 0 && !balasan.includes("?"))) balasan = "";
-  if (aksi.length === 0 && PENGAKUAN.test(balasan)) return null;   // mengaku melakukan sesuatu, padahal tidak
+  if (aksi.length === 0 && balasan.length <= PANJANG && PENGAKUAN.test(balasan)) return null;   // mengaku melakukan sesuatu, padahal tidak
   return balasan === "" && aksi.length === 0 ? null : { balasan: balasan, aksi: aksi };
 }
 
 // AI kadang melewatkan sesuatu yang jelas disebut. true = sebaiknya ditanyakan sekali lagi.
 export function obrolanJanggal(hasil, percakapan) {
   if (hasil === null) return true;
+  if (hasil.balasan.length > PANJANG) return false;   // sedang menjelaskan sesuatu
   const terbaru = percakapan.split("PESAN TERBARU:\n").pop().toLowerCase();
   const adaWaktu = /\b(besok|lusa|hari ini|nanti|jam \d|tanggal \d|senin|selasa|rabu|kamis|jumat|sabtu|minggu)\b/.test(terbaru);
   if (hasil.aksi.length === 0) return /\d|\b(ribu|juta|kelar|beres|selesai|saldo|uangku|tugasku)\b/.test(terbaru);
@@ -244,7 +267,8 @@ function jamWIB(waktu) {
 // Ambil objek JSON dari jawaban, walau dibungkus teks lain atau kurung kurawalnya hilang. {} = tidak ada.
 function bacaObjek(teks) {
   const potongan = teks.slice(teks.indexOf("{"), teks.lastIndexOf("}") + 1);
-  for (const isi of ["{" + teks + "}", potongan]) {
+  const satuBaris = potongan.replace(/\r?\n/g, "\\n");   // baris baru di dalam teks harus ditulis \n
+  for (const isi of ["{" + teks + "}", potongan, satuBaris]) {
     try {
       return JSON.parse(isi);
     } catch {
@@ -252,6 +276,15 @@ function bacaObjek(teks) {
     }
   }
   return {};
+}
+
+// Terlalu panjang = berhenti di akhir kalimat atau baris, bukan di tengah kata
+function rapikanBalasan(nilai) {
+  const teks = typeof nilai === "string" ? nilai.replace(/\*\*|^#+ /gm, "").trim() : "";
+  if (teks.length <= MAKS_BALASAN) return teks;
+  const potongan = teks.slice(0, MAKS_BALASAN);
+  const akhir = Math.max(potongan.lastIndexOf(". "), potongan.lastIndexOf("\n"));
+  return potongan.slice(0, akhir > 0 ? akhir + 1 : MAKS_BALASAN).trim();
 }
 
 function kata(nilai, maks) {

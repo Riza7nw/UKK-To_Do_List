@@ -98,6 +98,12 @@ test("obrolan: percakapan dirapikan, aksi diperiksa satu per satu", () => {
   assert.equal(obrolan({ balasan: "Santai, udah kusembunyikan tugasnya", aksi: [] }), null);   // mengaku-ngaku
   assert.equal(obrolan({ balasan: "...", aksi: [] }), null);
 
+  // Penjelasan panjang tidak dipotong, boleh menyebut "sudah dicatat", dan tidak ditanyakan ulang
+  const panduan = "• Tugas yang sudah dicatat bisa diedit.\n".repeat(50).trim();
+  assert.equal(obrolan({ balasan: panduan, aksi: [] }).balasan, panduan);
+  assert.equal(bacaObrolan('{"balasan": "Satu\nDua", "aksi": []}', KAMIS).balasan, "Satu\nDua");   // baris baru mentah
+  assert.match(obrolan({ balasan: "Ini kalimat utuh. ".repeat(400), aksi: [] }).balasan, /utuh\.$/);
+
   const janggal = (isi, teks) => obrolanJanggal(isi && obrolan(isi), rapikanPercakapan([{ dari: "aku", teks }]));
   const les = { balasan: "", aksi: [{ aksi: "tugas", judul: "Les" }] };
   assert.equal(janggal(null, "halo"), true);
