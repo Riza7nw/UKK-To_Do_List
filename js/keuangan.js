@@ -3,7 +3,7 @@
 // Fitur: kantong uang, uang masuk / keluar / pindah, riwayat, modal tugas
 // =========================================================
 import { db } from "./firebase.js";
-import { bisaDibuka, buatElemen, cocokKata, cocokkanKantong, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang, waktuCatat } from "./bantu.js";
+import { bisaDibuka, buatElemen, cocokKata, cocokkanKantong, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang, tanyaYakin, waktuCatat } from "./bantu.js";
 import { bacaFilePindahan, bacaPersen, bacaRupiah, butuhModal, formatRupiah, pengaruh, periksaBatas, ringkasBulan } from "./uang.js";
 import { siapkanAsisten } from "./asisten.js";
 import { daftarkanAksi } from "./obrolan.js";
@@ -225,7 +225,7 @@ formUang.addEventListener("submit", async (e) => {
 daftarkanAksi({
   uang: catatLewatObrolan, lihatUang: lihatUang, ubahUang: ubahLewatObrolan, hapusUang: hapusLewatObrolan,
   buatKantong: buatKantongLewatObrolan, ubahKantong: ubahKantongLewatObrolan, hapusKantong: hapusKantongLewatObrolan,
-  batas: aturBatasLewatObrolan
+  batas: aturBatasLewatObrolan, banyakUang: hapusBanyakLewatObrolan
 });
 
 // dari & ke = kantong yang sudah dipilih pengguna lewat tombol
@@ -337,18 +337,85 @@ async function hapusLewatObrolan(dicari) {
   });
 }
 
-async function kembalikanCatatan({ id, dibuat, ...t }) {
-  const ref = doc(koleksiUang(user.uid, "transaksi"), id);
-  if ((await getDoc(ref)).exists()) return;
+// ---------------- Banyak catatan sekaligus. Selalu ditanyakan dulu ----------------
+const NAMA_RENTANG = { hari_ini: "hari ini", kemarin: "kemarin", minggu_ini: "minggu ini", bulan_ini: "bulan ini", tahun_ini: "tahun ini", semua: "" };
+
+function batasRentang(rentang) {
+  const kini = new Date();
+  if (rentang === "semua") return { mulai: "", sampai: "9999" };
+  if (rentang === "kemarin") {
+    const hari = kunciTanggal(new Date(kini.getFullYear(), kini.getMonth(), kini.getDate() - 1));
+    return { mulai: hari, sampai: hari };
+  }
+  return belanjaPeriode({ hari_ini: "harian", minggu_ini: "mingguan", bulan_ini: "bulanan", tahun_ini: "tahunan" }[rentang], [], kini);
+}
+
+// Riwayat dimuat sebagian. true = masih ada catatan lebih lama yang belum termuat di rentang ini
+const belumLengkap = (mulai) => transaksi.length >= batasRiwayat && transaksi[transaksi.length - 1].tanggal >= mulai;
+
+async function hapusBanyakLewatObrolan({ rentang, jenis, cari }) {
+  const { mulai, sampai } = batasRentang(rentang);
+  const daftar = transaksi.filter((t) => t.tanggal >= mulai && t.tanggal <= sampai && (jenis === "" || t.jenis === jenis)
+    && (cari === "" || cocokKata(cari, namaCatatan(t) + " " + tempatCatatan(t))));
+  if (daftar.length === 0) return { gagal: true, judul: "Tidak ada catatan uang yang cocok" };
+
+  const baris = daftar.slice(0, MAKS_PILIHAN).map((t) => ({ teks: namaCatatan(t) + " " + formatRupiah(t.jumlah), rincian: formatTanggal(t.tanggal) }));
+  if (daftar.length > baris.length) baris.push({ teks: "dan " + (daftar.length - baris.length) + " lainnya" });
+  const lagi = belumLengkap(mulai) ? " Ini baru " + transaksi.length + " catatan terbaru. Ulangi untuk yang lebih lama." : "";
+  return tanyaYakin(("Hapus " + daftar.length + " catatan uang " + NAMA_RENTANG[rentang]).trim() + "?", "Saldo kantong dihitung ulang seolah catatan ini tidak pernah ada." + lagi,
+    baris, "Ya, hapus", () => hapusBanyak(daftar.map((t) => t.id)));
+}
+
+async function hapusBanyak(ids) {
+  const daftar = transaksi.filter((t) => ids.includes(t.id));
+  if (daftar.length === 0) return CATATAN_HILANG;
+  // Pembelian aset tidak boleh hilang jika penjualannya masih ada
+  const berkurang = {};
+  daftar.map(pengaruhAset).filter(Boolean).forEach((a) => { berkurang[a.kode] = (berkurang[a.kode] || 0) + a.unit; });
+  if (Object.entries(berkurang).some(([kode, unit]) => unit > unitDimiliki(kode))) {
+    return { gagal: true, judul: "Belum dihapus", rincian: "Ada pembelian aset yang sebagian sudah dijual. Hapus juga catatan jualnya." };
+  }
+  await tulisBertahap(daftar, tulisHapus);
+  return {
+    judul: "🗑️ " + daftar.length + " catatan uang dihapus",
+    rincian: "Saldo dihitung ulang",
+    batalkan: () => kembalikanBanyak(daftar)
+  };
+}
+
+async function kembalikanCatatan(t) {
+  if ((await getDoc(doc(koleksiUang(user.uid, "transaksi"), t.id))).exists()) return;
   const a = pengaruhAset(t);
   if (a !== null && -a.unit > unitDimiliki(a.kode)) throw new Error("asetnya sudah tidak cukup");
-  const asal = t.tugas ? tugas.find((x) => x.id === t.tugas) : undefined;
-  if (asal && !asal.selesai) throw new Error("tugasnya sudah dibuka lagi");
-  await tulis((batch) => {
-    tulisTransaksi(batch, user.uid, id, t, idKantong());
-    if (t.createdAt) batch.update(ref, { createdAt: t.createdAt });   // urutannya di Riwayat tetap
-    if (asal) batch.update(doc(koleksiUang(user.uid, "tasks"), asal.id), { modalTercatat: { jumlah: t.jumlah, kantong: t.kantong } });
-  });
+  if (tugasDibukaLagi(t)) throw new Error("tugasnya sudah dibuka lagi");
+  await tulis((batch) => tulisKembali(batch, t));
+}
+
+// Yang sudah kembali dilewati, jadi aman dicoba lagi jika sambungannya putus di tengah
+async function kembalikanBanyak(semua) {
+  const daftar = semua.filter((t) => !transaksi.some((x) => x.id === t.id));
+  const bertambah = {};
+  daftar.map(pengaruhAset).filter(Boolean).forEach((a) => { bertambah[a.kode] = (bertambah[a.kode] || 0) + a.unit; });
+  if (Object.entries(bertambah).some(([kode, unit]) => -unit > unitDimiliki(kode))) throw new Error("asetnya sudah tidak cukup");
+  if (daftar.some(tugasDibukaLagi)) throw new Error("ada tugas yang sudah dibuka lagi");
+  await tulisBertahap(daftar, tulisKembali);
+}
+
+const tugasAsal = (t) => (t.tugas ? tugas.find((x) => x.id === t.tugas) : undefined);
+const tugasDibukaLagi = (t) => tugasAsal(t)?.selesai === false;
+
+function tulisKembali(batch, { id, dibuat, ...t }) {
+  tulisTransaksi(batch, user.uid, id, t, idKantong());
+  if (t.createdAt) batch.update(doc(koleksiUang(user.uid, "transaksi"), id), { createdAt: t.createdAt });   // urutannya di Riwayat tetap
+  const asal = tugasAsal(t);
+  if (asal) batch.update(doc(koleksiUang(user.uid, "tasks"), asal.id), { modalTercatat: { jumlah: t.jumlah, kantong: t.kantong } });
+}
+
+// Satu catatan bisa mengubah enam dokumen, dan satu paket paling banyak 500
+async function tulisBertahap(daftar, isi) {
+  for (let i = 0; i < daftar.length; i += 80) {
+    await tulis((batch) => daftar.slice(i, i + 80).forEach((t) => isi(batch, t)));
+  }
 }
 
 async function buatKantongLewatObrolan({ nama, ikon, saldo, target }) {
@@ -378,20 +445,45 @@ async function ubahKantongLewatObrolan({ nama, ubah }, id = cocokkanKantong(nama
   if (ubah.nama && kantong.some((x) => x.id !== id && x.nama.toLowerCase() === ubah.nama.toLowerCase())) {
     return { gagal: true, judul: "Kantong \"" + ubah.nama + "\" sudah ada" };
   }
-  const simpanIsi = (isi) => tulis((batch) => batch.update(doc(koleksiUang(user.uid, "kantong"), id), isi));
-  const lama = Object.fromEntries(Object.keys(ubah).map((kolom) => [kolom, k[kolom] ?? null]));
-  await simpanIsi(ubah);
-  const jadi = { ...k, ...ubah };
+  const { saldo = k.saldo, ...isiBaru } = ubah;
+  const refKantong = doc(koleksiUang(user.uid, "kantong"), id);
+  const lama = Object.fromEntries(Object.keys(isiBaru).map((kolom) => [kolom, k[kolom] ?? null]));
+  // Saldo selalu berasal dari catatan, jadi selisihnya dicatat. saldoAwal: tidak dihitung sebagai belanja atau pemasukan
+  const selisih = saldo - k.saldo;
+  const refSaldo = doc(koleksiUang(user.uid, "transaksi"));
+  const penyesuaian = { jenis: selisih > 0 ? "masuk" : "keluar", jumlah: Math.abs(selisih), kantong: id, tanggal: kunciTanggal(new Date()),
+                        catatan: "Penyesuaian saldo", saldoAwal: true };
+  if (selisih === 0 && Object.keys(isiBaru).length === 0) return { judul: "Saldo " + k.nama + " memang sudah " + formatRupiah(saldo) };
+  await tulis((batch) => {
+    if (Object.keys(isiBaru).length > 0) batch.update(refKantong, isiBaru);
+    if (selisih !== 0) tulisTransaksi(batch, user.uid, refSaldo.id, penyesuaian, idKantong());
+  });
+  const jadi = { ...k, ...isiBaru };
   return {
     judul: "✏️ " + jadi.ikon + " " + jadi.nama,
-    rincian: [ubah.nama ? "Sebelumnya \"" + k.nama + "\"" : "", jadi.target ? "Target " + formatRupiah(jadi.target) : "Tanpa target"].filter(Boolean).join(" · "),
-    batalkan: () => simpanIsi(lama)
+    rincian: [ubah.nama ? "Sebelumnya \"" + k.nama + "\"" : "", selisih !== 0 ? "Saldo " + formatRupiah(k.saldo) + " → " + formatRupiah(saldo) : "",
+      jadi.target ? "Target " + formatRupiah(jadi.target) : "Tanpa target"].filter(Boolean).join(" · "),
+    batalkan: async () => {
+      const masihAda = selisih !== 0 && (await getDoc(refSaldo)).exists();
+      await tulis((batch) => {
+        if (Object.keys(lama).length > 0) batch.update(refKantong, lama);
+        if (masihAda) buangTransaksi(batch, user.uid, refSaldo.id, penyesuaian, idKantong());
+      });
+    }
   };
 }
 
 // Kantong tidak punya Sampah, jadi selalu ditanyakan dulu
-async function hapusKantongLewatObrolan({ nama }, id = cocokkanKantong(nama, kantong)) {
+async function hapusKantongLewatObrolan({ nama, semua }, id = cocokkanKantong(nama, kantong)) {
   if (kantong.length === 0) return BELUM_ADA_KANTONG;
+  if (semua) {
+    const daftar = [...kantong];
+    return tanyaYakin("Hapus semua kantong (" + daftar.length + ")?", "Saldonya hilang dari total uangmu dan kantongnya TIDAK BISA dikembalikan. Riwayat transaksinya tetap ada.",
+      daftar.map((k) => ({ teks: k.ikon + " " + k.nama, rincian: formatRupiah(k.saldo) })), "Ya, hapus semua", async () => {
+        await tulis((batch) => daftar.filter((k) => cariKantong(k.id)).forEach((k) => batch.delete(doc(koleksiUang(user.uid, "kantong"), k.id))));
+        return { judul: "🗑️ " + daftar.length + " kantong dihapus" };
+      });
+  }
   const k = cariKantong(id);
   if (!k) return tanyaKantong("Kantong mana yang dihapus?", kantong, (idBaru) => hapusKantongLewatObrolan({ nama }, idBaru));
   return {
@@ -421,7 +513,24 @@ async function lihatUang({ tentang }) {
     if (batasBelanja === 0) return { judul: "Belum ada batas belanja", rincian: "Coba bilang \"batas belanja 500 ribu per minggu\"." };
     return { judul: "Batas belanja " + PERIODE[batasPeriode].ini, rincian: kalimatBatas() };
   }
+  if (tentang.startsWith("uang_")) {
+    const rentang = tentang.replace("uang_", "");
+    const { mulai, sampai } = batasRentang(rentang);
+    const daftar = transaksi.filter((t) => t.jenis !== "pindah" && !t.saldoAwal && t.tanggal >= mulai && t.tanggal <= sampai);
+    const jumlah = (jenis) => formatRupiah(daftar.filter((t) => t.jenis === jenis).reduce((n, t) => n + t.jumlah, 0));
+    return {
+      judul: "Keluar " + jumlah("keluar") + ", masuk " + jumlah("masuk") + " " + NAMA_RENTANG[rentang],
+      rincian: belumLengkap(mulai) ? "Dihitung dari " + transaksi.length + " catatan terbaru." : daftar.length > MAKS_PILIHAN ? "Menampilkan " + MAKS_PILIHAN + " dari " + daftar.length + " catatan." : "",
+      daftar: daftar.slice(0, MAKS_PILIHAN).map((t) => ({ teks: namaCatatan(t), rincian: (t.jenis === "masuk" ? "+" : "−") + formatRupiah(t.jumlah) + " · " + formatTanggal(t.tanggal) }))
+    };
+  }
   const k = kekayaan();
+  if (tentang === "aset") {
+    return {
+      judul: k.aset.length === 0 ? "Belum ada aset" : "Asetmu",
+      daftar: k.aset.map((a) => ({ teks: a.nama, rincian: formatUnit(a.unit) + " " + DAFTAR_ASET[a.kode].satuan + (a.nilai === null ? "" : " · " + formatRupiah(a.nilai)) }))
+    };
+  }
   if (kantong.length === 0 && k.aset.length === 0) return { ...BELUM_ADA_KANTONG, gagal: false };
   return {
     judul: (k.aset.length === 0 ? "Total uangmu " : k.lengkap ? "Total kekayaanmu " : "Total tanpa aset yang belum ada harganya ") + formatRupiah(k.total),
@@ -849,7 +958,7 @@ function bukaCatatan(t, idPilihan) {
 // Isi kartu rincian: [label, isi]. Yang tidak dimiliki catatan ini tidak ditampilkan.
 function isiRincian(t) {
   const aset = pengaruhAset(t);
-  const jenis = aset !== null ? (aset.unit < 0 ? "Jual aset" : "Tambah aset") : t.saldoAwal ? "Saldo awal" : NAMA_JENIS[t.jenis];
+  const jenis = aset !== null ? (aset.unit < 0 ? "Jual aset" : "Tambah aset") : t.saldoAwal ? (t.catatan === "Penyesuaian saldo" ? t.catatan : "Saldo awal") : NAMA_JENIS[t.jenis];
   const isi = [["Jenis", jenis]];
   if (t.jenis === "pindah") isi.push(["Dari", namaKantong(t.kantong)], ["Ke", namaKantong(t.keKantong)]);
   else isi.push([aset === null ? "Kantong" : "Aset", namaKantong(t.kantong)]);

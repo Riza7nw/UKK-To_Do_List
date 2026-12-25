@@ -153,7 +153,8 @@ test("obrolan: mengubah, menghapus, kantong, aset, batas, dan pengaturan", () =>
   assert.deepEqual(satu({ aksi: "buatKantong", nama: "Jajan", ikon: "🦄", saldo: 50000 }),
     { aksi: "buatKantong", nama: "Jajan", ikon: "💰", target: null, saldo: 50000 });
   assert.deepEqual(satu({ aksi: "ubahKantong", nama: "Jajan", target: 0 }).ubah, { target: null });
-  assert.equal(satu({ aksi: "ubahKantong", nama: "Jajan", saldo: 9 }), null);
+  assert.deepEqual(satu({ aksi: "ubahKantong", nama: "Jajan", saldo: 0 }).ubah, { saldo: 0 });
+  assert.equal(satu({ aksi: "ubahKantong", nama: "Jajan", saldo: -9 }), null);
   assert.equal(satu({ aksi: "hapusKantong" }), null);
 
   assert.deepEqual(satu({ aksi: "aset", jenis: "beli", kode: "EMAS", banyak: 0.5, semua: true }), { aksi: "aset", jenis: "beli", kode: "EMAS",
@@ -166,6 +167,28 @@ test("obrolan: mengubah, menghapus, kantong, aset, batas, dan pengaturan", () =>
   assert.equal(satu({ aksi: "pengaturan", tema: "biru" }), null);
   assert.equal(bacaObrolan('{"balasan":"Sudah kuganti ya","aksi":[]}', KAMIS), null);
   assert.ok(bacaObrolan('{"balasan":"Kalau sudah diatur, notifikasinya datang tiap pagi.","aksi":[]}', KAMIS));
+});
+
+test("obrolan: banyak data sekaligus, fokus, dan penolakan lama", () => {
+  const satu = (a, teks = "x") => bacaObrolan(JSON.stringify({ balasan: "", aksi: [a] }), KAMIS, "PESAN TERBARU:\n" + teks)?.aksi[0] ?? null;
+  assert.deepEqual(satu({ aksi: "banyakTugas", lakukan: "hapus", yang: "selesai", kategori: "Sekolah" }),
+    { aksi: "banyakTugas", lakukan: "hapus", yang: "selesai", kategori: "Sekolah" });
+  for (const kabur of [{ lakukan: "hapus" }, { yang: "semua" }, { lakukan: "hapus", yang: "penting" }, { lakukan: "geser", yang: "hari_ini" }]) {
+    assert.equal(satu({ aksi: "banyakTugas", ...kabur }), null);   // tidak ditebak menjadi "semua"
+  }
+  const geser = { aksi: "banyakTugas", lakukan: "geser", yang: "hari_ini", geserHari: 1 };
+  assert.equal(satu(geser, "undur semua tugas hari ini ke besok").deadline, "2026-12-25");
+  assert.equal(satu(geser, "undur sehari").geserHari, 1);
+  assert.deepEqual(satu({ aksi: "banyakUang", rentang: "bulan_ini", jenis: "x" }), { aksi: "banyakUang", rentang: "bulan_ini", jenis: "", cari: "" });
+  assert.equal(satu({ aksi: "banyakUang" }), null);
+  assert.deepEqual(satu({ aksi: "hapusTugas", judul: "les", permanen: true }), { aksi: "hapusTugas", judul: "les", permanen: true });
+  assert.deepEqual(satu({ aksi: "fokus", judul: "les", menit: 9999 }), { aksi: "fokus", judul: "les", menit: 0 });
+  assert.equal(satu({ aksi: "buka", halaman: "https://x" }), null);
+  assert.deepEqual([satu({ aksi: "keluar" }), satu({ aksi: "hapusKantong", semua: true })], [{ aksi: "keluar" }, { aksi: "hapusKantong", nama: "", semua: true }]);
+
+  // Penolakan lama tidak ikut dikirim, dan penolakan baru ditanyakan sekali lagi
+  assert.equal(rapikanPercakapan([{ dari: "asisten", teks: "Aku belum bisa menghapus tugas" }, { dari: "aku", teks: "hapus les" }]), "PESAN TERBARU:\nhapus les");
+  assert.equal(obrolanJanggal({ balasan: "Maaf, belum bisa lewat asisten", aksi: [] }, "PESAN TERBARU:\nhapus semua"), true);
 });
 
 function dbPalsu(data = {}) {

@@ -37,13 +37,15 @@ export function siapkanFokus(user, aksiHalaman) {
   tampilkan();
 }
 
-export function bukaFokus(t) {
+// detik = langsung dimulai selama itu. Harus dari ketukan pengguna, supaya iPhone mengizinkan suaranya.
+export function bukaFokus(t, detik = 0) {
   sesi = { uid: uid, id: t.id, judul: t.judul, menit: 0, sampai: 0, sisa: 0 };   // menit 0 = belum dimulai
   let terakhir = null;
   try { terakhir = Number(localStorage.getItem(KUNCI_LAMA)); } catch (err) { /* tidak bisa diakses */ }
-  isiLama(terakhir >= 1 && terakhir <= PALING_LAMA ? terakhir : 25 * 60);
+  isiLama(detik || (terakhir >= 1 && terakhir <= PALING_LAMA ? terakhir : 25 * 60));
   jendela.showModal();
   tampilkan();
+  if (detik) ambil("formFokus").requestSubmit();
 }
 
 // 1500000 → "25:00", 5400000 → "1:30:00"

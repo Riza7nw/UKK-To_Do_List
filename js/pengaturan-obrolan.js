@@ -1,13 +1,33 @@
 // =========================================================
-// pengaturan-obrolan.js — mengubah tema, penutup nominal, dan pengingat lewat obrolan asisten
+// pengaturan-obrolan.js — mengubah tema, penutup nominal, dan pengingat, membuka halaman,
+// serta keluar dari akun lewat obrolan asisten
 // =========================================================
+import { tanyaYakin } from "./bantu.js";
 import { daftarkanAksi } from "./obrolan.js";
 import { aturSensor, sedangDisensor } from "./sensor.js";
+import { keluar } from "./umum.js";
 
 const lonceng = document.getElementById("btnPengingat");
 const NAMA_TEMA = { terang: "selalu terang", gelap: "selalu gelap", otomatis: "mengikuti waktu" };
 
-daftarkanAksi({ pengaturan: aturLewatObrolan });
+daftarkanAksi({
+  pengaturan: aturLewatObrolan, buka: bukaLewatObrolan,
+  keluar: async () => tanyaYakin("Keluar dari TugasKu?", "Kamu bisa masuk lagi kapan saja.", [], "Ya, keluar", async () => {
+    await keluar();
+    return { judul: "Sampai jumpa 👋" };
+  })
+});
+
+const NAMA_HALAMAN = { tugas: "Tugas", papan: "Papan", kalender: "Kalender", keuangan: "Keuangan", statistik: "Statistik" };
+const TOMBOL_HALAMAN = { tugas: "btnDaftar", papan: "btnPapan", kalender: "btnKalender" };
+
+async function bukaLewatObrolan({ halaman }) {
+  const tombol = TOMBOL_HALAMAN[halaman];
+  location.hash = tombol ? "tugas" : halaman;   // panel.js yang memindahkannya
+  if (tombol) document.getElementById(tombol).click();
+  document.getElementById("dialogObrolan").close();
+  return { judul: "Membuka " + NAMA_HALAMAN[halaman] };
+}
 
 // isi = { tema, sensor, pengingat }, hanya yang diminta
 async function aturLewatObrolan(isi) {

@@ -8,7 +8,7 @@
 //   { waktu, dari: "kartu", judul, rincian, gagal, daftar, keadaan, sebutan }
 // =========================================================
 import { bangunkanAsisten, hubungiAsisten, siapkanMikrofon } from "./asisten.js";
-import { buatElemen, formatWaktuDekat, kunciTanggal } from "./bantu.js";
+import { buatElemen, formatWaktuDekat, kunciTanggal, tanyaYakin } from "./bantu.js";
 import { db } from "./firebase.js";
 import { gerakBalasan, gerakBatal, gerakKartu, gerakMenunggu, gerakRiwayat, gerakTerkirim, geserHalus } from "./gerak-obrolan.js";
 import { siapkanSensor, tutupiNominal } from "./sensor.js";
@@ -42,6 +42,14 @@ let menunggu = null;        // gelembung titik-titik selama jawaban ditunggu
 export function daftarkanAksi(aksi) {
   Object.assign(penangan, aksi);
 }
+
+daftarkanAksi({
+  hapusObrolan: async () => tanyaYakin("Hapus riwayat chat?", "Tugas dan catatan uangmu tidak ikut terhapus.", [], "Ya, hapus", async () => {
+    riwayat = [];
+    gambarRiwayat();
+    return { judul: "Riwayat chat dihapus" };
+  })
+});
 
 bukaHalaman((u) => {
   user = u;
@@ -228,7 +236,7 @@ async function kirim() {
   btnKirim.disabled = false;
 }
 
-const kunciAksi = (aksi) => [aksi.aksi, aksi.jumlah || (aksi.judul || aksi.nama || aksi.cari || aksi.kode || "").toLowerCase()].join(" ");
+const kunciAksi = (aksi) => [aksi.aksi, aksi.jumlah || (aksi.judul || aksi.nama || aksi.cari || aksi.kode || "").toLowerCase(), aksi.lakukan, aksi.yang || aksi.rentang].join(" ");
 
 function aturPilihan(bolehDipilih) {
   isi.querySelectorAll(".kartu-pilihan button").forEach((tombol) => {
@@ -241,7 +249,7 @@ async function kerjakan(aksi) {
   const wadah = buatWadah();
   wadah.dataset.kunci = kunciAksi(aksi);
   const entri = catat({ dari: "kartu", judul: "", keadaan: "belum dicatat",
-                        sebutan: nama + ": " + (aksi.judul || aksi.catatan || aksi.tentang || aksi.nama || aksi.cari || aksi.kode || "") });
+                        sebutan: nama + ": " + (aksi.judul || aksi.catatan || aksi.tentang || aksi.nama || aksi.cari || aksi.kode || [aksi.lakukan, aksi.yang || aksi.rentang].filter(Boolean).join(" ")) });
   await gambarHasil(wadah, () => penangan[nama](aksi), entri);
 }
 

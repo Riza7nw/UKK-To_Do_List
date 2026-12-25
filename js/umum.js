@@ -31,18 +31,20 @@ onAuthStateChanged(auth, (user) => {
 });
 
 document.getElementById("btnLogout").addEventListener("click", () => {
-  tampilkanKonfirmasi("Keluar dari TugasKu?", "Kamu bisa masuk lagi kapan saja.", async () => {
-    try {
-      const batasWaktu = new Promise((lanjut) => setTimeout(lanjut, 3000));   // jaringan jelek → tetap keluar
-      await Promise.race([matikanPengingat(pengguna.uid), batasWaktu]);
-    } catch (err) {
-      console.warn("Pengingat belum terhapus dari server:", err);
-    }
-    await hapusSalinanLokal();   // sebelum signOut, karena setelah itu halaman langsung berpindah
-    await signOut(auth);
-    window.location.href = "index.html";
-  });
+  tampilkanKonfirmasi("Keluar dari TugasKu?", "Kamu bisa masuk lagi kapan saja.", keluar);
 });
+
+export async function keluar() {
+  try {
+    const batasWaktu = new Promise((lanjut) => setTimeout(lanjut, 3000));   // jaringan jelek → tetap keluar
+    await Promise.race([matikanPengingat(pengguna.uid), batasWaktu]);
+  } catch (err) {
+    console.warn("Pengingat belum terhapus dari server:", err);
+  }
+  await hapusSalinanLokal();   // sebelum signOut, karena setelah itu halaman langsung berpindah
+  await signOut(auth);
+  window.location.href = "index.html";
+}
 
 // ---------------- Offline ----------------
 // Saat offline, Firestore menyimpan perubahan di perangkat dan baru mengirimnya setelah
