@@ -2,7 +2,7 @@
 // keuangan.js — logika panel Keuangan (dashboard.html#keuangan)
 // Fitur: kantong uang, uang masuk / keluar / pindah, riwayat, modal tugas
 // =========================================================
-import { db } from "./firebase.js";
+import { adaDokumen, db } from "./firebase.js";
 import { bisaDibuka, buatElemen, cocokKata, cocokkanKantong, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang, tanyaYakin, waktuCatat } from "./bantu.js";
 import { bacaFilePindahan, bacaPersen, bacaRupiah, butuhModal, formatRupiah, pengaruh, periksaBatas, ringkasBulan } from "./uang.js";
 import { siapkanAsisten } from "./asisten.js";
@@ -14,7 +14,7 @@ import { gambarKekayaan, kekayaan, siapkanKekayaan, terimaProfil, unitDimiliki }
 import { buangTransaksi, gantiTransaksi, kabariBatas, koleksiUang, tulisTransaksi } from "./dompet.js";
 import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast, tungguJikaOnline } from "./umum.js";
 import {
-  doc, getDoc, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where, writeBatch
+  doc, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const ambil = (id) => document.getElementById(id);
@@ -259,7 +259,7 @@ async function catatLewatObrolan(u, dari = cocokkanKantong(u.kantong, kantong), 
     rincian: tempat + " · " + formatTanggal(t.tanggal) + peringatan,
     batalkan: async () => {
       // Sudah dihapus dari Riwayat → jangan mengembalikan uangnya dua kali
-      if ((await getDoc(ref)).exists()) await tulis((batch) => buangTransaksi(batch, user.uid, ref.id, t, idKantong()));
+      if (await adaDokumen(ref)) await tulis((batch) => buangTransaksi(batch, user.uid, ref.id, t, idKantong()));
     }
   };
 }
@@ -384,7 +384,7 @@ async function hapusBanyak(ids) {
 }
 
 async function kembalikanCatatan(t) {
-  if ((await getDoc(doc(koleksiUang(user.uid, "transaksi"), t.id))).exists()) return;
+  if (await adaDokumen(doc(koleksiUang(user.uid, "transaksi"), t.id))) return;
   const a = pengaruhAset(t);
   if (a !== null && -a.unit > unitDimiliki(a.kode)) throw new Error("asetnya sudah tidak cukup");
   if (tugasDibukaLagi(t)) throw new Error("tugasnya sudah dibuka lagi");
@@ -464,7 +464,7 @@ async function ubahKantongLewatObrolan({ nama, ubah }, id = cocokkanKantong(nama
     rincian: [ubah.nama ? "Sebelumnya \"" + k.nama + "\"" : "", selisih !== 0 ? "Saldo " + formatRupiah(k.saldo) + " → " + formatRupiah(saldo) : "",
       jadi.target ? "Target " + formatRupiah(jadi.target) : "Tanpa target"].filter(Boolean).join(" · "),
     batalkan: async () => {
-      const masihAda = selisih !== 0 && (await getDoc(refSaldo)).exists();
+      const masihAda = selisih !== 0 && await adaDokumen(refSaldo);
       await tulis((batch) => {
         if (Object.keys(lama).length > 0) batch.update(refKantong, lama);
         if (masihAda) buangTransaksi(batch, user.uid, refSaldo.id, penyesuaian, idKantong());

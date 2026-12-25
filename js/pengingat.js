@@ -6,6 +6,7 @@ import { db } from "./firebase.js";
 import { mulaiDering, sedangBerdering } from "./dering.js";
 import { fokusBaruBerdering } from "./fokus.js";
 import { KUNCI_PUBLIK } from "./kunci-notifikasi.js";
+import { tungguJikaOnline } from "./umum.js";
 import {
   deleteField, doc, setDoc, updateDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -138,7 +139,7 @@ export async function matikanPengingat(uid) {
   await langganan.unsubscribe();
   gambarTombol(false);
   if (navigator.onLine) {
-    await updateDoc(doc(db, "users", uid), { ["perangkat." + id]: deleteField() });
+    await tungguJikaOnline(updateDoc(doc(db, "users", uid), { ["perangkat." + id]: deleteField() }));
   }
 }
 
@@ -159,10 +160,10 @@ async function ambilLangganan() {
 async function simpanPerangkat(uid, langganan) {
   const { endpoint, keys } = langganan.toJSON();
   const id = await idPerangkat(langganan);
-  await setDoc(doc(db, "users", uid), {
+  await tungguJikaOnline(setDoc(doc(db, "users", uid), {
     pengingat: true,
     perangkat: { [id]: { endpoint: endpoint, p256dh: keys.p256dh, auth: keys.auth } }
-  }, { merge: true });
+  }, { merge: true }));
 }
 
 // Nama pendek dan tetap untuk satu perangkat, dihitung dari alamat kirimnya

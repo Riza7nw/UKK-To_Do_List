@@ -271,7 +271,7 @@ formTugas.addEventListener("submit", async (e) => {
 async function tambahTugasBernomor(data, idAsal) {
   const userRef = doc(db, "users", user.uid);
 
-  return runTransaction(db, async (tx) => {
+  const idBaru = await runTransaction(db, async (tx) => {
     if (idAsal) {
       const asal = await tx.get(dokumenTugas(idAsal));
       const masihPerlu = asal.exists() && asal.data().selesai && !asal.data().penerus;
@@ -305,6 +305,16 @@ async function tambahTugasBernomor(data, idAsal) {
     }
     return idTugas;
   });
+
+  // runTransaction hanya menulis ke server. Kabar dari server bisa terlambat, misalnya setelah aplikasi
+  // lama di latar belakang, jadi ditulis juga di perangkat supaya tugasnya langsung tampil.
+  if (idBaru !== null) {
+    const batch = writeBatch(db);
+    batch.set(dokumenTugas(idBaru), data, { merge: true });
+    if (idAsal) batch.set(dokumenTugas(idAsal), { penerus: idBaru }, { merge: true });
+    batch.commit().catch((err) => console.warn("Tugas baru belum tampil di perangkat:", err));
+  }
+  return idBaru;
 }
 
 // Ubah tampilan form: mode Tambah atau mode Edit

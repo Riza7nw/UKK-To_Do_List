@@ -49,10 +49,25 @@ export async function keluar() {
 // ---------------- Offline ----------------
 // Saat offline, Firestore menyimpan perubahan di perangkat dan baru mengirimnya setelah
 // tersambung lagi. Janjinya tidak selesai sampai saat itu, jadi tidak perlu ditunggu.
-export function tungguJikaOnline(janji) {
-  if (navigator.onLine) return janji;
-  janji.catch((err) => tampilkanToast("Gagal mengirim perubahan: " + err.message, true));
-  return Promise.resolve();
+// Kadang HP merasa online padahal sambungan ke server macet, jadi menunggunya dibatasi.
+const BATAS_TUNGGU = 3000;
+let serverMacet = false;
+
+export async function tungguJikaOnline(janji) {
+  let ditinggal = !navigator.onLine;
+  janji.then(() => { serverMacet = false; }, (err) => {
+    serverMacet = false;   // menolak pun berarti server menjawab
+    if (ditinggal) tampilkanToast("Gagal mengirim perubahan: " + err.message, true);
+  });
+  if (ditinggal) return;
+
+  // Setelah sekali macet, perubahan berikutnya tidak perlu menunggu selama itu lagi
+  const batas = new Promise((lanjut) => setTimeout(() => {
+    ditinggal = true;
+    serverMacet = true;
+    lanjut();
+  }, serverMacet ? 300 : BATAS_TUNGGU));
+  await Promise.race([janji.then(() => {}), batas]);
 }
 
 function tampilkanStatusInternet() {

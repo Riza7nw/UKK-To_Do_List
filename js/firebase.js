@@ -5,7 +5,7 @@
 import { app, auth } from "./akun.js";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  waitForPendingWrites, terminate, clearIndexedDbPersistence
+  waitForPendingWrites, terminate, clearIndexedDbPersistence, getDoc, getDocFromCache
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 export { auth };
@@ -19,6 +19,13 @@ export const db = initializeFirestore(app, {
 // Menunggu semua perubahan di perangkat sampai ke server
 export function tungguTerkirim() {
   return waitForPendingWrites(db);
+}
+
+// Masih adakah dokumen ini? Jika server tidak segera menjawab, dilihat dari salinan di perangkat.
+export async function adaDokumen(ref) {
+  const batas = new Promise((lanjut) => setTimeout(() => lanjut(null), 3000));
+  const snap = await Promise.race([getDoc(ref), batas]) || await getDocFromCache(ref).catch(() => null);
+  return snap !== null && snap.exists();
 }
 
 // Dipanggil saat logout: hapus salinan tugas dari perangkat, supaya tidak tertinggal

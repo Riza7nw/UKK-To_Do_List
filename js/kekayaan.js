@@ -2,7 +2,7 @@
 // kekayaan.js — aset, total kekayaan, dan level di panel Keuangan
 // Disimpan di users/{uid}: aset { BTC: { unit, modal } }, rekorUang, dan capaianLevel { 3: "2026-12-25" }
 // =========================================================
-import { db } from "./firebase.js";
+import { adaDokumen, db } from "./firebase.js";
 import { DAFTAR_ASET, LEVEL, bacaUnit, formatUnit, hitungKekayaan, hitungLevel, idAset, modalTerjual, nilaiUnit } from "./aset.js";
 import { bisaDibuka, buatElemen, cocokkanKantong, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang } from "./bantu.js";
 import { bacaRupiah, formatRupiah } from "./uang.js";
@@ -11,7 +11,7 @@ import { rupiahLayar, sedangDisensor } from "./sensor.js";
 import { buangTransaksi, koleksiUang, tulisTransaksi } from "./dompet.js";
 import { daftarkanAksi } from "./obrolan.js";
 import { tampilkanToast } from "./umum.js";
-import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const ambil = (id) => document.getElementById(id);
 const dialogAset  = ambil("dialogAset");
@@ -292,7 +292,7 @@ async function asetLewatObrolan(a, idTempat) {
     judul: "✅ " + teks,
     rincian: rincian.join(" · "),
     batalkan: async () => {
-      if (!(await getDoc(ref)).exists()) return;   // sudah dihapus dari Riwayat
+      if (!await adaDokumen(ref)) return;   // sudah dihapus dari Riwayat
       if (!jual && unitDimiliki(a.kode) < unit) throw new Error("sebagian sudah dijual");
       await paksa((batch) => buangTransaksi(batch, uid, ref.id, t, idKantong()));
     }
