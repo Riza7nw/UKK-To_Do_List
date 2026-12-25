@@ -666,7 +666,9 @@ option {
 }
 
 /* ---------- 3b. HIASAN MUSIMAN: <html data-musim="..."> dipasang oleh js/tema.js menurut tanggal ---------- */
-.salju, .santa, .cemara, .orang-salju, .pohon-natal, .kado, .salju-atap { display: none; }
+.salju, .santa, .cemara, .orang-salju, .pohon-natal, .kado, .salju-atap,
+.kembang-api, .konfeti, .angka-tahun,
+.hujan, .genangan, .katak, .pelangi { display: none; }
 
 /* --- Natal (Desember): bukit bersalju, tanpa bunga dan kupu-kupu --- */
 :root[data-musim="natal"] {
@@ -685,7 +687,7 @@ option {
 [data-musim="natal"] :is(.salju, .santa, .cemara, .orang-salju, .pohon-natal, .kado, .salju-atap) { display: block; }
 [data-musim="natal"] :is(.pohon, .bunga, .kupu, .layang, .balon, .kunang, .lampion, .pesawat-lewat) { display: none; }
 
-.salju {
+.salju, .hujan, .konfeti {
   position: fixed;
   inset: 0 0 auto;
   z-index: -1;
@@ -730,6 +732,83 @@ option {
 .bintang-pohon { transform-box: fill-box; transform-origin: 50% 50%; animation: bintang-denyut 2.4s ease-in-out infinite; }
 @keyframes kelip  { 50% { opacity: .2; } }
 @keyframes bintang-denyut { 50% { transform: scale(1.25); } }
+
+/* --- Tahun Baru (31 Desember – 3 Januari): konfeti, angka tahun, kembang api saat malam --- */
+[data-musim="tahun-baru"] .konfeti { display: block; }
+[data-musim="tahun-baru"] .angka-tahun { display: flex; }
+[data-musim="tahun-baru"][data-waktu="malam"] .kembang-api { display: block; }
+[data-musim="tahun-baru"] :is(.lampion, .bintang-jatuh, .layang) { display: none; }
+
+.kembang-api { position: fixed; z-index: -3; margin-left: -50px; pointer-events: none; opacity: 0; animation: meletus 4s ease-out infinite; }
+@keyframes meletus {
+  0%       { transform: scale(.05); opacity: 0; }
+  3%       { opacity: 1; }
+  28%      { transform: scale(1); opacity: 1; }
+  52%, to  { transform: translateY(16px) scale(1.12); opacity: 0; }
+}
+
+.konfeti i { position: absolute; top: 0; width: 6px; height: 10px; border-radius: 2px; animation: konfeti-jatuh 10s linear infinite; }
+@keyframes konfeti-jatuh {
+  from { transform: translate(0, -14px) rotate3d(1, .4, .6, 0turn); }
+  50%  { transform: translate(22px, calc(var(--horison) * .5)) rotate3d(1, .4, .6, 2turn); }
+  to   { transform: translate(-8px, calc(var(--horison) + 40px)) rotate3d(1, .4, .6, 4turn); }
+}
+
+.angka-tahun { left: 25%; bottom: -14px; gap: 3px; font-size: 58px; font-weight: 800; line-height: 1; }
+.angka-tahun b { transform-origin: 50% 100%; animation: goyang 2.6s ease-in-out infinite; text-shadow: 0 3px 0 rgba(20, 60, 50, .28); }
+.angka-tahun b:nth-child(1) { color: #ff6b6b; }
+.angka-tahun b:nth-child(2) { color: #ffd45e; }
+.angka-tahun b:nth-child(3) { color: #7cc8ff; }
+.angka-tahun b:nth-child(4) { color: #ffffff; }
+
+/* --- musim hujan (November, dan Januari – Maret): langit kelabu, genangan, katak berpayung --- */
+:root[data-musim="hujan"] {
+  --langit-atas:  #93acba;
+  --langit-bawah: #dbe8ea;
+  --awan:         #edf2f4;
+  --bukit-jauh:   #94c4ae;
+  --bukit-tengah: #5cab86;
+  --tanah:        #35906a;
+}
+:root[data-musim="hujan"][data-waktu="pagi"]  { --langit-atas: #a3b8c4; --langit-bawah: #ece6dd; }
+:root[data-musim="hujan"][data-waktu="sore"]  { --langit-atas: #b79a90; --langit-bawah: #ecd9c4; --awan: #e8dcd6; }
+:root[data-musim="hujan"][data-waktu="malam"] { --langit-atas: #0d1626; --langit-bawah: #263a55; --awan: #2c3c55; --bukit-jauh: #1f4356; --bukit-tengah: #163a42; --tanah: #0e2c30; }
+
+[data-musim="hujan"] :is(.hujan, .genangan, .katak) { display: block; }
+[data-musim="hujan"]:is([data-waktu="pagi"], [data-waktu="siang"]) .pelangi { display: block; }
+[data-musim="hujan"] :is(.balon, .burung, .layang, .kupu, .kunang, .lampion, .bintang-jatuh, .pesawat-lewat) { display: none; }
+[data-musim="hujan"] .bintang { opacity: .3; }
+[data-musim="hujan"] .matahari::before { display: none; }   /* matahari redup, tanpa sinar */
+
+.hujan i {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(transparent, #5f8398);
+  opacity: .6;
+  animation: rintik 1s linear infinite;
+}
+[data-waktu="malam"] .hujan i { background: linear-gradient(transparent, #a9c6e6); opacity: .5; }
+@keyframes rintik {
+  from { transform: translate(0, -30px) rotate(9deg); }
+  to   { transform: translate(calc(var(--horison) * -.16), calc(var(--horison) + 30px)) rotate(9deg); }
+}
+
+.genangan { bottom: -26px; height: 11px; border-radius: 50%; background: #9cc9d2; opacity: .8; }
+[data-waktu="malam"] .genangan { background: #34566e; }
+.genangan i { position: absolute; inset: 1px 30%; border: 1.5px solid #fff; border-radius: 50%; animation: riak 1.8s ease-out infinite; }
+@keyframes riak { from { transform: scale(.2); opacity: .9; } to { transform: scale(2); opacity: 0; } }
+
+.katak { left: 26%; bottom: -22px; width: 62px; transform-origin: 40% 100%; animation: lompat 5s ease-in-out infinite; }
+@keyframes lompat {
+  0%, 70%, 100% { transform: none; }
+  76%           { transform: scale(1.06, .92); }
+  84%           { transform: translateY(-16px) scale(.97, 1.04); }
+  92%           { transform: scale(1.05, .94); }
+}
+
+.pelangi { position: fixed; right: 4%; top: calc(var(--horison) - 210px); z-index: -3; width: 400px; opacity: .5; pointer-events: none; }
 
 /* --- matahari (mode gelap: bulan) --- */
 .matahari {
@@ -2698,7 +2777,12 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
   .orang-salju { left: 32%; width: 38px; }
   .pohon-natal { left: 50%; width: 52px; }
   .kado    { left: calc(50% + 44px); width: 38px; }
-  .halaman-uang :is(.santa, .orang-salju, .pohon-natal, .kado) { display: none !important; }   /* langit pendek, penuh angka */
+  .angka-tahun { left: 30%; font-size: 40px; }
+  .kembang-api { scale: .7; }
+  .genangan { scale: .6; }
+  .katak   { left: 34%; width: 46px; }
+  .pelangi { right: -12%; width: 280px; top: calc(var(--horison) - 160px); }
+  .halaman-uang :is(.santa, .orang-salju, .pohon-natal, .kado, .angka-tahun, .katak, .pelangi) { display: none !important; }   /* langit pendek, penuh angka */
   .layang  { left: 56%; width: 50px; }
   .pohon   { scale: .72; transform-origin: 50% 100%; }
   .balon-1 { left: 70%; width: 36px; top: calc(var(--horison) - 150px); }
@@ -2775,7 +2859,7 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
     animation: none !important;
   }
 
-  .pesawat-lewat, .burung, .kupu, .kunang, .lampion, .bintang-jatuh, .santa, .salju {
+  .pesawat-lewat, .burung, .kupu, .kunang, .lampion, .bintang-jatuh, .santa, .salju, .hujan, .konfeti, .kembang-api, .genangan i {
     display: none !important;
   }
 

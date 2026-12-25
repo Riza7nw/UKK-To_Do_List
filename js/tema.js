@@ -4,7 +4,7 @@
 // jadi layar tidak berkedip putih saat malam.
 // <html data-waktu="pagi | siang | sore | malam">  → warna langit, style.css bagian 1m
 // <html data-tema="terang | gelap">                → warna panel, style.css bagian 1l (gelap saat malam)
-// <html data-musim="natal">                        → hiasan musiman, style.css bagian 3b
+// <html data-musim="natal | tahun-baru | hujan">   → hiasan musiman, style.css bagian 3b
 // =========================================================
 
 // Bagian hari menurut jam perangkat. Dipakai juga untuk salam di app.js.
@@ -19,7 +19,11 @@ function waktuHari(sekarang) {
 // Hiasan musiman menurut tanggal perangkat, "bulan-tanggal". Hari besar yang tanggalnya
 // berpindah tiap tahun nanti ditulis lengkap dengan tahunnya.
 const MUSIM = [
-  { nama: "natal", mulai: "12-01", sampai: "12-31" }
+  { nama: "tahun-baru", mulai: "12-31", sampai: "12-31" },
+  { nama: "tahun-baru", mulai: "01-01", sampai: "01-03" },
+  { nama: "natal",      mulai: "12-01", sampai: "12-30" },
+  { nama: "hujan",      mulai: "11-01", sampai: "11-30" },
+  { nama: "hujan",      mulai: "01-04", sampai: "03-31" }
 ];
 
 // "" jika tidak ada hiasan musiman
@@ -30,6 +34,7 @@ function musimHari(sekarang) {
 }
 
 const WARNA_BILAH = { pagi: "#a9d8f3", siang: "#8fd3f4", sore: "#f7b58c", malam: "#0b1533" };
+const WARNA_BILAH_HUJAN = { pagi: "#a3b8c4", siang: "#93acba", sore: "#b79a90", malam: "#0d1626" };
 
 // Tombolnya berputar: otomatis → terang → gelap → otomatis
 const PILIHAN_TEMA = {
@@ -57,9 +62,10 @@ function waktuTampil() {
 function pasangTema() {
   const waktu = waktuTampil();
   document.documentElement.dataset.waktu = waktu;
-  document.documentElement.dataset.musim = musimHari(new Date());
+  const musim = musimHari(new Date());
+  document.documentElement.dataset.musim = musim;
   document.documentElement.dataset.tema = waktu === "malam" ? "gelap" : "terang";
-  document.querySelector('meta[name="theme-color"]').content = WARNA_BILAH[waktu];
+  document.querySelector('meta[name="theme-color"]').content = (musim === "hujan" ? WARNA_BILAH_HUJAN : WARNA_BILAH)[waktu];
 
   const tombol = document.getElementById("btnTema");
   if (tombol === null) return;   // halaman belum selesai dimuat

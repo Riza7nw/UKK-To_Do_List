@@ -135,6 +135,39 @@ const CEMARA = [[1.500, 40, -6], [13, 50, 0], [18, 34, -2], [59, 32, 4], [64, 46
 // Butir salju: [kiri %, ukuran px, lama jatuh detik, jeda detik]. Angkanya diacak tetap supaya tersebar rata.
 const SALJU = Array.from({ length: 34 }, (_, i) => [(i * 37 + 5) % 101, 3 + (i * 7) % 5, 8 + (i * 5) % 8, (i * 3.7) % 16]);
 
+// ---------- hiasan Tahun Baru dan musim hujan ----------
+// Kembang api: [kiri %, atas % dari langit, lebar px, warna, jeda detik]
+const KEMBANG_API = [[54, 30, 110, "#ffd45e", 0], [63, 8, 120, "#ff7aa8", 0.8], [74, 26, 150, "#6fd3ff", 1.6], [86, 40, 110, "#8ef0a8", 2.4], [93, 14, 100, "#ffb03a", 3.2]];
+const gambarKembangApi = (warna) => `
+  <svg viewBox="0 0 100 100" stroke="${warna}" fill="${warna}">
+    ${Array.from({ length: 12 }, (_, i) => `<g transform="rotate(${i * 30} 50 50)"><path stroke-width="2" stroke-linecap="round" d="M50 34V14"/><circle stroke="none" cx="50" cy="6" r="2.200"/></g>`).join("")}
+  </svg>`;
+const WARNA_KONFETI = ["#ff5a5a", "#ffd45e", "#3f8fd9", "#4fc98a", "#b07cf0"];
+const KONFETI = Array.from({ length: 28 }, (_, i) => [(i * 41 + 3) % 100, WARNA_KONFETI[i % 5], 7 + (i * 3) % 6, (i * 2.9) % 13]);
+
+// 31 Desember sudah menyambut tahun berikutnya
+const tahunDisambut = () => new Date().getFullYear() + (new Date().getMonth() === 11 ? 1 : 0);
+
+const HUJAN = Array.from({ length: 44 }, (_, i) => [(i * 29 + 7) % 106, 12 + (i * 5) % 12, 0.8 + (i % 5) * 0.12, (i * 0.37) % 1.4]);
+const GENANGAN = [[9, 92, 0], [35, 120, 0.7], [58, 80, 1.3], [82, 110, 0.4]];   // [kiri %, lebar px, jeda detik]
+const GAMBAR_PELANGI = `
+  <svg viewBox="0 0 400 205" fill="none" stroke-width="10">
+    <path stroke="#f0706a" d="M10 200a190 190 0 0 1 380 0"/><path stroke="#f7b35c" d="M20 200a180 180 0 0 1 360 0"/><path stroke="#f7e07a" d="M30 200a170 170 0 0 1 340 0"/>
+    <path stroke="#7fd09a" d="M40 200a160 160 0 0 1 320 0"/><path stroke="#74b6ea" d="M50 200a150 150 0 0 1 300 0"/><path stroke="#a78be0" d="M60 200a140 140 0 0 1 280 0"/>
+  </svg>`;
+// Katak berteduh di bawah payung
+const GAMBAR_KATAK = `
+  <svg viewBox="0 0 80 96">
+    <path fill="none" stroke="#7a5236" stroke-width="2.500" stroke-linecap="round" d="M52 20v56q0 6-5 5"/>
+    <path fill="#e23b3b" d="M20 32C22 10 40 6 52 6s30 6 28 26c-5-5-10-5-14 0-5-6-22-6-28 0-5-5-13-5-18 0z"/>
+    <path fill="#ff8a80" d="M38 32c1-14 7-24 14-26 7 2 13 12 14 26-5-6-22-6-28 0z"/>
+    <ellipse fill="#4c9e4f" cx="30" cy="80" rx="21" ry="14"/><ellipse fill="#a9d98a" cx="30" cy="85" rx="13" ry="8"/>
+    <path fill="#3d8a45" d="M6 92c0-8 10-9 13 0zM41 92c3-9 13-8 13 0z"/><path fill="none" stroke="#4c9e4f" stroke-width="5" stroke-linecap="round" d="M42 78l7-4"/>
+    <ellipse fill="#5cb35f" cx="30" cy="63" rx="17" ry="11"/><circle fill="#5cb35f" cx="20" cy="53" r="6.500"/><circle fill="#5cb35f" cx="40" cy="53" r="6.500"/>
+    <circle fill="#fff" cx="20" cy="52.500" r="4.200"/><circle fill="#fff" cx="40" cy="52.500" r="4.200"/><circle fill="#1f2d26" cx="21" cy="53" r="2.200"/><circle fill="#1f2d26" cx="39" cy="53" r="2.200"/>
+    <path fill="none" stroke="#1f5a33" stroke-width="1.800" stroke-linecap="round" d="M22 66q8 6 16 0"/>
+  </svg>`;
+
 // Letak pohon: [kiri %, lebar px, naik px dari kaki bukit]
 const POHON = [[2, 34, 34], [13.5, 42, 40], [17, 30, 38], [62, 28, 44], [65, 38, 40], [94, 40, 40]];
 const BUNGA = [[7, 44], [24, 34], [41, 46], [57, 36], [74, 44], [91, 38]];              // [kiri %, lebar px]
@@ -177,6 +210,9 @@ function gambarLatar() {
     <div class="balon balon-3"><div>${gambarBalon("#8a63d2", "#ffb3c7")}</div></div>
     <div class="burung">${ulangi(BURUNG, ([x, y, lebar], i) =>
       `<i style="left:${x}px; top:${y}px; width:${lebar}px; animation-delay:-${i * 0.17}s">${GAMBAR_BURUNG}</i>`)}</div>
+    <div class="pelangi">${GAMBAR_PELANGI}</div>
+    ${ulangi(KEMBANG_API, ([kiri, atas, lebar, warna, jeda]) =>
+      `<div class="kembang-api" style="left:${kiri}%; top:calc(var(--horison) * ${atas / 100}); width:${lebar}px; animation-delay:${(jeda - 4).toFixed(1)}s">${gambarKembangApi(warna)}</div>`)}
     <div class="santa"><div>${GAMBAR_SANTA}</div></div>
     <div class="pesawat-lewat"><div>${GAMBAR_PESAWAT}</div></div>
     <svg class="bukit bukit-jauh" viewBox="0 0 1440 150" preserveAspectRatio="none">
@@ -204,10 +240,18 @@ function gambarLatar() {
       <div class="kupu kupu-2"><i></i><i></i></div>
       ${ulangi(KUNANG, ([kiri, atas], i) =>
         `<i class="kunang" style="left:${kiri}%; top:${atas}px; animation-delay:-${i * 1.3}s, -${i * 0.7}s"></i>`)}
+      ${ulangi(GENANGAN, ([kiri, lebar, jeda]) =>
+        `<div class="genangan" style="left:${kiri}%; width:${lebar}px"><i style="animation-delay:-${jeda}s"></i></div>`)}
+      <div class="katak">${GAMBAR_KATAK}</div>
+      <div class="angka-tahun">${ulangi([...String(tahunDisambut())], (angka, i) => `<b style="animation-delay:-${i * 0.4}s">${angka}</b>`)}</div>
       <div class="orang-salju">${GAMBAR_ORANG_SALJU}</div>
       <div class="pohon-natal">${GAMBAR_POHON_NATAL}</div>
       <div class="kado">${GAMBAR_KADO}</div>
     </div>
+    <div class="hujan">${ulangi(HUJAN, ([kiri, panjang, lama, jeda]) =>
+      `<i style="left:${kiri}%; height:${panjang}px; animation-duration:${lama.toFixed(2)}s; animation-delay:-${jeda.toFixed(2)}s"></i>`)}</div>
+    <div class="konfeti">${ulangi(KONFETI, ([kiri, warna, lama, jeda]) =>
+      `<i style="left:${kiri}%; background:${warna}; animation-duration:${lama}s; animation-delay:-${jeda.toFixed(1)}s"></i>`)}</div>
     <div class="salju">${ulangi(SALJU, ([kiri, besar, lama, jeda]) =>
       `<i style="left:${kiri}%; width:${besar}px; height:${besar}px; animation-duration:${lama}s; animation-delay:-${jeda.toFixed(1)}s"></i>`)}</div>`;
 
