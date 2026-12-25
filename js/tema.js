@@ -19,13 +19,12 @@ function waktuHari(sekarang) {
 // Hiasan musiman menurut tanggal perangkat. "bulan-tanggal" berulang tiap tahun.
 // Hari besar yang tanggalnya berpindah ditulis dengan tahunnya dan DITAMBAH TIAP TAHUN
 // dari SKB 3 Menteri (setneg.go.id). Awal Ramadan mengikuti sidang isbat, jadi bisa bergeser sehari.
-// Yang ditulis lebih atas didahulukan.
+// Yang ditulis lebih atas didahulukan: hari besar dulu, lalu Galungan, lalu musim yang panjang.
 const MUSIM = [
   { nama: "imlek",      mulai: "2027-02-04", sampai: "2027-02-07" },
   { nama: "imlek",      mulai: "2027-02-20", sampai: "2027-02-20" },   // Cap Go Meh
   { nama: "ogoh",       mulai: "2027-03-07", sampai: "2027-03-07" },   // pawai ogoh-ogoh, malam sebelum Nyepi
   { nama: "nyepi",      mulai: "2027-03-08", sampai: "2027-03-08" },
-  { nama: "ramadan",    mulai: "2027-02-08", sampai: "2027-03-08" },
   { nama: "idulfitri",  mulai: "2027-03-09", sampai: "2027-03-14" },   // tanggal 9 = Lebaran Muhammadiyah dan malam takbiran
   { nama: "jumat-agung", mulai: "2027-03-26", sampai: "2027-03-27" },
   { nama: "paskah",     mulai: "2027-03-28", sampai: "2027-03-29" },
@@ -33,17 +32,30 @@ const MUSIM = [
   { nama: "iduladha",   mulai: "2027-05-16", sampai: "2027-05-18" },
   { nama: "waisak",     mulai: "2027-05-19", sampai: "2027-05-21" },
   { nama: "muharam",    mulai: "2027-06-05", sampai: "2027-06-06" },   // pawai obor malam 1 Muharam
+  { nama: "maulid",     mulai: "2027-08-14", sampai: "2027-08-15" },
+  { nama: "isra-mikraj", mulai: "2027-01-05", sampai: "2027-01-05" },
+  { nama: "isra-mikraj", mulai: "2027-12-26", sampai: "2027-12-26" },
   { nama: "kartini",    mulai: "04-21", sampai: "04-21" },
   { nama: "buruh",      mulai: "05-01", sampai: "05-01" },
   { nama: "hardiknas",  mulai: "05-02", sampai: "05-02" },
   { nama: "pancasila",  mulai: "06-01", sampai: "06-01" },
+  { nama: "merdeka",    mulai: "08-16", sampai: "08-18" },
+  { nama: "santri",     mulai: "10-22", sampai: "10-22" },
+  { nama: "pemuda",     mulai: "10-28", sampai: "10-28" },
+  { nama: "pahlawan",   mulai: "11-10", sampai: "11-10" },
+  { nama: "guru",       mulai: "11-25", sampai: "11-25" },
+  { nama: "ibu",        mulai: "12-22", sampai: "12-22" },
+  { nama: "natal",      mulai: "12-24", sampai: "12-25" },
   { nama: "tahun-baru", mulai: "12-31", sampai: "12-31" },
   { nama: "tahun-baru", mulai: "01-01", sampai: "01-03" },
+  { nama: "galungan",   saat: masaGalungan },
+  { nama: "ramadan",    mulai: "2027-02-08", sampai: "2027-03-08" },
   { nama: "natal",      mulai: "12-01", sampai: "12-30" },
   { nama: "hujan",      mulai: "11-01", sampai: "11-30" },
   { nama: "hujan",      mulai: "01-04", sampai: "03-31" },
   { nama: "peralihan",  mulai: "04-01", sampai: "05-31" },
-  { nama: "kemarau",    mulai: "06-01", sampai: "09-30" }
+  { nama: "kemarau",    mulai: "06-01", sampai: "09-30" },
+  { nama: "peralihan",  mulai: "10-01", sampai: "10-31" }
 ];
 
 // Galungan berulang tiap 210 hari (kalender pawukon Bali), Kuningan 10 hari sesudahnya
@@ -59,10 +71,10 @@ function musimHari(sekarang) {
   const hari = dua(sekarang.getMonth() + 1) + "-" + dua(sekarang.getDate());
   const lengkap = sekarang.getFullYear() + "-" + hari;
   const cocok = (m) => {
+    if (m.saat) return m.saat(sekarang);
     const kini = m.mulai.length > 5 ? lengkap : hari;
     return kini >= m.mulai && kini <= m.sampai;
   };
-  if (masaGalungan(sekarang)) return "galungan";
   return MUSIM.find(cocok)?.nama ?? "";
 }
 
