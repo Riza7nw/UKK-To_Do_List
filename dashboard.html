@@ -363,10 +363,10 @@
 
     <form id="formAsisten" class="asisten">
       <label for="ucapan">✨ Tulis atau ucapkan saja</label>
-      <textarea id="ucapan" rows="2" maxlength="300" placeholder="Contoh: besok meeting jam 3 sore, butuh modal 150 ribu"></textarea>
-      <div class="asisten-aksi">
-        <button type="submit" id="btnIsi" class="btn btn-ghost">Isi form</button>
-        <button type="button" id="btnBicara" class="btn btn-ghost tersembunyi" aria-pressed="false">🎤 Bicara</button>
+      <div class="kotak-tulis">
+        <textarea id="ucapan" rows="2" maxlength="300" placeholder="Besok les jam 4 sore"></textarea>
+        <button type="button" id="btnBicara" class="btn-bulat tersembunyi" aria-label="Bicara" title="Bicara" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a3 3 0 0 0-3 3V11a3 3 0 0 0 6 0V6.5a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3"/></svg></button>
+        <button type="submit" id="btnIsi" class="btn-bulat btn-kirim" aria-label="Isi form" title="Isi form"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
       </div>
       <p id="statusAsisten" class="asisten-status" role="status"></p>
     </form>
@@ -446,10 +446,10 @@
 
     <form id="formAsistenUang" class="asisten">
       <label for="ucapanUang">✨ Tulis atau ucapkan saja</label>
-      <textarea id="ucapanUang" rows="2" maxlength="300" placeholder="Contoh: beli bensin 50 ribu dari Dompet"></textarea>
-      <div class="asisten-aksi">
-        <button type="submit" id="btnIsiUang" class="btn btn-ghost">Isi form</button>
-        <button type="button" id="btnBicaraUang" class="btn btn-ghost tersembunyi" aria-pressed="false">🎤 Bicara</button>
+      <div class="kotak-tulis">
+        <textarea id="ucapanUang" rows="2" maxlength="300" placeholder="Beli bensin 50 ribu"></textarea>
+        <button type="button" id="btnBicaraUang" class="btn-bulat tersembunyi" aria-label="Bicara" title="Bicara" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a3 3 0 0 0-3 3V11a3 3 0 0 0 6 0V6.5a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3"/></svg></button>
+        <button type="submit" id="btnIsiUang" class="btn-bulat btn-kirim" aria-label="Isi form" title="Isi form"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
       </div>
       <p id="statusAsistenUang" class="asisten-status" role="status"></p>
     </form>
@@ -592,10 +592,10 @@
     <div id="isiObrolan" class="isi-obrolan" role="log" aria-label="Percakapan" tabindex="0"></div>
     <form id="formObrolan">
       <p id="statusObrolan" class="asisten-status" role="status"></p>
-      <div class="baris-kirim">
+      <div class="kotak-tulis">
         <textarea id="ucapanObrolan" rows="1" maxlength="300" enterkeyhint="send" placeholder="Tulis pesan" aria-label="Pesan untuk asisten"></textarea>
-        <button type="button" id="btnBicaraObrolan" class="btn-bulat tersembunyi" aria-label="Bicara" aria-pressed="false">🎤</button>
-        <button type="submit" id="btnKirim" class="btn-bulat btn-kirim" aria-label="Kirim">↑</button>
+        <button type="button" id="btnBicaraObrolan" class="btn-bulat tersembunyi" aria-label="Bicara" title="Bicara" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a3 3 0 0 0-3 3V11a3 3 0 0 0 6 0V6.5a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3"/></svg></button>
+        <button type="submit" id="btnKirim" class="btn-bulat btn-kirim" aria-label="Kirim" title="Kirim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
       </div>
     </form>
   </dialog>

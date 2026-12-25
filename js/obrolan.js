@@ -57,7 +57,7 @@ bukaHalaman((u) => {
     e.preventDefault();
     kirim();
   });
-  siapkanMikrofon(kotak, "Sudah benar? Ketuk kirim.");
+  siapkanMikrofon(kotak, "Sudah benar? Ketuk tombol panah.");
 
   // Hanya diganti jika isinya memang berbeda (misal dari perangkat lain), supaya tombol di kartu tidak hilang
   onSnapshot(doc(db, "users", user.uid), (snap) => {

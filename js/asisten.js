@@ -13,7 +13,7 @@ export function siapkanAsisten(user, jenis, tombolSimpan, isiForm) {
     e.preventDefault();
     tanyaAsisten(kotak, user, jenis, tombolSimpan, isiForm);
   });
-  siapkanMikrofon(kotak, "Sudah benar? Ketuk Isi form.");
+  siapkanMikrofon(kotak, "Sudah benar? Ketuk tombol panah.");
 }
 
 async function tanyaAsisten({ ucapan: inputUcapan, btnIsi, status }, user, jenis, tombolSimpan, isiForm) {

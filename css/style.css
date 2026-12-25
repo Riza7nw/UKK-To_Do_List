@@ -1260,8 +1260,6 @@ textarea {
 }
 
 .asisten label          { margin-top: 0; }
-.asisten-aksi           { display: flex; gap: 10px; margin-top: 10px; }
-.asisten-aksi .btn      { flex: 1; }
 .asisten-status         { margin-top: 10px; font-size: var(--ukuran-md); }
 .asisten-status:empty   { display: none; }
 /* animasi saat mendengarkan suara */
@@ -1275,7 +1273,6 @@ textarea {
 .gelombang.bersuara i:nth-child(even) { --tinggi: 32px; }
 @keyframes gelombang   { 0%, 100% { height: 11px; } 50% { height: var(--tinggi); } }
 .asisten-info           { margin-top: 8px; font-size: var(--ukuran-sm); color: var(--teks-pudar); }
-#btnBicara[aria-pressed="true"], #btnBicaraUang[aria-pressed="true"], #btnBicaraObrolan[aria-pressed="true"] { background: var(--merah-muda); color: var(--merah); }
 
 /* Dua kolom berdampingan: Prioritas & Kategori */
 .baris-2 {
@@ -1925,11 +1922,16 @@ main[hidden] { display: none; }
 .kartu-pilihan .btn-kecil { border: 1px solid var(--tinta-garis); }
 .kartu-obrolan > .btn-kecil { margin-left: -12px; }
 .kartu-obrolan button:disabled { opacity: .5; }
-.baris-kirim { display: flex; align-items: flex-end; gap: 8px; margin-top: 8px; }
-.baris-kirim textarea { flex: 1; min-width: 0; min-height: 48px; max-height: 120px; resize: none; field-sizing: content; }
-.btn-bulat { flex: none; border: 0; width: 48px; height: 48px; border-radius: 50%; background: var(--tinta-muda); color: var(--tinta); font-size: 1.2rem; cursor: pointer; }
-.btn-bulat:disabled { opacity: .5; }
-.btn-kirim { background: var(--tinta); color: var(--teks-tombol); font-weight: var(--tebal); }
+
+/* satu kotak berisi tulisan, tombol bicara, dan tombol kirim: di obrolan, Tambah Tugas, dan Catat Uang */
+.kotak-tulis { display: flex; align-items: flex-end; margin-top: 8px; padding: 3px; border: 1px solid var(--tepi-input); border-radius: 26px; background: var(--panel-tipis); }
+.kotak-tulis:focus-within { border-color: var(--tinta); box-shadow: 0 0 0 1px var(--tinta); }
+.kotak-tulis textarea, .kotak-tulis textarea:focus { flex: 1; min-width: 0; min-height: 44px; max-height: 120px; margin: 0; padding: 10px 6px 10px 14px; border: 0; outline: 0; box-shadow: none; background: none; line-height: 24px; resize: none; field-sizing: content; scrollbar-width: none; }
+.btn-bulat { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 4px solid transparent; border-radius: 50%; background: none; background-clip: padding-box; color: var(--teks-pudar); cursor: pointer; transition: background-color .2s ease, color .2s ease, opacity .2s ease; }
+.btn-bulat svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.btn-bulat[aria-pressed="true"] { background-color: var(--merah-muda); color: var(--merah); }
+.btn-kirim { background-color: var(--tinta); color: var(--teks-tombol); }
+.btn-bulat:disabled, .kotak-tulis:has(textarea:placeholder-shown) .btn-kirim { opacity: .45; }
 
 
 /* =========================================================
