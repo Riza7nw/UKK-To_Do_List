@@ -665,6 +665,72 @@ option {
   animation: putar 40s linear infinite;
 }
 
+/* ---------- 3b. HIASAN MUSIMAN: <html data-musim="..."> dipasang oleh js/tema.js menurut tanggal ---------- */
+.salju, .santa, .cemara, .orang-salju, .pohon-natal, .kado, .salju-atap { display: none; }
+
+/* --- Natal (Desember): bukit bersalju, tanpa bunga dan kupu-kupu --- */
+:root[data-musim="natal"] {
+  --bukit-jauh:   #cfe5f1;
+  --bukit-tengah: #e4f2f9;
+  --tanah:        #f8fcff;
+}
+:root[data-musim="natal"][data-waktu="sore"]  { --bukit-jauh: #f3d9cb; --bukit-tengah: #f9e8df; --tanah: #fff8f3; }
+:root[data-musim="natal"][data-waktu="malam"] { --bukit-jauh: #2c4a78; --bukit-tengah: #3d5f90; --tanah: #5c80b0; }
+
+/* di bawah bukit salju warnanya meredup, supaya kartu dan tulisannya tetap terbaca */
+[data-musim="natal"] .pemandangan::after { background: linear-gradient(var(--tanah), #a9d3e4 200px, #8cc3d8); }
+[data-musim="natal"][data-waktu="sore"] .pemandangan::after  { background: linear-gradient(var(--tanah), #e9c4b4 200px, #d6a99b); }
+[data-musim="natal"][data-waktu="malam"] .pemandangan::after { background: linear-gradient(var(--tanah), #1b3358 110px, #10213f); }
+
+[data-musim="natal"] :is(.salju, .santa, .cemara, .orang-salju, .pohon-natal, .kado, .salju-atap) { display: block; }
+[data-musim="natal"] :is(.pohon, .bunga, .kupu, .layang, .balon, .kunang, .lampion, .pesawat-lewat) { display: none; }
+
+.salju {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: calc(var(--horison) + 30px);   /* salju mendarat di bukit, tidak lewat di belakang kartu */
+  overflow: hidden;
+  pointer-events: none;
+}
+.salju i {
+  position: absolute;
+  top: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 3px rgba(70, 120, 160, .45);   /* tetap terlihat di langit terang */
+  animation: turun 10s linear infinite;
+}
+@keyframes turun {
+  from { transform: translate(0, -10px); }
+  25%  { transform: translate(16px, calc(var(--horison) * .27)); }
+  50%  { transform: translate(-6px, calc(var(--horison) * .54)); }
+  75%  { transform: translate(14px, calc(var(--horison) * .81)); }
+  to   { transform: translate(0, calc(var(--horison) + 36px)); }
+}
+
+.salju-atap  { fill: #fff; }
+.cemara-daun { fill: #2c7f63; }
+[data-waktu="malam"] .cemara-daun { fill: #174a4e; }
+[data-waktu="malam"] :is(.salju-atap, .cemara path:last-child) { fill: #b9cfe8; }
+
+.santa { position: fixed; left: 0; top: calc(var(--horison) - 170px); z-index: -2; pointer-events: none; animation: santa-lewat 30s linear infinite; animation-delay: -9s; }
+@keyframes santa-lewat {   /* terbang di bawah tulisan sapaan dulu, baru naik */
+  from     { transform: translate(-60px, 62px); }
+  25%      { transform: translate(42vw, 40px); }
+  60%, to  { transform: translate(calc(100vw + 120px), -110px); }
+}
+.santa > div { width: 150px; margin-left: -110px; animation: melayang 4s ease-in-out infinite; }
+
+.orang-salju { left: 25%; bottom: -26px; width: 52px; transform-origin: 50% 100%; animation: goyang 4s ease-in-out infinite; }
+.pohon-natal { left: 72%; bottom: -26px; width: 76px; }
+.kado        { left: calc(72% + 66px); bottom: -28px; width: 56px; }
+.lampu       { animation: kelip 1.6s ease-in-out infinite; }
+.lampu-2     { animation-delay: -.8s; }
+.bintang-pohon { transform-box: fill-box; transform-origin: 50% 50%; animation: bintang-denyut 2.4s ease-in-out infinite; }
+@keyframes kelip  { 50% { opacity: .2; } }
+@keyframes bintang-denyut { 50% { transform: scale(1.25); } }
+
 /* --- matahari (mode gelap: bulan) --- */
 .matahari {
   position: relative;
@@ -2627,6 +2693,12 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
   /* hiasan lebih kecil, supaya tulisan di langit tetap lega */
   .kincir  { left: 3%; width: 50px; }
   .lampion { opacity: .6; }
+  .cemara  { scale: .72; transform-origin: 50% 100%; }
+  .santa > div { width: 104px; margin-left: -60px; }
+  .orang-salju { left: 32%; width: 38px; }
+  .pohon-natal { left: 50%; width: 52px; }
+  .kado    { left: calc(50% + 44px); width: 38px; }
+  .halaman-uang :is(.santa, .orang-salju, .pohon-natal, .kado) { display: none !important; }   /* langit pendek, penuh angka */
   .layang  { left: 56%; width: 50px; }
   .pohon   { scale: .72; transform-origin: 50% 100%; }
   .balon-1 { left: 70%; width: 36px; top: calc(var(--horison) - 150px); }
@@ -2703,7 +2775,7 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
     animation: none !important;
   }
 
-  .pesawat-lewat, .burung, .kupu, .kunang, .lampion, .bintang-jatuh {
+  .pesawat-lewat, .burung, .kupu, .kunang, .lampion, .bintang-jatuh, .santa, .salju {
     display: none !important;
   }
 
