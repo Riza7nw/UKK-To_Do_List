@@ -670,7 +670,8 @@ option {
 .kembang-api, .konfeti, .angka-tahun,
 .hujan, .genangan, .katak, .pelangi,
 .penjor, .gapura, .tali, .barongsai, .masjid, .bedug, .kelopak,
-.ogoh, .obor, .salib, .gereja, .lili, .telur, .kelinci { display: none; }
+.ogoh, .obor, .salib, .gereja, .lili, .telur, .kelinci,
+.hias { display: none; }
 
 /* --- Natal (Desember): bukit bersalju, tanpa bunga dan kupu-kupu --- */
 :root[data-musim="natal"] {
@@ -833,7 +834,7 @@ option {
 }
 .tali { left: 58%; bottom: -16px; width: 250px; }
 /* dua pohon di belakang tali (urutan 5 dan 6 di .hiasan-bukit), supaya hiasannya jelas */
-:is([data-musim="imlek"], [data-musim="ramadan"], [data-musim="idulfitri"]) .pohon:is(:nth-child(5), :nth-child(6)) { display: none; }
+:is([data-musim="imlek"], [data-musim="ramadan"], [data-musim="idulfitri"], [data-musim="muharam"], [data-musim="pancasila"]) .pohon:is(:nth-child(5), :nth-child(6)) { display: none; }
 
 /* --- Galungan sampai Kuningan: penjor, gapura, bunga kamboja berguguran --- */
 :root[data-musim="galungan"] { --kelopak: linear-gradient(135deg, #ffd45e, #fffdf2 55%); }
@@ -930,6 +931,94 @@ option {
   100% { transform: translateX(0); }
 }
 @keyframes loncat { 50% { transform: translateY(-13px) rotate(-5deg); } }
+
+/* --- April – Mei, musim peralihan: bunga bermekaran, daun tertiup angin --- */
+:root[data-musim="peralihan"] { --kelopak: #8fcf6a; }
+[data-musim="peralihan"] .kelopak { display: block; }
+[data-musim="peralihan"] .bunga { scale: 1.5; transform-origin: 50% 100%; }
+[data-musim="peralihan"] .kelopak i:nth-child(3n) { background: #ffb3cc; }
+
+/* --- Juni – September, musim kemarau: rumput menguning, layang-layang di mana-mana --- */
+:root[data-musim="kemarau"]:not([data-waktu="malam"]) {
+  --langit-bawah: #fff0c4;
+  --bukit-jauh:   #e3d596;
+  --bukit-tengah: #cdbf6c;
+  --tanah:        #a9a650;
+  --daun:         #8f9a3e;
+  --daun-terang:  #b9b85c;
+}
+[data-musim="kemarau"]:not([data-waktu="malam"]) :is(.layang, .layang-2) { display: block; }
+[data-musim="kemarau"] :is(.kupu, .balon) { display: none; }
+.layang-2 { left: 34%; bottom: 0; width: 58px; transform-origin: 6% 98%; animation: ditiup 7.5s ease-in-out -2s infinite; }
+
+/* --- Hari Kartini --- */
+:root[data-musim="kartini"] { --kelopak: #fff; }
+[data-musim="kartini"] :is(.kebaya, .kelopak) { display: block; }
+.kebaya { left: 27%; bottom: -24px; width: 76px; transform-origin: 50% 100%; animation: goyang 5s ease-in-out infinite; }
+
+/* --- Hari Buruh: derek, roda gigi, pekerja --- */
+[data-musim="buruh"] :is(.derek, .roda, .pekerja) { display: block; }
+[data-musim="buruh"] .layang { display: none; }
+.pekerja { left: 25%; bottom: -24px; width: 74px; }
+.derek   { left: 60%; bottom: -14px; width: 138px; }
+.roda    { left: 34%; bottom: -14px; width: 56px; animation: putar 9s linear infinite; }
+.roda-2  { left: calc(34% + 47px); bottom: -20px; width: 38px; animation-duration: 6.1s; animation-direction: reverse; }
+
+/* --- Hari Pendidikan Nasional: buku, topi toga, pensil --- */
+[data-musim="hardiknas"] :is(.buku, .pensil) { display: block; }
+.buku   { left: 25%; bottom: -24px; width: 116px; }
+.pensil { left: calc(25% + 124px); bottom: -22px; width: 26px; transform-origin: 50% 100%; animation: goyang 3s ease-in-out infinite; }
+
+/* --- Kenaikan Yesus Kristus: cahaya dari langit, merpati, gereja --- */
+[data-musim="kenaikan"] :is(.gereja, .cahaya, .merpati, .lili) { display: block; }
+[data-musim="kenaikan"] :is(.balon, .layang, .lampion) { display: none; }
+.cahaya {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -3;
+  height: var(--horison);
+  background: repeating-conic-gradient(from 130deg at 74% -8%, rgba(255, 240, 180, .55) 0 7deg, transparent 7deg 16deg);
+  -webkit-mask: radial-gradient(90vmin 120% at 74% 0, #000, transparent);
+  mask: radial-gradient(90vmin 120% at 74% 0, #000, transparent);
+  pointer-events: none;
+  animation: temaram 6s ease-in-out infinite;
+}
+[data-waktu="malam"] .cahaya { opacity: .35; animation: none; }
+.merpati   { position: fixed; left: 64%; top: calc(var(--horison) - 190px); z-index: -3; width: 50px; pointer-events: none; animation: hanyut 18s ease-in-out infinite alternate, mengapung 5s ease-in-out infinite; animation-composition: add; }
+.merpati-2 { left: 78%; top: calc(var(--horison) - 150px); width: 36px; animation-delay: -7s, -2s; }
+.sayap-merpati { transform-box: fill-box; transform-origin: 90% 100%; animation: kepak-merpati .8s ease-in-out infinite; }
+@keyframes kepak-merpati { 50% { transform: scaleY(.45) rotate(8deg); } }
+
+/* --- Iduladha: masjid, sapi, kambing --- */
+[data-musim="iduladha"] :is(.masjid, .sapi, .kambing) { display: block; }
+[data-musim="iduladha"] :is(.layang, .lampion) { display: none; }
+.sapi      { left: 56%; bottom: -26px; width: 92px; }
+.kambing   { left: 65%; bottom: -28px; width: 58px; }
+.kambing-2 { left: 71%; bottom: -20px; width: 48px; }
+.kunyah { transform-box: fill-box; transform-origin: 20% 40%; animation: angguk 2.6s ease-in-out infinite; }
+
+/* --- Waisak: candi, teratai, lampion terbang saat malam --- */
+:root[data-musim="waisak"][data-waktu="malam"] { --langit-bawah: #3a4a7c; }
+[data-musim="waisak"] :is(.candi, .teratai) { display: block; }
+[data-musim="waisak"] :is(.layang, .balon, .bintang-jatuh) { display: none; }
+.candi { left: 21%; bottom: -14px; width: 196px; }
+.candi-batu   { fill: #a7a295; }
+.candi-bayang { fill: #7f7a6e; }
+[data-waktu="malam"] .candi-batu   { fill: #5d6680; }
+[data-waktu="malam"] .candi-bayang { fill: #3e465e; }
+.teratai   { left: 56%; bottom: -30px; width: 80px; animation: mengapung-air 4s ease-in-out infinite; }
+.teratai-2 { left: 66%; bottom: -26px; width: 56px; animation-delay: -2s; }
+@keyframes mengapung-air { 50% { transform: translateY(3px); } }
+
+/* --- Hari Lahir Pancasila: merah putih --- */
+[data-musim="pancasila"] :is(.tiang-bendera, .tali-umbul) { display: block; }
+[data-musim="pancasila"] .layang { display: none; }
+.tiang-bendera { bottom: -18px; width: 62px; }
+.kibar { transform-box: fill-box; transform-origin: 0 50%; animation: berkibar 1.8s ease-in-out infinite; }
+
+/* --- Tahun Baru Islam: pawai obor --- */
+[data-musim="muharam"] :is(.masjid, .obor, .tali-ramadan) { display: block; }
+[data-musim="muharam"] :is(.balon, .layang, .lampion) { display: none; }
 
 /* --- matahari (mode gelap: bulan) --- */
 .matahari {
@@ -2907,6 +2996,16 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
   .barongsai { left: 25%; width: 88px; }
   .masjid  { left: 23%; width: 100px; }
   .bedug   { display: none !important; }
+  .hias:not(.tali, .cahaya, .merpati) { scale: .68; transform-origin: 50% 100%; }
+  .derek, .sapi { left: 48%; }
+  .kambing { left: 66%; }
+  .kambing-2, .roda-2 { display: none !important; }
+  .candi   { left: 12%; }
+  .tiang-bendera + .tiang-bendera { margin-left: 20px; }
+  .tiang-bendera + .tiang-bendera + .tiang-bendera { display: none !important; }
+  .teratai { left: 58%; }
+  .teratai-2 { left: 74%; }
+  .pensil  { left: calc(25% + 98px); }
   .ogoh    { left: 24%; width: 88px; }
   .obor    { scale: .75; }
   .salib   { left: 34%; width: 48px; }
@@ -2917,7 +3016,7 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
   [data-musim="ogoh"] .gapura { left: 50%; }
   .katak   { left: 34%; width: 46px; }
   .pelangi { right: -12%; width: 280px; top: calc(var(--horison) - 160px); }
-  .halaman-uang :is(.santa, .orang-salju, .pohon-natal, .kado, .angka-tahun, .katak, .pelangi, .penjor, .gapura, .tali, .barongsai, .masjid, .ogoh, .obor, .salib, .gereja, .lili, .telur, .kelinci) { display: none !important; }   /* langit pendek, penuh angka */
+  .halaman-uang :is(.santa, .orang-salju, .pohon-natal, .kado, .angka-tahun, .katak, .pelangi, .penjor, .gapura, .tali, .barongsai, .masjid, .ogoh, .obor, .salib, .gereja, .lili, .telur, .kelinci, .hias:not(.cahaya)) { display: none !important; }   /* langit pendek, penuh angka */
   .layang  { left: 56%; width: 50px; }
   .pohon   { scale: .72; transform-origin: 50% 100%; }
   .balon-1 { left: 70%; width: 36px; top: calc(var(--horison) - 150px); }

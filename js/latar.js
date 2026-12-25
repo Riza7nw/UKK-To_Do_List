@@ -283,6 +283,55 @@ const GAMBAR_TELUR = `
     <path fill="#ffd45e" d="M82 4c8 0 12 12 12 19a12 10 0 0 1-24 0c0-7 4-19 12-19z"/><path stroke="#b07cf0" stroke-width="3" d="M72 15h20M70 23h24"/>
   </svg>`;
 
+// ---------- hiasan April sampai Juni (kelas "hias" = tersembunyi kecuali pada temanya) ----------
+const GAMBAR_KEBAYA = `
+  <svg viewBox="0 0 80 130">
+    <path fill="#7a4a2a" d="M26 74h28l5 52H21z"/><path fill="none" stroke="#d9a86a" stroke-width="2.500" stroke-dasharray="3 4" d="M28 84h25M27 94h28M25 104h31M24 114h33"/>
+    <path fill="#e0567f" d="M40 40c12 0 18 6 20 16l3 24-9 2-1-6H27l-1 6-9-2 3-24c2-10 8-16 20-16z"/><path fill="#ffd9e4" d="M36 40h8l-4 34z"/>
+    <path fill="#f0c49c" d="M35 34h10v8l-5 5-5-5z"/><circle fill="#f0c49c" cx="40" cy="25" r="12"/>
+    <path fill="#2b2024" d="M27 26c-1-20 27-20 26 0-3-7-8-10-13-10s-10 3-13 10z"/><circle fill="#2b2024" cx="54" cy="19" r="7"/><circle fill="#fff" cx="56" cy="13" r="3"/>
+    <circle fill="#2b2024" cx="36" cy="26" r="1.500"/><circle fill="#2b2024" cx="44" cy="26" r="1.500"/><path fill="none" stroke="#b5483f" stroke-width="1.500" stroke-linecap="round" d="M37 31q3 2.500 6 0"/>
+    <path fill="#fffdf4" d="M22 60l18 5 18-5v17l-18 5-18-5z"/><path fill="none" stroke="#3f8fd9" stroke-width="2" d="M40 65v17M22 77l18 5 18-5"/><circle fill="#f0c49c" cx="22" cy="72" r="4"/><circle fill="#f0c49c" cx="58" cy="72" r="4"/>
+  </svg>`;
+const GAMBAR_PEKERJA = `
+  <svg viewBox="0 0 80 130">
+    <path fill="#33507a" d="M28 82h24l3 44H43l-3-28-3 28H25z"/><path fill="#ff8f2e" d="M40 42c13 0 19 6 20 16l2 22-8 2-1 6H27l-1-6-8-2 2-22c1-10 7-16 20-16z"/>
+    <path fill="#ffe27a" d="M30 44h5v44h-5zM45 44h5v44h-5zM27 66h26v5H27z"/>
+    <path fill="#d9a077" d="M35 36h10v8H35z"/><circle fill="#d9a077" cx="40" cy="27" r="11.500"/><path fill="#ffcf3f" d="M26 24C27 6 53 6 54 24l4 3H22z"/><path fill="#e8ad1f" d="M37 10h6v13h-6z"/>
+    <circle fill="#2b2024" cx="36" cy="30" r="1.500"/><circle fill="#2b2024" cx="44" cy="30" r="1.500"/><path fill="none" stroke="#7a3f2a" stroke-width="1.500" stroke-linecap="round" d="M37 34q3 2.500 6 0"/>
+    <path fill="none" stroke="#8b98a8" stroke-width="5" stroke-linecap="round" d="M62 84V52"/><path fill="#8b98a8" d="M54 50a9 9 0 0 1 5-9v8h6v-8a9 9 0 0 1 5 9 8 8 0 0 1-16 0z"/><circle fill="#d9a077" cx="62" cy="80" r="4.500"/>
+  </svg>`;
+const gambarRoda = (warna) => `<svg viewBox="-50 -50 100 100"><g fill="${warna}">${Array.from({ length: 8 }, (_, i) => `<path transform="rotate(${i * 45})" d="M-9-48H9l3 16h-24z"/>`).join("")}</g><circle r="25" fill="none" stroke="${warna}" stroke-width="20"/></svg>`;
+const GAMBAR_DEREK = `
+  <svg viewBox="0 0 150 150"><g fill="none" stroke="#e8a51f" stroke-width="4"><path d="M44 148V26M58 148V26M44 146l14-20-14-20 14-20-14-20 14-20M10 26h132M51 6v20M51 6L12 26M51 6l86 20"/></g><path fill="#8b98a8" d="M8 26h20v16H8z"/>
+    <g class="ayun" style="transform-origin:118px 26px"><path stroke="#5b6673" stroke-width="2" d="M118 26v42"/><path fill="#c9603f" d="M102 68h32v14h-32z"/><path stroke="#fff" stroke-width="1.500" d="M102 75h32M113 68v7M124 75v7"/></g></svg>`;
+const GAMBAR_BUKU = `
+  <svg viewBox="0 0 120 110">
+    <path fill="#e2574c" d="M8 90h92v18H8z"/><path fill="#fff" d="M14 94h86v10H14z"/><path fill="#3f8fd9" d="M18 72h88v18H18z"/><path fill="#fff" d="M18 76h82v10H18z"/><path fill="#ffc83d" d="M12 54h84v18H12z"/><path fill="#fff" d="M18 58h78v10H18z"/>
+    <path fill="#2b3a55" d="M54 14l42 15-42 15-42-15z"/><path fill="#1d2a40" d="M32 38v11q22 11 44 0V38l-22 8z"/><path fill="none" stroke="#ffc83d" stroke-width="2.500" d="M54 29l34 6v15"/><circle fill="#ffc83d" cx="88" cy="52" r="3.500"/>
+  </svg>`;
+const GAMBAR_PENSIL = `<svg viewBox="0 0 30 120"><path fill="#ffb03a" d="M5 28h20v74H5z"/><path fill="#ffd27a" d="M12 28h6v74h-6z"/><path fill="#f3dfb8" d="M5 28L15 4l10 24z"/><path fill="#2b2024" d="M11 13l4-9 4 9z"/><path fill="#b9c3cc" d="M5 102h20v6H5z"/><path fill="#ff8fa8" d="M5 108h20v5q-10 8-20 0z"/></svg>`;
+const GAMBAR_MERPATI = `<svg viewBox="0 0 70 50"><g fill="#fff" stroke="#cfdbe6"><path d="M4 30c10 2 14-4 24-5s18-9 26-8 8 6 13 9c-7 0-9 2-12 7-6 9-20 12-30 7-6-3-12-5-21-10z"/><path class="sayap-merpati" d="M44 24C40 8 28 2 16 2c2 12 10 22 22 26z"/></g><circle fill="#2b2b33" cx="58" cy="22" r="1.500"/><path fill="none" stroke="#4c9e4f" stroke-width="2" stroke-linecap="round" d="M66 26q3 6-1 11"/></svg>`;
+const GAMBAR_KAMBING = `
+  <svg viewBox="0 0 80 66"><path fill="#5b4a3f" d="M20 44h5v20h-5zM31 46h5v18h-5zM48 46h5v18h-5zM58 44h5v20h-5z"/>
+    <g fill="#fffaf0"><circle cx="22" cy="34" r="12"/><circle cx="34" cy="28" r="13"/><circle cx="48" cy="28" r="13"/><circle cx="56" cy="36" r="11"/><circle cx="40" cy="40" r="13"/><circle cx="28" cy="42" r="9"/></g>
+    <g class="kunyah"><ellipse fill="#5b4a3f" cx="66" cy="28" rx="9" ry="11"/><path fill="none" stroke="#c9b48a" stroke-width="4" stroke-linecap="round" d="M61 18q-9-6-12 3"/><path fill="#5b4a3f" d="M58 24l-9 3 8 4z"/><circle fill="#fff" cx="68" cy="25" r="2.500"/><circle fill="#1c1512" cx="68.500" cy="25" r="1.300"/><circle fill="#fffaf0" cx="62" cy="17" r="5"/></g></svg>`;
+const GAMBAR_SAPI = `
+  <svg viewBox="0 0 110 80"><path fill="#b5713f" d="M20 48h9v30h-9zM36 50h8v28h-8zM64 50h8v28h-8zM76 48h9v30h-9z"/><path fill="#5b3a22" d="M20 73h9v5h-9zM36 73h8v5h-8zM64 73h8v5h-8zM76 73h9v5h-9z"/>
+    <path fill="none" stroke="#b5713f" stroke-width="3" stroke-linecap="round" d="M16 30Q4 38 9 54"/><path fill="#c98350" d="M14 34c0-12 14-14 34-14s38 0 40 14-4 22-12 22H28c-10 0-14-10-14-22z"/><path fill="#fff2e0" d="M36 21c10-2 20 2 18 12s-20 8-22 0 0-11 4-12zM28 56h48q-24 8-48 0z"/>
+    <g class="kunyah"><path fill="none" stroke="#efe3c8" stroke-width="4" stroke-linecap="round" d="M84 12q-6-6-3-11M100 12q6-6 3-11"/><path fill="#c98350" d="M80 12h24l3 18q-3 16-15 16T77 30zM80 16l-11-2 9 9zM104 16l6-2-5 9z"/><ellipse fill="#ffd2c0" cx="92" cy="38" rx="11" ry="8"/><circle fill="#5b3a22" cx="88" cy="37" r="1.800"/><circle fill="#5b3a22" cx="96" cy="37" r="1.800"/><circle fill="#1c1512" cx="86" cy="22" r="2.200"/><circle fill="#1c1512" cx="98" cy="22" r="2.200"/></g></svg>`;
+const STUPA = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M-10 0c-2-14 4-16 10-18 6 2 12 4 10 18zM-2-18h4v-9h-4z"/>`;
+const GAMBAR_CANDI = `
+  <svg viewBox="0 0 200 120"><g class="candi-batu"><path d="M4 104h192v14H4zM20 90h160v14H20zM36 76h128v14H36zM52 62h96v14H52z"/>${STUPA(100, 62, 1.9)}${[62, 78, 122, 138].map((x) => STUPA(x, 62, .62)).join("")}${[44, 156].map((x) => STUPA(x, 76, .62)).join("")}${[28, 172].map((x) => STUPA(x, 90, .62)).join("")}</g>
+    <path class="candi-bayang" d="M4 104h192v3H4zM20 90h160v3H20zM36 76h128v3H36zM52 62h96v3H52zM92 118V94q8-10 16 0v24z"/></svg>`;
+const GAMBAR_TERATAI = `
+  <svg viewBox="0 0 90 46"><ellipse fill="#7fc4d8" opacity=".85" cx="45" cy="36" rx="44" ry="9"/><path fill="#3f9a5c" d="M6 35a13 4.500 0 1 1 26 0zM60 38a12 4 0 1 1 24 0z"/>
+    <g fill="#ff9fc0"><path d="M45 34C30 30 24 20 24 12c10 2 18 10 21 22zM45 34c15-4 21-14 21-22-10 2-18 10-21 22z"/><path fill="#ffc4d8" d="M45 34C36 26 34 14 36 6c7 5 10 16 9 28zM45 34c9-8 11-20 9-28-7 5-10 16-9 28z"/><path fill="#ffe0ea" d="M45 34c-7-10-6-22 0-32 6 10 7 22 0 32z"/></g></svg>`;
+const UMBUL = `<path fill="#e23b3b" d="M-17-2H17L8 14H-8z"/><path fill="#fff" d="M-8 14H8L0 30z"/>`;
+const GAMBAR_BENDERA = `<svg viewBox="0 0 70 130"><path stroke="#8a6a4a" stroke-width="4" stroke-linecap="round" d="M8 128V6"/><circle fill="#ffcf4a" cx="8" cy="5" r="4"/><g class="kibar"><path fill="#e23b3b" d="M10 10q14-6 28 0t28 0v18q-14 6-28 0t-28 0z"/><path fill="#fff" d="M10 28q14-6 28 0t28 0v18q-14 6-28 0t-28 0z"/></g></svg>`;
+const BENDERA = [24, 31, 38];   // kiri %
+const hias = (kelas, gambar) => `<div class="hias ${kelas}">${gambar}</div>`;
+
 const KELOPAK = Array.from({ length: 22 }, (_, i) => [(i * 43 + 9) % 100, 9 + (i * 5) % 7, (i * 3.1) % 15]);
 
 // Letak pohon: [kiri %, lebar px, naik px dari kaki bukit]
@@ -327,6 +376,8 @@ function gambarLatar() {
     <div class="balon balon-3"><div>${gambarBalon("#8a63d2", "#ffb3c7")}</div></div>
     <div class="burung">${ulangi(BURUNG, ([x, y, lebar], i) =>
       `<i style="left:${x}px; top:${y}px; width:${lebar}px; animation-delay:-${i * 0.17}s">${GAMBAR_BURUNG}</i>`)}</div>
+    <div class="hias cahaya"></div>
+    ${hias("merpati", GAMBAR_MERPATI)}${hias("merpati merpati-2", GAMBAR_MERPATI)}
     <div class="pelangi">${GAMBAR_PELANGI}</div>
     ${ulangi(KEMBANG_API, ([kiri, atas, lebar, warna, jeda]) =>
       `<div class="kembang-api" style="left:${kiri}%; top:calc(var(--horison) * ${atas / 100}); width:${lebar}px; animation-delay:${(jeda - 4).toFixed(1)}s">${gambarKembangApi(warna)}</div>`)}
@@ -343,6 +394,7 @@ function gambarLatar() {
       ${ulangi(POHON, ([kiri, lebar, naik], i) =>
         `<div class="pohon" style="left:${kiri}%; width:${lebar}px; bottom:${naik - 40}px; animation-delay:-${i * 0.9}s">${GAMBAR_POHON}</div>`)}
       <div class="layang">${GAMBAR_LAYANG}</div>
+      <div class="hias layang-2">${GAMBAR_LAYANG}</div>
       ${ulangi(CEMARA, ([kiri, lebar, naik]) =>
         `<div class="cemara" style="left:${kiri}%; width:${lebar}px; bottom:${naik}px">${GAMBAR_CEMARA}</div>`)}
     </div>
@@ -376,6 +428,12 @@ function gambarLatar() {
         `<div class="lili" style="left:${kiri}%; width:${lebar}px; animation-delay:-${i * 0.9}s">${GAMBAR_LILI}</div>`)}
       <div class="telur">${GAMBAR_TELUR}</div>
       <div class="kelinci"><div>${GAMBAR_KELINCI}</div></div>
+      ${hias("kebaya", GAMBAR_KEBAYA)}${hias("derek", GAMBAR_DEREK)}${hias("roda", gambarRoda("#7d8b99"))}${hias("roda roda-2", gambarRoda("#e8a51f"))}${hias("pekerja", GAMBAR_PEKERJA)}
+      ${hias("buku", GAMBAR_BUKU)}${hias("pensil", GAMBAR_PENSIL)}
+      ${hias("sapi", GAMBAR_SAPI)}${hias("kambing", GAMBAR_KAMBING)}${hias("kambing kambing-2", GAMBAR_KAMBING)}
+      ${hias("candi", GAMBAR_CANDI)}${hias("teratai", GAMBAR_TERATAI)}${hias("teratai teratai-2", GAMBAR_TERATAI)}
+      ${ulangi(BENDERA, (kiri) => `<div class="hias tiang-bendera" style="left:${kiri}%">${GAMBAR_BENDERA}</div>`)}
+      <div class="hias tali tali-umbul">${gambarTali([UMBUL])}</div>
       <div class="masjid">${GAMBAR_MASJID}</div>
       <div class="bedug">${GAMBAR_BEDUG}</div>
       <div class="orang-salju">${GAMBAR_ORANG_SALJU}</div>

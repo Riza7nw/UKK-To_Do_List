@@ -29,11 +29,21 @@ const MUSIM = [
   { nama: "idulfitri",  mulai: "2027-03-09", sampai: "2027-03-14" },   // tanggal 9 = Lebaran Muhammadiyah dan malam takbiran
   { nama: "jumat-agung", mulai: "2027-03-26", sampai: "2027-03-27" },
   { nama: "paskah",     mulai: "2027-03-28", sampai: "2027-03-29" },
+  { nama: "kenaikan",   mulai: "2027-05-06", sampai: "2027-05-06" },
+  { nama: "iduladha",   mulai: "2027-05-16", sampai: "2027-05-18" },
+  { nama: "waisak",     mulai: "2027-05-19", sampai: "2027-05-21" },
+  { nama: "muharam",    mulai: "2027-06-05", sampai: "2027-06-06" },   // pawai obor malam 1 Muharam
+  { nama: "kartini",    mulai: "04-21", sampai: "04-21" },
+  { nama: "buruh",      mulai: "05-01", sampai: "05-01" },
+  { nama: "hardiknas",  mulai: "05-02", sampai: "05-02" },
+  { nama: "pancasila",  mulai: "06-01", sampai: "06-01" },
   { nama: "tahun-baru", mulai: "12-31", sampai: "12-31" },
   { nama: "tahun-baru", mulai: "01-01", sampai: "01-03" },
   { nama: "natal",      mulai: "12-01", sampai: "12-30" },
   { nama: "hujan",      mulai: "11-01", sampai: "11-30" },
-  { nama: "hujan",      mulai: "01-04", sampai: "03-31" }
+  { nama: "hujan",      mulai: "01-04", sampai: "03-31" },
+  { nama: "peralihan",  mulai: "04-01", sampai: "05-31" },
+  { nama: "kemarau",    mulai: "06-01", sampai: "09-30" }
 ];
 
 // Galungan berulang tiap 210 hari (kalender pawukon Bali), Kuningan 10 hari sesudahnya

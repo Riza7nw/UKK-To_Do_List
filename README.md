@@ -87,7 +87,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── js/bantu.js       → fungsi kecil yang dipakai bersama
 ├── js/pasang.js      → ajakan memasang aplikasi
 ├── js/latar.js       → pemandangan bergerak di latar
-├── js/tema.js        → suasana pagi, siang, sore, malam, dan hiasan musiman (Natal, Tahun Baru, hujan, Galungan, Imlek, Ramadan, Nyepi, Idulfitri, Paskah)
+├── js/tema.js        → suasana pagi, siang, sore, malam, dan hiasan musiman (Natal, Tahun Baru, hujan, Galungan, Imlek, Ramadan, Nyepi, Idulfitri, Paskah, Kartini, Iduladha, Waisak, Pancasila, dan lainnya)
 ├── sw.js             → service worker (mode offline)
 ├── manifest.webmanifest → nama, warna, dan ikon aplikasi
 ├── ikon/             → ikon aplikasi
