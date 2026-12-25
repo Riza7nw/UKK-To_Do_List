@@ -5,6 +5,7 @@
 // api/pengingat-jam.js bisa mengirim notifikasi saat waktunya habis.
 // =========================================================
 import { db } from "./firebase.js";
+import { hentikanDering, lepasSuara, mulaiDering, siapkanSuara } from "./dering.js";
 import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const ambil = (id) => document.getElementById(id);
@@ -23,8 +24,7 @@ let uid = null;
 let aksi = null;
 let sesi = null;         // { uid, id, judul, menit, sampai, sisa } — menit boleh pecahan; sisa terisi (milidetik) saat dijeda
 let detak;               // setInterval
-let suara = null;        // AudioContext
-let dering = null;       // GainNode dari nada dering yang sedang berbunyi
+let deringTerakhir = 0;  // kapan waktu fokus terakhir habis di layar ini
 let kunciLayar = null;   // supaya layar tidak mati sendiri
 
 // aksi = { mulai(id), selesaikan(id) }
@@ -90,7 +90,13 @@ function periksaWaktu() {
   if (keadaan() !== "habis") return;
   if (!document.hidden) kabariServer(null);   // sudah terlihat di layar, notifikasi tidak perlu
   tampilkan();
+  deringTerakhir = Date.now();
   mulaiDering();
+}
+
+// Server bisa telat semenit, jadi notifikasinya kadang datang setelah layar ini berdering sendiri
+export function fokusBaruBerdering() {
+  return Date.now() - deringTerakhir < 90000;
 }
 
 // Lama yang dipilih dalam detik, 0 jika belum benar. Kotak kosong dihitung 0, dan 90 menit juga boleh.
@@ -124,7 +130,7 @@ document.getElementsByName("menit").forEach((pilihan) => pilihan.addEventListene
 
 ambil("formFokus").addEventListener("submit", (e) => {
   e.preventDefault();
-  suara = suara || siapkanSuara();   // iPhone hanya mengizinkan suara yang disiapkan saat tombol diketuk
+  siapkanSuara(true);   // iPhone hanya mengizinkan suara yang disiapkan saat tombol diketuk
   const detik = detikDipilih();
   try { localStorage.setItem(KUNCI_LAMA, detik); } catch (err) { /* tidak bisa disimpan */ }
   sesi.menit = detik / 60;
@@ -174,6 +180,7 @@ function tutup() {
   const k = keadaan();
   clearInterval(detak);
   aturKunciLayar(false);
+  lepasSuara();
   hapusSesi();
   if (k !== "siap") kabariServer(null);
   jendela.close();
@@ -203,7 +210,7 @@ function kabariServer(fokus) {
     .catch((err) => console.warn("Notifikasi fokus:", err));
 }
 
-// ---------------- Layar & suara ----------------
+// ---------------- Layar ----------------
 async function aturKunciLayar(nyala) {
   try {
     if (!nyala) {
@@ -218,64 +225,10 @@ async function aturKunciLayar(nyala) {
   }
 }
 
-function siapkanSuara() {
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  return Audio ? new Audio() : null;
-}
-
-// Nada dering bergaya marimba, [detik ke-, frekuensi]. Diulang sampai layar diketuk, paling lama setengah menit.
-const NADA = [[0, 784], [0.15, 988], [0.3, 1175], [0.6, 988], [0.75, 1319], [1.05, 1175], [1.35, 880], [1.5, 988]];
-const PANJANG_NADA = 2.4;                 // detik, termasuk jeda sebelum diulang
-const GETAR = [400, 200, 400, 1400];      // milidetik: getar, diam, getar, diam. Totalnya sama dengan PANJANG_NADA
-const ULANGAN = 12;
-
-function mulaiDering() {
-  hentikanDering();
-  if (navigator.vibrate) navigator.vibrate(Array(ULANGAN).fill(GETAR).flat());   // iPhone belum menyediakannya untuk web
-  if (suara === null) return;
-  suara.resume().catch(() => {});
-  dering = suara.createGain();
-  dering.gain.value = 0.35;
-  dering.connect(suara.destination);
-  for (let ulang = 0; ulang < ULANGAN; ulang++) {
-    NADA.forEach(([jeda, frekuensi]) => {
-      const mulai = suara.currentTime + 0.05 + ulang * PANJANG_NADA + jeda;
-      pukul(frekuensi, mulai, 1, 0.5);
-      pukul(frekuensi * 4, mulai, 0.25, 0.12);   // bunyi "tok" di awal pukulan
-    });
-  }
-}
-
-// Satu pukulan: langsung keras, lalu memudar
-function pukul(frekuensi, mulai, keras, lama) {
-  const nada = suara.createOscillator();
-  const volume = suara.createGain();
-  nada.frequency.value = frekuensi;
-  volume.gain.setValueAtTime(0.0001, mulai);
-  volume.gain.exponentialRampToValueAtTime(keras, mulai + 0.005);
-  volume.gain.exponentialRampToValueAtTime(0.0001, mulai + lama);
-  nada.connect(volume).connect(dering);
-  nada.start(mulai);
-  nada.stop(mulai + lama);
-}
-
-function hentikanDering() {
-  if (navigator.vibrate) navigator.vibrate(0);
-  if (dering === null) return;
-  dering.disconnect();
-  dering = null;
-}
-
-// Ketukan di mana saja mendiamkan dering, sekaligus menyiapkan suara untuk sesi yang dibuka lagi
-jendela.addEventListener("click", () => {
-  suara = suara || siapkanSuara();
-  hentikanDering();
-});
 jendela.addEventListener("close", hentikanDering);
 
 // Dibuka lagi setelah layar dikunci → waktunya langsung disesuaikan
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) hentikanDering();
   if (document.hidden || sesi === null || !jendela.open) return;
   if (jendela.dataset.keadaan === "jalan" && keadaan() === "habis") kabariServer(null);   // sudah dilihat sendiri
   tampilkan();

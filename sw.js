@@ -9,7 +9,7 @@ const FILE_APLIKASI = [
   "index.html", "register.html", "dashboard.html", "keuangan.html", "statistik.html", "css/style.css",
   "js/tema.js", "js/latar.js", "js/pasang.js", "js/akun.js", "js/firebase.js", "js/auth.js", "js/sambutan.js",
   "js/panel.js", "js/app.js", "js/bantu.js", "js/kalender.js", "js/ulang.js", "js/pengingat.js", "js/kunci-notifikasi.js",
-  "js/umum.js", "js/uang.js", "js/sensor.js", "js/dompet.js", "js/keuangan.js", "js/kekayaan.js", "js/aset.js", "js/harga.js", "js/asisten.js", "js/obrolan.js", "js/minggu.js", "js/fokus.js", "js/statistik.js",
+  "js/umum.js", "js/uang.js", "js/sensor.js", "js/dompet.js", "js/keuangan.js", "js/kekayaan.js", "js/aset.js", "js/harga.js", "js/asisten.js", "js/obrolan.js", "js/minggu.js", "js/fokus.js", "js/dering.js", "js/statistik.js",
   "manifest.webmanifest", "ikon/ikon.svg", "ikon/ikon-180.png", "ikon/ikon-192.png"
 ];
 const FIREBASE = "https://www.gstatic.com/firebasejs/10.12.2/firebase-";
@@ -79,14 +79,22 @@ self.addEventListener("push", (e) => {
     body: pesan.isi,
     icon: "/ikon/ikon-192.png",
     tag: pesan.tag || "pengingat",   // pengingat baru menggantikan yang lama
+    renotify: true,                  // yang menggantikan tetap berbunyi dan bergetar
     vibrate: [400, 200, 400, 200, 400],   // Android. Di iPhone bunyi dan getarnya mengikuti pengaturan HP
     data: { halaman: pesan.halaman }
-  })];
+  }), deringkan(pesan)];
   if ("setAppBadge" in self.navigator && pesan.lencana > 0) {
     kerja.push(self.navigator.setAppBadge(pesan.lencana).catch(() => {}));
   }
   e.waitUntil(Promise.all(kerja));
 });
+
+// Nada dering TugasKu hanya bisa diputar oleh halaman yang terbuka. Cukup satu, supaya tidak bersahutan.
+async function deringkan(pesan) {
+  const jendela = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const tujuan = jendela.find((j) => j.visibilityState === "visible") || jendela[0];
+  if (tujuan) tujuan.postMessage({ jenis: "notifikasi", judul: pesan.judul, tag: pesan.tag });
+}
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

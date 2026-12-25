@@ -3,6 +3,8 @@
 // Perangkat didaftarkan di users/{uid}.perangkat, lalu api/pengingat.js dan api/pengingat-jam.js yang mengirim.
 // =========================================================
 import { db } from "./firebase.js";
+import { mulaiDering, sedangBerdering } from "./dering.js";
+import { fokusBaruBerdering } from "./fokus.js";
 import { KUNCI_PUBLIK } from "./kunci-notifikasi.js";
 import {
   deleteField, doc, setDoc, updateDoc
@@ -22,6 +24,16 @@ export async function siapkanPengingat(uid, kabari) {
     }
     tombol.disabled = false;
   });
+
+  // Notifikasi masuk saat TugasKu terbuka (dikabari sw.js) → nada dering yang sama dengan mode fokus
+  if (didukung) {
+    navigator.serviceWorker.addEventListener("message", (e) => {
+      if (e.data?.jenis !== "notifikasi") return;
+      if (e.data.tag === "fokus" && fokusBaruBerdering()) return;
+      kabari("🔔 " + e.data.judul);
+      if (!sedangBerdering()) mulaiDering(4);   // sekitar 10 detik, atau sampai layar diketuk
+    });
+  }
 
   const langganan = await ambilLangganan();
   gambarTombol(langganan !== null);
