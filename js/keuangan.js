@@ -3,7 +3,7 @@
 // Fitur: kantong uang, uang masuk / keluar / pindah, riwayat, modal tugas
 // =========================================================
 import { db } from "./firebase.js";
-import { bisaDibuka, buatElemen, cocokkanKantong, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang, waktuCatat } from "./bantu.js";
+import { bisaDibuka, buatElemen, cocokKata, cocokkanKantong, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang, waktuCatat } from "./bantu.js";
 import { bacaFilePindahan, bacaPersen, bacaRupiah, butuhModal, formatRupiah, pengaruh, periksaBatas, ringkasBulan } from "./uang.js";
 import { siapkanAsisten } from "./asisten.js";
 import { daftarkanAksi } from "./obrolan.js";
@@ -222,12 +222,16 @@ formUang.addEventListener("submit", async (e) => {
 });
 
 // ---------------- Lewat obrolan asisten (kartunya digambar obrolan.js) ----------------
-daftarkanAksi({ uang: catatLewatObrolan, lihatUang: lihatUang });
+daftarkanAksi({
+  uang: catatLewatObrolan, lihatUang: lihatUang, ubahUang: ubahLewatObrolan, hapusUang: hapusLewatObrolan,
+  buatKantong: buatKantongLewatObrolan, ubahKantong: ubahKantongLewatObrolan, hapusKantong: hapusKantongLewatObrolan,
+  batas: aturBatasLewatObrolan
+});
 
 // dari & ke = kantong yang sudah dipilih pengguna lewat tombol
 async function catatLewatObrolan(u, dari = cocokkanKantong(u.kantong, kantong), ke = u.keKantong === "" ? "" : cocokkanKantong(u.keKantong, kantong)) {
   const uangnya = formatRupiah(u.jumlah) + (u.catatan ? " (" + u.catatan + ")" : "");
-  if (kantong.length === 0) return { gagal: true, judul: "Belum dicatat", rincian: "Buat kantong dulu di menu Keuangan, tempat uangmu dicatat." };
+  if (kantong.length === 0) return { gagal: true, judul: "Belum dicatat", rincian: "Belum ada kantong. Coba bilang \"buat kantong Dompet\", lalu catat lagi." };
   const tanya = (kalimat, daftar, pilih) => ({
     judul: uangnya + " " + kalimat, pilihan: daftar.map((k) => ({ teks: k.ikon + " " + k.nama, pilih: () => pilih(k.id) }))
   });
@@ -260,13 +264,165 @@ async function catatLewatObrolan(u, dari = cocokkanKantong(u.kantong, kantong), 
   };
 }
 
+const MAKS_PILIHAN = 6;
+const tanyaKantong = (kalimat, daftar, pilih) => ({
+  judul: kalimat, pilihan: daftar.map((k) => ({ teks: k.ikon + " " + k.nama, pilih: () => pilih(k.id) }))
+});
+const BELUM_ADA_KANTONG = { gagal: true, judul: "Belum ada kantong", rincian: "Coba bilang \"buat kantong Dompet\"." };
+
+// Cari catatan dari kata kunci dan jumlahnya. Tanpa keduanya = yang terakhir dicatat.
+function pilihCatatan({ cari, jumlah }, tanya, kerja) {
+  const terbaru = [...transaksi].sort((a, b) => b.dibuat - a.dibuat);
+  const cocok = cari === "" && jumlah === 0 ? terbaru.slice(0, 1) : terbaru.filter((t) =>
+    (jumlah === 0 || t.jumlah === jumlah) && (cari === "" || cocokKata(cari, namaCatatan(t)) || cocokKata(cari, namaCatatan(t) + " " + tempatCatatan(t))));
+  if (cocok.length === 0) return { gagal: true, judul: "Catatan uangnya tidak ditemukan", rincian: "Coba sebut catatan atau jumlahnya seperti di Riwayat." };
+  if (cocok.length === 1) return kerja(cocok[0].id);
+  return {
+    judul: tanya,
+    pilihan: cocok.slice(0, MAKS_PILIHAN).map((t) => ({
+      teks: namaCatatan(t) + " " + rupiahLayar(t.jumlah) + " (" + formatTanggal(t.tanggal) + ")", pilih: () => kerja(t.id)
+    }))
+  };
+}
+
+const CATATAN_HILANG = { gagal: true, judul: "Catatan ini sudah dihapus" };
+
+async function ubahLewatObrolan({ cari, jumlah, ubah }) {
+  return pilihCatatan({ cari, jumlah }, "Catatan mana yang diubah?", (id) => simpanUbahan(id, ubah));
+}
+
+// pilihan = kantong yang sudah dipilih pengguna lewat tombol: { kantong, keKantong }
+async function simpanUbahan(id, ubah, pilihan = {}) {
+  const t = transaksi.find((x) => x.id === id);
+  if (!t) return CATATAN_HILANG;
+  if (!bisaDiedit(t)) return { gagal: true, judul: "Catatan ini tidak bisa diedit", rincian: "Hapus dulu, lalu catat ulang." };
+
+  const baru = { jenis: t.jenis, jumlah: t.jumlah, kantong: t.kantong, keKantong: t.keKantong || null, tanggal: t.tanggal, catatan: t.catatan,
+                 ...ubah, ...pilihan };
+  for (const kolom of ["kantong", "keKantong"]) {
+    if (ubah[kolom] && !pilihan[kolom]) baru[kolom] = cocokkanKantong(ubah[kolom], kantong);
+    if (kolom === "keKantong" && baru.jenis !== "pindah") baru.keKantong = null;
+    else if (!baru[kolom]) {
+      return tanyaKantong(kolom === "kantong" ? "Kantongnya yang mana?" : "Pindah ke kantong mana?",
+        kantong.filter((k) => kolom === "kantong" || k.id !== baru.kantong), (idBaru) => simpanUbahan(id, ubah, { ...pilihan, [kolom]: idBaru }));
+    }
+  }
+  const salah = periksaTransaksi(baru, t);
+  if (salah !== null) return { gagal: true, judul: "Belum diubah", rincian: salah };
+
+  const lama = Object.fromEntries(Object.keys(baru).map((kolom) => [kolom, t[kolom] ?? null]));
+  await tulis((batch) => gantiTransaksi(batch, user.uid, id, t, baru, idKantong()));
+  if (baru.jenis === "keluar") kabariBatas(user);
+  return {
+    judul: "✏️ " + namaCatatan(baru) + " " + formatRupiah(baru.jumlah),
+    rincian: tempatCatatan(baru) + " · " + formatTanggal(baru.tanggal) + (baru.jumlah === t.jumlah ? "" : " · Sebelumnya " + formatRupiah(t.jumlah)),
+    batalkan: async () => {
+      const kini = transaksi.find((x) => x.id === id);
+      if (kini) await tulis((batch) => gantiTransaksi(batch, user.uid, id, kini, lama, idKantong()));
+    }
+  };
+}
+
+async function hapusLewatObrolan(dicari) {
+  return pilihCatatan(dicari, "Catatan mana yang dihapus?", async (id) => {
+    const t = transaksi.find((x) => x.id === id);
+    if (!t) return CATATAN_HILANG;
+    if (sudahDijual(t)) return { gagal: true, judul: "Belum dihapus", rincian: "Sebagian sudah dijual. Hapus dulu catatan jualnya." };
+    await tulis((batch) => tulisHapus(batch, t));
+    return {
+      judul: "🗑️ " + namaCatatan(t) + " " + formatRupiah(t.jumlah),
+      rincian: "Dihapus dari " + tempatCatatan(t) + " · Saldo dihitung ulang",
+      batalkan: () => kembalikanCatatan(t)
+    };
+  });
+}
+
+async function kembalikanCatatan({ id, dibuat, ...t }) {
+  const ref = doc(koleksiUang(user.uid, "transaksi"), id);
+  if ((await getDoc(ref)).exists()) return;
+  const a = pengaruhAset(t);
+  if (a !== null && -a.unit > unitDimiliki(a.kode)) throw new Error("asetnya sudah tidak cukup");
+  const asal = t.tugas ? tugas.find((x) => x.id === t.tugas) : undefined;
+  if (asal && !asal.selesai) throw new Error("tugasnya sudah dibuka lagi");
+  await tulis((batch) => {
+    tulisTransaksi(batch, user.uid, id, t, idKantong());
+    if (t.createdAt) batch.update(ref, { createdAt: t.createdAt });   // urutannya di Riwayat tetap
+    if (asal) batch.update(doc(koleksiUang(user.uid, "tasks"), asal.id), { modalTercatat: { jumlah: t.jumlah, kantong: t.kantong } });
+  });
+}
+
+async function buatKantongLewatObrolan({ nama, ikon, saldo, target }) {
+  if (kantong.some((k) => k.nama.toLowerCase() === nama.toLowerCase())) return { gagal: true, judul: "Kantong \"" + nama + "\" sudah ada" };
+  const ref = doc(koleksiUang(user.uid, "kantong"));
+  const refSaldo = doc(koleksiUang(user.uid, "transaksi"));
+  await tulis((batch) => tulisKantongBaru(batch, ref, refSaldo, { nama, ikon, target }, saldo));
+  return {
+    judul: "✅ Kantong " + ikon + " " + nama,
+    rincian: "Saldo " + formatRupiah(saldo) + (target ? " · Target " + formatRupiah(target) : ""),
+    batalkan: async () => {
+      const k = cariKantong(ref.id);
+      if (!k) return;
+      if (transaksi.some((t) => t.id !== refSaldo.id && (t.kantong === ref.id || t.keKantong === ref.id))) throw new Error("kantongnya sudah dipakai");
+      await tulis((batch) => {
+        batch.delete(ref);
+        if (saldo > 0) batch.delete(refSaldo);
+      });
+    }
+  };
+}
+
+async function ubahKantongLewatObrolan({ nama, ubah }, id = cocokkanKantong(nama, kantong)) {
+  if (kantong.length === 0) return BELUM_ADA_KANTONG;
+  const k = cariKantong(id);
+  if (!k) return tanyaKantong("Kantong mana yang diubah?", kantong, (idBaru) => ubahKantongLewatObrolan({ nama, ubah }, idBaru));
+  if (ubah.nama && kantong.some((x) => x.id !== id && x.nama.toLowerCase() === ubah.nama.toLowerCase())) {
+    return { gagal: true, judul: "Kantong \"" + ubah.nama + "\" sudah ada" };
+  }
+  const simpanIsi = (isi) => tulis((batch) => batch.update(doc(koleksiUang(user.uid, "kantong"), id), isi));
+  const lama = Object.fromEntries(Object.keys(ubah).map((kolom) => [kolom, k[kolom] ?? null]));
+  await simpanIsi(ubah);
+  const jadi = { ...k, ...ubah };
+  return {
+    judul: "✏️ " + jadi.ikon + " " + jadi.nama,
+    rincian: [ubah.nama ? "Sebelumnya \"" + k.nama + "\"" : "", jadi.target ? "Target " + formatRupiah(jadi.target) : "Tanpa target"].filter(Boolean).join(" · "),
+    batalkan: () => simpanIsi(lama)
+  };
+}
+
+// Kantong tidak punya Sampah, jadi selalu ditanyakan dulu
+async function hapusKantongLewatObrolan({ nama }, id = cocokkanKantong(nama, kantong)) {
+  if (kantong.length === 0) return BELUM_ADA_KANTONG;
+  const k = cariKantong(id);
+  if (!k) return tanyaKantong("Kantong mana yang dihapus?", kantong, (idBaru) => hapusKantongLewatObrolan({ nama }, idBaru));
+  return {
+    judul: "Hapus kantong \"" + k.nama + "\"?",
+    rincian: pesanHapusKantong(k),
+    pilihan: [{ teks: "Ya, hapus", pilih: async () => {
+      await tulis((batch) => batch.delete(doc(koleksiUang(user.uid, "kantong"), id)));
+      return { judul: "🗑️ Kantong " + k.nama + " dihapus" };
+    } }, { teks: "Jangan", pilih: async () => ({ judul: "Kantong " + k.nama + " tidak jadi dihapus" }) }]
+  };
+}
+
+async function aturBatasLewatObrolan({ jumlah = batasBelanja, periode = batasPeriode, persen = batasPersen }) {
+  if (jumlah === 0 && batasBelanja === 0) return { gagal: true, judul: "Belum ada batas belanja", rincian: "Sebut jumlahnya, misalnya \"batas belanja 500 ribu per minggu\"." };
+  const lama = [batasBelanja, batasPeriode, batasPersen];
+  await tulis((batch) => tulisBatas(batch, jumlah, periode, persen));
+  periksaBatasBaru(jumlah, periode, persen);
+  return {
+    judul: jumlah === 0 ? "Batas belanja dihapus" : "✅ Batas belanja " + formatRupiah(jumlah) + " per " + PERIODE[periode].per,
+    rincian: jumlah === 0 ? "" : "Diperingatkan mulai terpakai " + persen + "%",
+    batalkan: () => tulis((batch) => tulisBatas(batch, ...lama))
+  };
+}
+
 async function lihatUang({ tentang }) {
   if (tentang === "batas_belanja") {
-    if (batasBelanja === 0) return { judul: "Belum ada batas belanja", rincian: "Kamu bisa mengaturnya di menu Keuangan." };
+    if (batasBelanja === 0) return { judul: "Belum ada batas belanja", rincian: "Coba bilang \"batas belanja 500 ribu per minggu\"." };
     return { judul: "Batas belanja " + PERIODE[batasPeriode].ini, rincian: kalimatBatas() };
   }
   const k = kekayaan();
-  if (kantong.length === 0 && k.aset.length === 0) return { judul: "Belum ada kantong", rincian: "Buat dulu di menu Keuangan." };
+  if (kantong.length === 0 && k.aset.length === 0) return { ...BELUM_ADA_KANTONG, gagal: false };
   return {
     judul: (k.aset.length === 0 ? "Total uangmu " : k.lengkap ? "Total kekayaanmu " : "Total tanpa aset yang belum ada harganya ") + formatRupiah(k.total),
     daftar: [...kantong.map((x) => ({ teks: x.ikon + " " + x.nama, rincian: formatRupiah(x.saldo) })),
@@ -349,12 +505,7 @@ formKantong.addEventListener("submit", async (e) => {
       batch.update(doc(koleksiUang(user.uid, "kantong"), editKantong), data);
       return;
     }
-    const ref = doc(koleksiUang(user.uid, "kantong"));
-    batch.set(ref, { ...data, saldo: 0, createdAt: serverTimestamp() });
-    if (saldoAwal > 0) {
-      const t = { jenis: "masuk", jumlah: saldoAwal, kantong: ref.id, tanggal: kunciTanggal(new Date()), catatan: "Saldo awal", saldoAwal: true };
-      tulisTransaksi(batch, user.uid, null, t, [ref.id]);
-    }
+    tulisKantongBaru(batch, doc(koleksiUang(user.uid, "kantong")), doc(koleksiUang(user.uid, "transaksi")), data, saldoAwal);
   });
   if (!berhasil) return;
   const pesan = editKantong === null ? "Kantong dibuat ✅" : "Kantong diperbarui ✏️";
@@ -362,12 +513,21 @@ formKantong.addEventListener("submit", async (e) => {
   tampilkanToast(pesan);   // setelah form ditutup, supaya toast-nya tidak ikut tertutup
 });
 
+function tulisKantongBaru(batch, ref, refSaldo, data, saldoAwal) {
+  batch.set(ref, { ...data, saldo: 0, createdAt: serverTimestamp() });
+  if (saldoAwal === 0) return;
+  const t = { jenis: "masuk", jumlah: saldoAwal, kantong: ref.id, tanggal: kunciTanggal(new Date()), catatan: "Saldo awal", saldoAwal: true };
+  tulisTransaksi(batch, user.uid, refSaldo.id, t, [ref.id]);
+}
+
+function pesanHapusKantong(k) {
+  const pesan = "Riwayat transaksinya tetap ada, tapi kantong ini tidak bisa dikembalikan.";
+  if (k.saldo === 0) return pesan;
+  return "Saldonya masih " + rupiahLayar(k.saldo) + " dan akan hilang dari total uangmu. Pindahkan dulu jika masih dipakai. " + pesan;
+}
+
 function hapusKantong(k) {
-  let pesan = "Riwayat transaksinya tetap ada, tapi kantong ini tidak bisa dikembalikan.";
-  if (k.saldo !== 0) {
-    pesan = "Saldonya masih " + rupiahLayar(k.saldo) + " dan akan hilang dari total uangmu. Pindahkan dulu jika masih dipakai. " + pesan;
-  }
-  tampilkanKonfirmasi("Hapus kantong \"" + k.nama + "\"?", pesan, async () => {
+  tampilkanKonfirmasi("Hapus kantong \"" + k.nama + "\"?", pesanHapusKantong(k), async () => {
     if (await simpan((batch) => batch.delete(doc(koleksiUang(user.uid, "kantong"), k.id)))) {
       tampilkanToast("Kantong dihapus");
       tutupFormKantong();
@@ -517,12 +677,21 @@ formBatas.addEventListener("submit", async (e) => {
   const batas = bacaRupiah(inputBatas.value);
   const persen = bacaPersen(ambil("batasPersen").value);
   const periode = formBatas.elements.periode.value;
-  const berhasil = await simpan((batch) => batch.set(doc(db, "users", user.uid), { batasMingguan: batas, batasPeriode: periode, batasPersen: persen }, { merge: true }));
+  const berhasil = await simpan((batch) => tulisBatas(batch, batas, periode, persen));
   if (!berhasil) return;
   bukaFormBatas(false);
   tampilkanToast(batas === 0 ? "Batas belanja dihapus" : "Batas belanja disimpan ✅");
-  if (batas > 0 && periksaBatas(belanjaPeriode(periode, catatanPeriode ?? transaksi, new Date()).keluar, batas, persen).tingkat !== "aman") kabariBatas(user);
+  periksaBatasBaru(batas, periode, persen);
 });
+
+function tulisBatas(batch, batas, periode, persen) {
+  batch.set(doc(db, "users", user.uid), { batasMingguan: batas, batasPeriode: periode, batasPersen: persen }, { merge: true });
+}
+
+// Batas baru bisa saja sudah hampir habis atau terlewati
+function periksaBatasBaru(batas, periode, persen) {
+  if (batas > 0 && periksaBatas(belanjaPeriode(periode, catatanPeriode ?? transaksi, new Date()).keluar, batas, persen).tingkat !== "aman") kabariBatas(user);
+}
 
 // =========================================================
 // 4. RIWAYAT
@@ -634,6 +803,11 @@ function buatBarisRiwayat(t, idPilihan) {
 
 const tempatCatatan = (t) => t.jenis === "pindah" ? namaKantong(t.kantong) + " → " + namaKantong(t.keKantong) : namaKantong(t.kantong);
 
+// Catatan aset dan modal tugas terikat dengan data lain, jadi hanya bisa dihapus lalu dicatat ulang
+function bisaDiedit(t) {
+  return pengaruhAset(t) === null && !t.tugas && Boolean(cariKantong(t.kantong)) && (t.jenis !== "pindah" || Boolean(cariKantong(t.keKantong)));
+}
+
 // ---------------- Kartu rincian satu catatan ----------------
 const dialogCatatan = ambil("dialogCatatan");
 ambil("btnTutupCatatan").addEventListener("click", () => dialogCatatan.close());
@@ -653,8 +827,7 @@ function bukaCatatan(t, idPilihan) {
 
   const aksi = ambil("aksiCatatan");
   aksi.innerHTML = "";
-  // Catatan aset dan modal tugas terikat dengan data lain, jadi hanya bisa dihapus lalu dicatat ulang
-  if (pengaruhAset(t) === null && !t.tugas && cariKantong(t.kantong) && (t.jenis !== "pindah" || cariKantong(t.keKantong))) {
+  if (bisaDiedit(t)) {
     const btnEdit = buatElemen("button", "btn-kecil btn-edit", "Edit");
     btnEdit.addEventListener("click", () => {
       dialogCatatan.close();
@@ -701,20 +874,25 @@ function isiRincian(t) {
   return isi;
 }
 
-async function hapusCatatan(t) {
+// Pembelian aset yang sebagian sudah dijual tidak bisa dihapus
+function sudahDijual(t) {
   const a = pengaruhAset(t);
-  if (a !== null && a.unit > unitDimiliki(a.kode)) {
+  return a !== null && a.unit > unitDimiliki(a.kode);
+}
+
+function tulisHapus(batch, t) {
+  buangTransaksi(batch, user.uid, t.id, t, idKantong());
+  if (t.tugas && tugas.some((x) => x.id === t.tugas)) {   // supaya "Batal selesai" tidak mengembalikan uangnya dua kali
+    batch.update(doc(koleksiUang(user.uid, "tasks"), t.tugas), { modalTercatat: null });
+  }
+}
+
+async function hapusCatatan(t) {
+  if (sudahDijual(t)) {
     tampilkanToast("Sebagian sudah dijual. Hapus dulu catatan jualnya.", true);
     return;
   }
-  const asal = t.tugas ? tugas.find((x) => x.id === t.tugas) : undefined;
-  const berhasil = await simpan((batch) => {
-    buangTransaksi(batch, user.uid, t.id, t, idKantong());
-    if (asal) {   // supaya "Batal selesai" tidak mengembalikan uangnya dua kali
-      batch.update(doc(koleksiUang(user.uid, "tasks"), asal.id), { modalTercatat: null });
-    }
-  });
-  if (berhasil) tampilkanToast("Catatan dihapus");
+  if (await simpan((batch) => tulisHapus(batch, t))) tampilkanToast("Catatan dihapus");
 }
 
 // =========================================================

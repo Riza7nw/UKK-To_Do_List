@@ -60,6 +60,13 @@ export function cocokkanKantong(nama, kantong) {
   return cocok ? cocok.id : "";
 }
 
+// Judul atau catatan yang dimaksud pengguna: semua kata yang disebut ada di sana, atau sebaliknya
+export function cocokKata(dicari, isi) {
+  const kata = (teks) => teks.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const a = kata(dicari), b = kata(isi);
+  return a.length > 0 && b.length > 0 && (a.every((k) => b.includes(k)) || b.every((k) => a.includes(k)));
+}
+
 // Kolom uang: beri titik ribuan selagi mengetik, "150000" → "150.000"
 export function rapikanKolomUang(input) {
   input.addEventListener("input", () => {

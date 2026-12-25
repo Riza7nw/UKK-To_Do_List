@@ -97,7 +97,7 @@ function gambarRiwayat() {
   btnHapus.classList.toggle("tersembunyi", riwayat.length === 0);
   if (riwayat.length === 0) {
     tambahGelembung("asisten", "Halo! Cerita saja, nanti aku yang catat. Misalnya:\n"
-      + "• besok les jam 4 sore\n• tadi beli bensin 20 ribu\n• tugasku hari ini apa?");
+      + "• besok les jam 4 sore\n• tadi beli bensin 20 ribu\n• les diundur jadi jam 5\n• buat kantong Tabungan");
     return;
   }
   let tanggal = "";
@@ -228,7 +228,7 @@ async function kirim() {
   btnKirim.disabled = false;
 }
 
-const kunciAksi = (aksi) => [aksi.aksi, aksi.jumlah || (aksi.judul || "").toLowerCase()].join(" ");
+const kunciAksi = (aksi) => [aksi.aksi, aksi.jumlah || (aksi.judul || aksi.nama || aksi.cari || aksi.kode || "").toLowerCase()].join(" ");
 
 function aturPilihan(bolehDipilih) {
   isi.querySelectorAll(".kartu-pilihan button").forEach((tombol) => {
@@ -241,7 +241,7 @@ async function kerjakan(aksi) {
   const wadah = buatWadah();
   wadah.dataset.kunci = kunciAksi(aksi);
   const entri = catat({ dari: "kartu", judul: "", keadaan: "belum dicatat",
-                        sebutan: nama + ": " + (aksi.judul || aksi.catatan || aksi.tentang || "") });
+                        sebutan: nama + ": " + (aksi.judul || aksi.catatan || aksi.tentang || aksi.nama || aksi.cari || aksi.kode || "") });
   await gambarHasil(wadah, () => penangan[nama](aksi), entri);
 }
 
@@ -301,7 +301,7 @@ function gambarKartu(wadah, entri, bisaDipilih) {
     wadah.appendChild(daftar);
   }
   if (entri.keadaan === DIBATALKAN) tambahTeks(wadah, "p", "", "Dibatalkan");
-  if (entri.keadaan === MEMILIH && !bisaDipilih) tambahTeks(wadah, "p", "", "Belum dicatat");
+  if (entri.keadaan === MEMILIH && !bisaDipilih) tambahTeks(wadah, "p", "", "Belum dipilih");
 }
 
 function buatPilihan(wadah, pilihan, entri) {

@@ -126,7 +126,12 @@ function gantiHalus() {
 }
 
 function gantiTema() {
-  pilihanTema = PILIHAN_TEMA[pilihanTema].berikutnya;
+  pilihTema(PILIHAN_TEMA[pilihanTema].berikutnya);
+}
+
+// Dipakai juga oleh asisten (pengaturan-obrolan.js)
+function pilihTema(pilihan) {
+  pilihanTema = pilihan;
   try {
     localStorage.setItem("suasana", pilihanTema);
   } catch (err) {

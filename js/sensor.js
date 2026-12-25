@@ -40,10 +40,11 @@ function pasangTombol() {
   });
 }
 
-daftarTombol.forEach((tombol) => tombol.addEventListener("click", () => {
-  disensor = !disensor;
+export function aturSensor(nilai) {
+  disensor = nilai;
   try { localStorage.setItem(KUNCI, disensor ? "ya" : "tidak"); } catch (err) { /* berlaku untuk kunjungan ini saja */ }
   pasangTombol();
   daftarGambarUlang.forEach((gambarUlang) => gambarUlang());
-}));
+}
+daftarTombol.forEach((tombol) => tombol.addEventListener("click", () => aturSensor(!disensor)));
 pasangTombol();

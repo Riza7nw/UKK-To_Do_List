@@ -95,5 +95,5 @@ export async function tanyaAI(kunci, ucapan, waktu, jenis = "tugas") {
     messages: [{ role: "user", content: ucapan }]
   });
   const teks = jawaban.content.filter((b) => b.type === "text").map((b) => b.text).join("");
-  return KEMAMPUAN[jenis].baca(teks, waktu);
+  return KEMAMPUAN[jenis].baca(teks, waktu, ucapan);
 }

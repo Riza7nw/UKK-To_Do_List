@@ -7,7 +7,7 @@
 // =========================================================
 import { db, tungguTerkirim } from "./firebase.js";
 import {
-  bandingkanWaktu, buatElemen, cocokkanKantong, formatJam, formatTanggal, formatWaktuDekat, isiPilihanKantong, kunciTanggal, rapikanKolomUang, sudahLewat
+  bandingkanWaktu, buatElemen, cocokKata, cocokkanKantong, formatJam, formatTanggal, formatWaktuDekat, isiPilihanKantong, kunciTanggal, rapikanKolomUang, sudahLewat
 } from "./bantu.js";
 import { gambarKalender, jumlahDiBulan } from "./kalender.js";
 import { berulang, buatPenerus, teksUlang } from "./ulang.js";
@@ -380,7 +380,10 @@ function isiDariAsisten(t) {
 
 // ---------------- Lewat obrolan asisten (kartunya digambar obrolan.js) ----------------
 const MAKS_BARIS_OBROLAN = 6;
-daftarkanAksi({ tugas: catatTugas, selesai: selesaikanLewatObrolan, lihatTugas: lihatTugas });
+daftarkanAksi({
+  tugas: catatTugas, selesai: selesaikanLewatObrolan, lihatTugas: lihatTugas, ubahTugas: ubahLewatObrolan,
+  hapusTugas: hapusLewatObrolan, statusTugas: gantiStatusLewatObrolan, langkah: tambahLangkahLewatObrolan
+});
 
 // idKantong = kantong modal yang dipilih pengguna, "" = tanpa modal
 async function catatTugas(t, idKantong) {
@@ -415,25 +418,162 @@ async function catatTugas(t, idKantong) {
 }
 
 // Tugas dicari di sini dari kata yang disebut, karena AI tidak melihat daftar tugas
-async function selesaikanLewatObrolan({ judul }) {
-  const aktif = semuaTugas.filter((t) => !t.selesai && !diSampah(t));
-  const kata = (teks) => teks.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  const dicari = kata(judul);
-  const cocok = aktif.filter((t) => {
-    const isi = kata(t.judul);
-    return dicari.every((k) => isi.includes(k)) || isi.every((k) => dicari.includes(k));
-  });
+// kerja(id) dijalankan untuk tugas yang cocok. Jika ada beberapa, pengguna memilihnya dulu.
+function pilihTugas(judul, daftar, tanya, kerja) {
+  const cocok = daftar.filter((t) => cocokKata(judul, t.judul));
   const persis = cocok.filter((t) => t.judul.toLowerCase() === judul.toLowerCase());
   const hasil = persis.length === 1 ? persis : cocok.sort(bandingkanWaktu);
 
   if (hasil.length === 0) return { gagal: true, judul: "Tugas \"" + judul + "\" tidak ditemukan", rincian: "Coba sebut judulnya seperti di daftar." };
-  if (hasil.length === 1) return tandaiLewatObrolan(hasil[0].id);
+  if (hasil.length === 1) return kerja(hasil[0].id);
   return {
-    judul: "Yang mana yang selesai?",
+    judul: tanya,
     pilihan: hasil.slice(0, MAKS_BARIS_OBROLAN).map((t) => ({
-      teks: t.judul + (t.deadline ? " (" + formatWaktuDekat(t, new Date()) + ")" : ""), pilih: () => tandaiLewatObrolan(t.id)
+      teks: t.judul + (t.deadline ? " (" + formatWaktuDekat(t, new Date()) + ")" : ""), pilih: () => kerja(t.id)
     }))
   };
+}
+
+const tugasAktif = () => semuaTugas.filter((t) => !t.selesai && !diSampah(t));
+const cariTugas = (id) => semuaTugas.find((t) => t.id === id);
+const TIDAK_ADA = { gagal: true, judul: "Tugas ini sudah berubah atau dihapus" };
+
+async function selesaikanLewatObrolan({ judul }) {
+  return pilihTugas(judul, tugasAktif(), "Yang mana yang selesai?", tandaiLewatObrolan);
+}
+
+async function ubahLewatObrolan({ judul, ubah }) {
+  return pilihTugas(judul, tugasAktif(), "Yang mana yang diubah?", (id) => simpanUbahan(id, ubah));
+}
+
+// ubah = isian yang berubah saja. idKantong = kantong modal yang dipilih pengguna lewat tombol.
+async function simpanUbahan(id, ubah, idKantong) {
+  const t = cariTugas(id);
+  if (!t || t.selesai || diSampah(t)) return TIDAK_ADA;
+  const { kosongkan = [], geserHari, kantong: namaKantong, ...baru } = ubah;
+  const sekarang = new Date();
+  const geser = (tanggal, hari) => {
+    const d = new Date(tanggal + "T12:00:00");
+    d.setDate(d.getDate() + hari);
+    return kunciTanggal(d);
+  };
+  kosongkan.forEach((nama) => { baru[nama] = { deskripsi: "", deadline: null, jam: null, modal: 0 }[nama]; });
+  if (geserHari) baru.deadline = geser(t.deadline || kunciTanggal(sekarang), geserHari);
+
+  // Jam dan pengulangan membutuhkan tanggal
+  if (!{ ...t, ...baru }.deadline) {
+    if (baru.jam || (baru.ulang && baru.ulang !== "tidak")) {
+      baru.deadline = kunciTanggal(sekarang);
+      if (sudahLewat({ ...t, ...baru }, sekarang)) baru.deadline = geser(baru.deadline, 1);
+    } else if (t.deadline) {
+      Object.assign(baru, { jam: null, ulang: "tidak" });
+    }
+  }
+  if (baru.deadline && baru.deadline !== t.deadline) baru.ulangTanggal = Number(baru.deadline.slice(8));
+
+  const modal = baru.modal ?? t.modal ?? 0;
+  if (baru.modal === 0) baru.modalKantong = null;
+  if (modal > 0 && (baru.modal || namaKantong)) {
+    if (kantong.length === 0) return { gagal: true, judul: "Belum diubah", rincian: "Buat kantong dulu untuk modalnya." };
+    if (idKantong === undefined) idKantong = !namaKantong && cariKantong(t.modalKantong) ? t.modalKantong : cocokkanKantong(namaKantong || "", kantong);
+    if (idKantong === "") {
+      return {
+        judul: "Modal " + formatRupiah(modal) + " untuk \"" + t.judul + "\" dari kantong mana?",
+        pilihan: kantong.map((k) => ({ teks: k.ikon + " " + k.nama, pilih: () => simpanUbahan(id, ubah, k.id) }))
+      };
+    }
+    baru.modalKantong = idKantong;
+  }
+  if (Object.keys(baru).length === 0) return { gagal: true, judul: "Tidak ada yang diubah", rincian: "\"" + t.judul + "\" belum punya modal." };
+
+  const lama = Object.fromEntries(Object.keys(baru).map((nama) => [nama, t[nama] ?? null]));
+  await ubahDokumen(dokumenTugas(id), { ...baru, updatedAt: serverTimestamp() });
+
+  const jadi = { ...t, ...baru };
+  const rincian = [jadi.deadline ? formatWaktuDekat(jadi, sekarang) : "Tanpa tanggal"];
+  if (baru.judul) rincian.unshift("Sebelumnya \"" + t.judul + "\"");
+  if (baru.prioritas) rincian.push("Prioritas " + baru.prioritas);
+  if (baru.kategori) rincian.push("Kategori " + baru.kategori);
+  if (baru.ulang) rincian.push(berulang(jadi) ? teksUlang(jadi) : "Tidak berulang");
+  if ("deskripsi" in baru) rincian.push(baru.deskripsi === "" ? "Deskripsi dihapus" : baru.deskripsi);
+  if (baru.modal === 0) rincian.push("Tanpa modal");
+  else if (baru.modalKantong) rincian.push("Modal " + formatRupiah(modal) + " dari " + cariKantong(baru.modalKantong).nama);
+  return {
+    judul: "✏️ " + jadi.judul,
+    rincian: rincian.join(" · "),
+    batalkan: () => ubahDokumen(dokumenTugas(id), { ...lama, updatedAt: serverTimestamp() })
+  };
+}
+
+// Dipindahkan ke Sampah, jadi masih bisa dipulihkan
+async function hapusLewatObrolan({ judul }) {
+  const aktif = tugasAktif();
+  const daftar = aktif.some((t) => cocokKata(judul, t.judul)) ? aktif : semuaTugas.filter((t) => t.selesai && !diSampah(t));
+  return pilihTugas(judul, daftar, "Yang mana yang dihapus?", async (id) => {
+    const t = cariTugas(id);
+    if (!t || diSampah(t)) return TIDAK_ADA;
+    await pindahSampah(id, true);
+    return { judul: "🗑️ " + t.judul, rincian: "Dipindahkan ke Sampah", batalkan: () => pindahSampah(id, false) };
+  });
+}
+
+function pindahSampah(id, dihapus) {
+  return ubahDokumen(dokumenTugas(id), { dihapus: dihapus, dihapusPada: dihapus ? serverTimestamp() : null });
+}
+
+async function gantiStatusLewatObrolan({ judul, status }) {
+  const kerjakan = (id, dikerjakan) => ubahDokumen(dokumenTugas(id), { dikerjakan: dikerjakan, updatedAt: serverTimestamp() });
+  if (status === "pulihkan") {
+    return pilihTugas(judul, semuaTugas.filter(diSampah), "Yang mana yang dipulihkan?", async (id) => {
+      const t = cariTugas(id);
+      if (!t || !diSampah(t)) return TIDAK_ADA;
+      await pindahSampah(id, false);
+      return { judul: "♻️ " + t.judul, rincian: "Dipulihkan dari Sampah", batalkan: () => pindahSampah(id, true) };
+    });
+  }
+  if (status === "dikerjakan") {
+    return pilihTugas(judul, tugasAktif(), "Yang mana yang dikerjakan?", async (id) => {
+      const t = cariTugas(id);
+      if (!t || t.selesai || diSampah(t)) return TIDAK_ADA;
+      if (sedangDikerjakan(t)) return { judul: "⏳ " + t.judul, rincian: "Memang sedang dikerjakan" };
+      await kerjakan(id, true);
+      return { judul: "⏳ " + t.judul, rincian: "Sedang dikerjakan", batalkan: () => kerjakan(id, false) };
+    });
+  }
+  const bisa = semuaTugas.filter((t) => !diSampah(t) && (t.selesai || sedangDikerjakan(t)));
+  return pilihTugas(judul, bisa, "Yang mana yang belum selesai?", async (id) => {
+    const t = cariTugas(id);
+    if (!t || diSampah(t)) return TIDAK_ADA;
+    if (!t.selesai) await kerjakan(id, false);
+    else await bukaLagi(id, false);
+    return {
+      judul: "↩️ " + t.judul,
+      rincian: "Kembali menjadi belum selesai",
+      batalkan: async () => {
+        const kini = cariTugas(id);
+        if (!t.selesai) await kerjakan(id, true);
+        else if (kini && !kini.selesai) await simpanSelesai(kini);
+      }
+    };
+  });
+}
+
+async function tambahLangkahLewatObrolan({ judul, langkah }) {
+  return pilihTugas(judul, tugasAktif(), "Langkahnya untuk tugas yang mana?", async (id) => {
+    const t = cariTugas(id);
+    if (!t || t.selesai || diSampah(t)) return TIDAK_ADA;
+    const simpan = (daftar) => ubahDokumen(dokumenTugas(id), { subtugas: daftar, updatedAt: serverTimestamp() });
+    const lama = ambilSubtugas(id);
+    const baru = [...new Set(langkah)].filter((teks) => !lama.some((s) => s.teks === teks));
+    if (baru.length === 0) return { judul: t.judul, rincian: "Langkah itu sudah ada" };
+    await simpan([...lama, ...baru.map((teks) => ({ teks: teks, selesai: false }))]);
+    return {
+      judul: "✅ " + t.judul,
+      rincian: baru.length + " langkah ditambahkan",
+      daftar: baru.map((teks) => ({ teks: teks })),
+      batalkan: () => simpan(ambilSubtugas(id).filter((s) => !baru.includes(s.teks)))
+    };
+  });
 }
 
 async function tandaiLewatObrolan(id) {

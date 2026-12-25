@@ -4,13 +4,14 @@
 // =========================================================
 import { db } from "./firebase.js";
 import { DAFTAR_ASET, LEVEL, bacaUnit, formatUnit, hitungKekayaan, hitungLevel, idAset, modalTerjual, nilaiUnit } from "./aset.js";
-import { bisaDibuka, buatElemen, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang } from "./bantu.js";
+import { bisaDibuka, buatElemen, cocokkanKantong, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang } from "./bantu.js";
 import { bacaRupiah, formatRupiah } from "./uang.js";
 import { hargaTerakhir, muatHarga, saatHargaBerubah } from "./harga.js";
 import { rupiahLayar, sedangDisensor } from "./sensor.js";
-import { tulisTransaksi } from "./dompet.js";
+import { buangTransaksi, koleksiUang, tulisTransaksi } from "./dompet.js";
+import { daftarkanAksi } from "./obrolan.js";
 import { tampilkanToast } from "./umum.js";
-import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const ambil = (id) => document.getElementById(id);
 const dialogAset  = ambil("dialogAset");
@@ -203,34 +204,100 @@ formAset.addEventListener("submit", async (e) => {
   const jumlah = bacaRupiah(inputNilai.value);
   const tempat = (kantong || []).find((k) => k.id === inputTempat.value);
 
-  let salah = "";
-  if (unit <= 0) salah = "Isi banyaknya dulu, misalnya 0,5";
-  else if (jual && unitDimiliki(kode) === 0) salah = "Kamu belum punya " + a.nama;
-  else if (jual && unit > unitDimiliki(kode)) salah = a.nama + " milikmu hanya " + unitLayar({ ...a, unit: unitDimiliki(kode) });
-  else if (jumlah <= 0) salah = jual ? "Isi hasil penjualannya dulu" : "Isi harga belinya dulu";
-  else if (!jual && tempat && jumlah > tempat.saldo) salah = "Saldo " + tempat.nama + " hanya " + rupiahLayar(tempat.saldo);
+  const salah = periksaAset(jual, kode, unit, jumlah, tempat);
   if (salah !== "") {
     tampilkanToast(salah, true);
     return;
   }
 
-  const t = { jumlah, unit, tanggal: inputTanggalAset.value || kunciTanggal(new Date()), catatan: (jual ? "Jual " : "Beli ") + a.nama };
-  if (jual) t.modalAset = modalTerjual(profil.aset[kode], unit);
-  if (tempat) {
-    Object.assign(t, { jenis: "pindah", kantong: jual ? idAset(kode) : tempat.id, keKantong: jual ? tempat.id : idAset(kode) });
-  } else {   // saldoAwal: bukan pemasukan atau belanja, jadi tidak masuk ringkasan bulan
-    Object.assign(t, { jenis: jual ? "keluar" : "masuk", kantong: idAset(kode), saldoAwal: true });
-    if (!jual) t.catatan = "Punya " + a.nama;
-  }
+  const t = susunCatatanAset(jual, kode, unit, jumlah, tempat, inputTanggalAset.value || kunciTanggal(new Date()));
 
   const tombol = ambil("btnSimpanAset");
   tombol.disabled = true;
-  const berhasil = await simpan((batch) => tulisTransaksi(batch, uid, null, t, (kantong || []).map((k) => k.id)));
+  const berhasil = await simpan((batch) => tulisTransaksi(batch, uid, null, t, idKantong()));
   tombol.disabled = false;
   if (!berhasil) return;
   dialogAset.close();
   tampilkanToast(a.nama + (jual ? " dijual ✅" : " ditambahkan ✅"));
 });
+
+const idKantong = () => (kantong || []).map((k) => k.id);
+
+// Hasilnya pesan kesalahan, atau "" jika boleh disimpan. tempat = kantongnya, atau undefined.
+function periksaAset(jual, kode, unit, jumlah, tempat) {
+  const a = DAFTAR_ASET[kode];
+  if (unit <= 0) return "Isi banyaknya dulu, misalnya 0,5";
+  if (jual && unitDimiliki(kode) === 0) return "Kamu belum punya " + a.nama;
+  if (jual && unit > unitDimiliki(kode)) return a.nama + " milikmu hanya " + unitLayar({ ...a, unit: unitDimiliki(kode) });
+  if (jumlah <= 0) return jual ? "Isi hasil penjualannya dulu" : "Isi harga belinya dulu";
+  if (!jual && tempat && jumlah > tempat.saldo) return "Saldo " + tempat.nama + " hanya " + rupiahLayar(tempat.saldo);
+  return "";
+}
+
+function susunCatatanAset(jual, kode, unit, jumlah, tempat, tanggal) {
+  const nama = DAFTAR_ASET[kode].nama;
+  const t = { jumlah, unit, tanggal, catatan: (jual ? "Jual " : "Beli ") + nama };
+  if (jual) t.modalAset = modalTerjual(profil.aset[kode], unit);
+  if (tempat) {
+    return { ...t, jenis: "pindah", kantong: jual ? idAset(kode) : tempat.id, keKantong: jual ? tempat.id : idAset(kode) };
+  }
+  // saldoAwal: bukan pemasukan atau belanja, jadi tidak masuk ringkasan bulan
+  return { ...t, jenis: jual ? "keluar" : "masuk", kantong: idAset(kode), saldoAwal: true, catatan: jual ? t.catatan : "Punya " + nama };
+}
+
+// ---------------- Lewat obrolan asisten (kartunya digambar obrolan.js) ----------------
+daftarkanAksi({ aset: asetLewatObrolan });
+
+// idTempat = kantong yang dipilih pengguna lewat tombol, "" = tanpa kantong
+async function asetLewatObrolan(a, idTempat) {
+  const jual = a.jenis === "jual";
+  const aset = DAFTAR_ASET[a.kode];
+  const punya = unitDimiliki(a.kode);
+  if (jual && punya === 0) return { gagal: true, judul: "Kamu belum punya " + aset.nama };
+
+  let unit = a.semua ? punya : a.unit;
+  let nilai = a.nilai;
+  const dihitung = a.dihitung || unit === 0 || nilai === 0;   // salah satunya dihitung dari harga sekarang
+  if (unit === 0 || nilai === 0) {
+    await muatHarga();
+    const harga = hargaTerakhir().harga[a.kode];
+    if (!harga) return { gagal: true, judul: "Harga " + aset.nama + " belum bisa diambil", rincian: "Sebutkan banyaknya dan harganya sekaligus." };
+    if (unit === 0) unit = Math.round(nilai / harga * 1e8);
+    else nilai = nilaiUnit(unit, harga);
+  }
+
+  const teks = (jual ? "Jual " : a.sudahPunya ? "Punya " : "Beli ") + aset.nama + " " + formatRupiah(nilai);
+  if (idTempat === undefined) idTempat = a.sudahPunya ? "" : cocokkanKantong(a.kantong, kantong || []) || undefined;
+  if (idTempat === undefined && (kantong || []).length > 0) {
+    // Angka yang sudah dihitung ikut dibawa, supaya tidak berubah selagi pengguna memilih
+    const lanjut = (id) => () => asetLewatObrolan({ ...a, semua: false, unit, nilai, dihitung }, id);
+    return {
+      judul: teks + (jual ? ", uangnya masuk ke mana?" : ", dibayar dari mana?"),
+      pilihan: [...kantong.map((k) => ({ teks: k.ikon + " " + k.nama, pilih: lanjut(k.id) })), { teks: "Tanpa kantong", pilih: lanjut("") }]
+    };
+  }
+
+  const tempat = (kantong || []).find((k) => k.id === idTempat);
+  const salah = periksaAset(jual, a.kode, unit, nilai, tempat);
+  if (salah !== "") return { gagal: true, judul: "Belum dicatat: " + teks, rincian: salah };
+
+  const t = susunCatatanAset(jual, a.kode, unit, nilai, tempat, a.tanggal);
+  const ref = doc(koleksiUang(uid, "transaksi"));
+  const paksa = async (isi) => { if (!await simpan(isi)) throw new Error("belum tersimpan"); };
+  await paksa((batch) => tulisTransaksi(batch, uid, ref.id, t, idKantong()));
+
+  const rincian = [formatUnit(unit) + " " + aset.satuan, tempat ? (jual ? "Masuk ke " : "Dari ") + tempat.nama : "Tanpa kantong", formatTanggal(a.tanggal)];
+  if (dihitung) rincian.push("Dihitung dari harga sekarang" + (a.kode === "EMAS" ? " (emas dunia, harga toko bisa berbeda)" : ""));
+  return {
+    judul: "✅ " + teks,
+    rincian: rincian.join(" · "),
+    batalkan: async () => {
+      if (!(await getDoc(ref)).exists()) return;   // sudah dihapus dari Riwayat
+      if (!jual && unitDimiliki(a.kode) < unit) throw new Error("sebagian sudah dijual");
+      await paksa((batch) => buangTransaksi(batch, uid, ref.id, t, idKantong()));
+    }
+  };
+}
 
 // =========================================================
 // 3. LEVEL & REKOR

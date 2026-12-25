@@ -117,6 +117,57 @@ test("obrolan: percakapan dirapikan, aksi diperiksa satu per satu", () => {
   assert.match(susunPerintahObrolan(KAMIS), /Rabu = 2026-12-23 \(kemarin\)[\s\S]*"kategori"[\s\S]*"keKantong"/);
 });
 
+test("obrolan: hari yang disebut pengguna mengalahkan tanggal dari AI", () => {
+  const tanggal = (teks, ...tugas) => bacaObrolan(JSON.stringify({ balasan: "", aksi: tugas.map((t) => ({ aksi: "tugas", judul: "Les", ...t })) }),
+    KAMIS, "PERCAKAPAN SEBELUMNYA:\nPengguna: besok\n\nPESAN TERBARU:\n" + teks).aksi.map((a) => a.deadline + " " + a.jam).join();
+  assert.equal(tanggal("Besok les jam 4", { deadline: "2026-12-24", jam: "16:00" }), "2026-12-25 16:00");
+  assert.equal(tanggal("lusa les", {}), "2026-12-26 null");
+  assert.equal(tanggal("Senin rapat jam 9", { jam: "09:00" }), "2026-12-28 09:00");
+  assert.equal(tanggal("Senin rapat", { deadline: "2027-01-04" }), "2027-01-04 null");      // "Senin tanggal 4" dari AI dibiarkan
+  assert.equal(tanggal("les minggu depan", { deadline: "2026-12-31" }), "2026-12-31 null");
+  assert.equal(tanggal("besok les, lusa renang", { deadline: "2026-12-25" }, { deadline: "2026-12-26" }), "2026-12-25 null,2026-12-26 null");
+  assert.equal(tanggal("besok atau lusa les", { deadline: "2026-12-26" }), "2026-12-26 null");
+  const geser = (teks) => bacaObrolan('{"balasan":"","aksi":[{"aksi":"ubahTugas","judul":"les","geserHari":1}]}', KAMIS, "PESAN TERBARU:\n" + teks).aksi[0].ubah;
+  assert.deepEqual([geser("undur les ke besok"), geser("les jadi hari senin"), geser("undur les sehari")],
+    [{ deadline: "2026-12-25" }, { deadline: "2026-12-28" }, { geserHari: 1 }]);
+  assert.equal(tanggal("jam 5 aja", { deadline: "2026-12-30" }), "2026-12-30 null");
+});
+
+test("obrolan: mengubah, menghapus, kantong, aset, batas, dan pengaturan", () => {
+  const satu = (a) => bacaObrolan(JSON.stringify({ balasan: "", aksi: [a] }), KAMIS)?.aksi[0] ?? null;
+  const ubah = (isi) => satu({ aksi: "ubahTugas", judul: "les", ...isi })?.ubah ?? null;
+  assert.deepEqual(ubah({ jam: "17:00" }), { jam: "17:00" });   // tanggalnya tidak ikut berubah
+  assert.deepEqual(ubah({ hari: "Jumat", deadline: "2027-01-01" }), { deadline: "2026-12-25" });
+  assert.deepEqual(ubah({ geserHari: 7, ulang: "tidak", prioritas: "sedang" }), { geserHari: 7, prioritas: "sedang", ulang: "tidak" });
+  assert.deepEqual(ubah({ kosongkan: ["jam", "judul", "modal"], modal: 5000 }), { modal: 5000, kosongkan: ["jam"] });
+  for (const kosong of [{}, { jam: "25:00" }, { geserHari: 0 }, { kosongkan: ["selesai"] }, { selesai: true }]) assert.equal(ubah(kosong), null);
+  assert.equal(satu({ aksi: "hapusTugas", judul: " " }), null);
+  assert.equal(satu({ aksi: "statusTugas", judul: "les", status: "permanen" }), null);
+  assert.deepEqual(satu({ aksi: "langkah", judul: "PKL", langkah: ["Bab 1", "", 3] }).langkah, ["Bab 1"]);
+
+  assert.deepEqual(satu({ aksi: "ubahUang", cari: "bensin", jumlahBaru: 25000, tanggal: "2027-01-01" }),
+    { aksi: "ubahUang", cari: "bensin", jumlah: 0, ubah: { jumlah: 25000 } });
+  assert.equal(satu({ aksi: "ubahUang", cari: "bensin" }), null);
+  assert.deepEqual(satu({ aksi: "hapusUang" }), { aksi: "hapusUang", cari: "", jumlah: 0 });
+
+  assert.deepEqual(satu({ aksi: "buatKantong", nama: "Jajan", ikon: "🦄", saldo: 50000 }),
+    { aksi: "buatKantong", nama: "Jajan", ikon: "💰", target: null, saldo: 50000 });
+  assert.deepEqual(satu({ aksi: "ubahKantong", nama: "Jajan", target: 0 }).ubah, { target: null });
+  assert.equal(satu({ aksi: "ubahKantong", nama: "Jajan", saldo: 9 }), null);
+  assert.equal(satu({ aksi: "hapusKantong" }), null);
+
+  assert.deepEqual(satu({ aksi: "aset", jenis: "beli", kode: "EMAS", banyak: 0.5, semua: true }), { aksi: "aset", jenis: "beli", kode: "EMAS",
+    unit: 5e7, nilai: 0, semua: false, kantong: "", sudahPunya: false, tanggal: "2026-12-24" });
+  for (const rusak of [{ kode: "DOGE", nilai: 1 }, { kode: "BTC" }, { kode: "BTC", banyak: -1 }, { kode: "BTC", banyak: 1e12 }]) {
+    assert.equal(satu({ aksi: "aset", jenis: "beli", ...rusak }), null);
+  }
+  assert.deepEqual(satu({ aksi: "batas", jumlah: 0, periode: "abad", persen: 100 }), { aksi: "batas", jumlah: 0 });
+  assert.deepEqual(satu({ aksi: "pengaturan", tema: "gelap", sensor: "ya", pengingat: false }), { aksi: "pengaturan", tema: "gelap", pengingat: false });
+  assert.equal(satu({ aksi: "pengaturan", tema: "biru" }), null);
+  assert.equal(bacaObrolan('{"balasan":"Sudah kuganti ya","aksi":[]}', KAMIS), null);
+  assert.ok(bacaObrolan('{"balasan":"Kalau sudah diatur, notifikasinya datang tiap pagi.","aksi":[]}', KAMIS));
+});
+
 function dbPalsu(data = {}) {
   const dokumen = (id) => ({ id });
   return {
