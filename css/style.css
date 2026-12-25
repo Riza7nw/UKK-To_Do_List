@@ -2183,10 +2183,11 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
   gap: 6px 12px;
   width: min(100%, 340px);
   min-height: 44px;
-  margin: 6px 0 14px;
-  padding: 6px 0;
-  border: 0;
-  background: none;
+  margin: 8px 0 16px;
+  padding: 9px 14px 11px;
+  border: 1px solid var(--panel-garis);
+  border-radius: var(--radius-kecil);
+  background: var(--panel);   /* di laptop barisnya jatuh di atas bukit, jadi butuh alas */
   color: var(--teks);
   font: inherit;
   font-size: var(--ukuran-sm);
@@ -2234,6 +2235,15 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
 .transaksi-jumlah   { font-weight: var(--tebal); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .transaksi-jumlah.masuk  { color: var(--hijau); }
 .transaksi-jumlah.keluar { color: var(--merah); }
+
+/* kartu rincian satu catatan */
+.rincian-jumlah   { display: block; margin-top: 10px; font-size: clamp(1.7rem, 8vw, 2.2rem); white-space: normal; overflow-wrap: anywhere; }
+.rincian-nama     { margin-top: 2px; font-size: var(--ukuran-dasar); overflow-wrap: anywhere; }
+.rincian          { margin: 18px 0 0; }
+.rincian div      { display: flex; justify-content: space-between; gap: 20px; padding: 11px 0; border-top: 1px solid var(--panel-garis); }
+.rincian dt       { flex: none; color: var(--teks-pudar); }
+.rincian dd       { min-width: 0; margin: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#aksiCatatan      { margin-top: 12px; }
 
 @media (max-width: 760px) {
   .halaman-uang { --horison: calc(250px + var(--aman-atas)); }

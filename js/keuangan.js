@@ -3,13 +3,13 @@
 // Fitur: kantong uang, uang masuk / keluar / pindah, riwayat, modal tugas
 // =========================================================
 import { db } from "./firebase.js";
-import { bisaDibuka, buatElemen, cocokkanKantong, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang } from "./bantu.js";
+import { bisaDibuka, buatElemen, cocokkanKantong, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang, waktuCatat } from "./bantu.js";
 import { bacaFilePindahan, bacaPersen, bacaRupiah, butuhModal, formatRupiah, pengaruh, periksaBatas, ringkasBulan } from "./uang.js";
 import { siapkanAsisten } from "./asisten.js";
 import { daftarkanAksi } from "./obrolan.js";
-import { rupiahLayar, siapkanSensor } from "./sensor.js";
+import { rupiahLayar, sedangDisensor, siapkanSensor } from "./sensor.js";
 import { ringkasMinggu } from "./minggu.js";
-import { DAFTAR_ASET, kodeAset, pengaruhAset } from "./aset.js";
+import { DAFTAR_ASET, SATU_UNIT, formatUnit, kodeAset, pengaruhAset } from "./aset.js";
 import { gambarKekayaan, kekayaan, siapkanKekayaan, terimaProfil, unitDimiliki } from "./kekayaan.js";
 import { buangTransaksi, gantiTransaksi, kabariBatas, koleksiUang, tulisTransaksi } from "./dompet.js";
 import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast, tungguJikaOnline } from "./umum.js";
@@ -42,7 +42,6 @@ let kantong = [];
 let transaksi = [];
 let tugas = [];
 let kantongTerbuka = null;       // kantong yang tombol Edit dan Hapus-nya sedang tampil
-let catatanTerbuka = null;       // catatan riwayat yang tombol Hapus-nya sedang tampil
 let editCatatan = null;          // catatan riwayat yang sedang diedit, null = catatan baru
 let kantongTermuat = false;
 let editKantong = null;          // null = kantong baru, berisi id = sedang diedit
@@ -566,43 +565,101 @@ function gambarRiwayat() {
   });
 }
 
+const NAMA_JENIS = { masuk: "Uang masuk", keluar: "Uang keluar", pindah: "Pindah kantong" };
+const namaCatatan = (t) => t.catatan || NAMA_JENIS[t.jenis];
+
+// Tulisan dan warna jumlahnya. Pindah kantong tidak mengubah total,
+// jadi tandanya hanya muncul saat melihat satu kantong.
+function isiJumlah(elemen, t, idPilihan) {
+  const perubahan = pengaruh(t)[t.jenis === "pindah" ? idPilihan : t.kantong] || 0;
+  elemen.textContent = (perubahan > 0 ? "+" : perubahan < 0 ? "−" : "") + rupiahLayar(t.jumlah);
+  elemen.className = "transaksi-jumlah " + (perubahan > 0 ? "masuk" : perubahan < 0 ? "keluar" : "");
+}
+
 function buatBarisRiwayat(t, idPilihan) {
   const baris = buatElemen("div", "transaksi", "");
   const teks = buatElemen("div", "", "");
-  const tempat = t.jenis === "pindah" ? namaKantong(t.kantong) + " → " + namaKantong(t.keKantong) : namaKantong(t.kantong);
-  teks.appendChild(buatElemen("strong", "", t.catatan || { masuk: "Uang masuk", keluar: "Uang keluar", pindah: "Pindah kantong" }[t.jenis]));
-  teks.appendChild(buatElemen("small", "", tempat));
-  baris.appendChild(teks);
+  teks.appendChild(buatElemen("strong", "", namaCatatan(t)));
+  teks.appendChild(buatElemen("small", "", tempatCatatan(t)));
+  const jumlah = buatElemen("span", "", "");
+  isiJumlah(jumlah, t, idPilihan);
+  baris.append(teks, jumlah);
 
-  // Pindah kantong tidak mengubah total, jadi tandanya hanya muncul saat melihat satu kantong
-  let perubahan = pengaruh(t)[t.kantong];
-  if (t.jenis === "pindah") perubahan = pengaruh(t)[idPilihan] || 0;
-  const tanda = perubahan > 0 ? "+" : perubahan < 0 ? "−" : "";
-  const warna = perubahan > 0 ? "masuk" : perubahan < 0 ? "keluar" : "";
-  baris.appendChild(buatElemen("span", "transaksi-jumlah " + warna, tanda + rupiahLayar(t.jumlah)));
+  const buka = () => bukaCatatan(t, idPilihan);
+  bisaDibuka(teks, "catatan-" + t.id, false, buka);
+  teks.removeAttribute("aria-expanded");
+  teks.setAttribute("aria-haspopup", "dialog");
+  jumlah.addEventListener("click", buka);
+  return baris;
+}
 
-  bisaDibuka(teks, "catatan-" + t.id, catatanTerbuka === t.id, () => {
-    catatanTerbuka = catatanTerbuka === t.id ? null : t.id;
-    gambarRiwayat();
+const tempatCatatan = (t) => t.jenis === "pindah" ? namaKantong(t.kantong) + " → " + namaKantong(t.keKantong) : namaKantong(t.kantong);
+
+// ---------------- Kartu rincian satu catatan ----------------
+const dialogCatatan = ambil("dialogCatatan");
+ambil("btnTutupCatatan").addEventListener("click", () => dialogCatatan.close());
+
+function bukaCatatan(t, idPilihan) {
+  isiJumlah(ambil("jumlahCatatan"), t, idPilihan);
+  ambil("jumlahCatatan").classList.add("rincian-jumlah");
+  ambil("namaCatatan").textContent = namaCatatan(t);
+
+  const daftar = ambil("rincianCatatan");
+  daftar.innerHTML = "";
+  isiRincian(t).forEach(([label, isi]) => {
+    const baris = buatElemen("div", "", "");
+    baris.append(buatElemen("dt", "", label), buatElemen("dd", "", isi));
+    daftar.appendChild(baris);
   });
-  if (catatanTerbuka !== t.id) return baris;
 
+  const aksi = ambil("aksiCatatan");
+  aksi.innerHTML = "";
   // Catatan aset dan modal tugas terikat dengan data lain, jadi hanya bisa dihapus lalu dicatat ulang
   if (pengaruhAset(t) === null && !t.tugas && cariKantong(t.kantong) && (t.jenis !== "pindah" || cariKantong(t.keKantong))) {
     const btnEdit = buatElemen("button", "btn-kecil btn-edit", "Edit");
-    btnEdit.setAttribute("aria-label", "Edit catatan " + (t.catatan || t.jenis));
-    btnEdit.addEventListener("click", () => bukaFormUang(t));
-    baris.appendChild(btnEdit);
+    btnEdit.addEventListener("click", () => {
+      dialogCatatan.close();
+      bukaFormUang(t);
+    });
+    aksi.appendChild(btnEdit);
   }
   const btnHapus = buatElemen("button", "btn-kecil btn-hapus", "Hapus");
-  btnHapus.setAttribute("aria-label", "Hapus catatan " + (t.catatan || t.jenis));
-  btnHapus.addEventListener("click", () => tampilkanKonfirmasi(
-    "Hapus catatan ini?",
-    rupiahLayar(t.jumlah) + " di " + tempat + ". Saldo kantong akan dihitung ulang.",
-    () => hapusCatatan(t)
-  ));
-  baris.appendChild(btnHapus);
-  return baris;
+  btnHapus.addEventListener("click", () => {
+    dialogCatatan.close();   // jendela konfirmasi ada di belakang dialog
+    tampilkanKonfirmasi("Hapus catatan ini?", rupiahLayar(t.jumlah) + " di " + tempatCatatan(t) + ". Saldo kantong akan dihitung ulang.", () => hapusCatatan(t));
+  });
+  aksi.appendChild(btnHapus);
+
+  dialogCatatan.showModal();
+  dialogCatatan.scrollTop = 0;
+}
+
+// Isi kartu rincian: [label, isi]. Yang tidak dimiliki catatan ini tidak ditampilkan.
+function isiRincian(t) {
+  const aset = pengaruhAset(t);
+  const jenis = aset !== null ? (aset.unit < 0 ? "Jual aset" : "Tambah aset") : t.saldoAwal ? "Saldo awal" : NAMA_JENIS[t.jenis];
+  const isi = [["Jenis", jenis]];
+  if (t.jenis === "pindah") isi.push(["Dari", namaKantong(t.kantong)], ["Ke", namaKantong(t.keKantong)]);
+  else isi.push([aset === null ? "Kantong" : "Aset", namaKantong(t.kantong)]);
+
+  if (aset !== null && aset.unit !== 0) {
+    const unit = Math.abs(aset.unit);
+    const satuan = DAFTAR_ASET[aset.kode].satuan;
+    isi.push(["Banyaknya", sedangDisensor() ? "•••••" : formatUnit(unit) + " " + satuan]);
+    isi.push(["Harga per " + satuan, rupiahLayar(Math.round(t.jumlah / unit * SATU_UNIT))]);
+    if (aset.unit < 0) {
+      const untung = t.jumlah + aset.modal;   // modal aset yang dijual bernilai minus
+      isi.push(["Modal", rupiahLayar(-aset.modal)], [untung < 0 ? "Rugi" : "Untung", rupiahLayar(Math.abs(untung))]);
+    }
+  }
+  if (t.tugas) {
+    const asal = tugas.find((x) => x.id === t.tugas);
+    isi.push(["Untuk tugas", asal ? asal.judul : "(tugas dihapus)"]);
+  }
+  const hari = new Date(t.tanggal + "T00:00:00").toLocaleDateString("id-ID", { weekday: "long" });
+  isi.push(["Tanggal", hari + ", " + formatTanggal(t.tanggal)]);
+  if (t.createdAt) isi.push(waktuCatat(t.tanggal, t.dibuat));
+  return isi;
 }
 
 async function hapusCatatan(t) {

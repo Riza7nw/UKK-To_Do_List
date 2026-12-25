@@ -33,7 +33,9 @@ function ubahSaldo(batch, uid, t, arah, idKantong) {
 export function tulisTransaksi(batch, uid, id, t, idKantong) {
   const koleksi = koleksiUang(uid, "transaksi");
   const ref = id ? doc(koleksi, id) : doc(koleksi);   // tanpa id → dibuatkan otomatis
-  batch.set(ref, { keKantong: null, catatan: "", tugas: null, ...t, createdAt: serverTimestamp() });
+  // Saat offline, waktu server baru terisi ketika tersambung lagi, jadi dipakai jam perangkat
+  const createdAt = navigator.onLine ? serverTimestamp() : new Date();
+  batch.set(ref, { keKantong: null, catatan: "", tugas: null, ...t, createdAt });
   ubahSaldo(batch, uid, t, 1, idKantong);
 }
 

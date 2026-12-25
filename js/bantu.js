@@ -17,6 +17,15 @@ export function formatTanggal(tgl) {
   return tanggal.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 }
 
+// Kapan satu catatan uang ditulis, sampai detiknya: ["Pukul", "14.05.32"].
+// Jika ditulis di hari lain dari tanggal catatannya: ["Dicatat", "25 Des 2026, 14.05.32"].
+export function waktuCatat(tanggal, dibuat) {
+  const waktu = new Date(dibuat);
+  const jam = waktu.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const hari = kunciTanggal(waktu);
+  return hari === tanggal ? ["Pukul", jam] : ["Dicatat", formatTanggal(hari) + ", " + jam];
+}
+
 // Date → "2026-11-20" (sama dengan format field deadline)
 export function kunciTanggal(tanggal) {
   return tanggal.toLocaleDateString("en-CA");

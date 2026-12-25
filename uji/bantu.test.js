@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bandingkanWaktu, cocokkanKantong, formatWaktuDekat, sudahLewat } from "../js/bantu.js";
+import { bandingkanWaktu, cocokkanKantong, formatWaktuDekat, sudahLewat, waktuCatat } from "../js/bantu.js";
 
 test("urutan: tanggal, jam, lalu yang tanpa jam dan tanpa deadline", () => {
   const list = [{ id: 1 }, { id: 2, deadline: "2026-12-24" }, { id: 3, deadline: "2026-12-24", jam: "15:00" },
@@ -35,4 +35,11 @@ test("waktu dekat ditulis dengan kata sehari-hari", () => {
     ["Kemarin", "Hari ini, 20.00", "Besok", "Sabtu, 15.00", "Rabu"]);
   assert.match(tulis("2026-12-31"), /31 Des/);
   assert.match(tulis("2026-12-22"), /22 Des/);
+});
+
+test("waktu catatan uang sampai detik, dengan tanggal jika ditulis di hari lain", () => {
+  const dibuat = new Date(2026, 11, 25, 14, 5, 9).getTime();
+  assert.deepEqual(waktuCatat("2026-12-25", dibuat), ["Pukul", "14.05.09"]);
+  assert.deepEqual(waktuCatat("2026-12-20", dibuat), ["Dicatat", "25 Des 2026, 14.05.09"]);
+  assert.deepEqual(waktuCatat("2026-12-25", new Date(2026, 11, 25, 0, 0, 3).getTime()), ["Pukul", "00.00.03"]);
 });
