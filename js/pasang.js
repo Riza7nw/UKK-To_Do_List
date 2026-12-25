@@ -5,7 +5,10 @@
 // =========================================================
 (function () {
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js").catch((err) => console.warn("Mode offline tidak aktif:", err));
+    // Di halaman Login ditunda, supaya unduhan file offline tidak berebut jaringan dengan proses login
+    const daftar = () => navigator.serviceWorker.register("/sw.js").catch((err) => console.warn("Mode offline tidak aktif:", err));
+    if (document.body.classList.contains("auth-page")) setTimeout(daftar, 8000);
+    else daftar();
   }
 
   const sudahTerpasang = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;

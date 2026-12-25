@@ -9,6 +9,11 @@ export function perluVerifikasi(user) {
   return !user.emailVerified && Date.parse(user.metadata.creationTime) >= MULAI_VERIFIKASI;
 }
 
+// Halaman ini dibuka di browser bawaan aplikasi lain (Instagram, Facebook, TikTok, dll)?
+export function dalamAplikasiLain(userAgent) {
+  return /; wv\)|FBAN|FBAV|Instagram|Line\/|MicroMessenger|musical_ly|BytedanceWebview|TikTok/i.test(userAgent);
+}
+
 // Membuat elemen HTML beserta class dan teksnya.
 // Memakai textContent agar aman dari XSS (kode <script> tampil sebagai teks biasa).
 export function buatElemen(tag, kelas, teks) {

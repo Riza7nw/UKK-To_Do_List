@@ -1,22 +1,18 @@
 // =========================================================
 // auth.js — logika halaman Login (index.html) & Register (register.html)
 // =========================================================
-import { auth, db } from "./firebase.js";
-import { perluVerifikasi } from "./bantu.js";
+import { auth, siapkanLoginGoogle } from "./akun.js";
+import { dalamAplikasiLain, perluVerifikasi } from "./bantu.js";
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithEmailAndPassword,
-  signInWithPopup,
   sendEmailVerification,
   sendPasswordResetEmail,
   signOut,
   updateProfile,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {
-  doc, getDoc, setDoc, serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ---------------- Ambil elemen HTML ----------------
 const pesan = document.getElementById("pesan");
@@ -34,10 +30,10 @@ onAuthStateChanged(auth, (user) => {
   if (user !== null && sedangProses === false) lanjutkan(user);
 });
 
-// Setelah login: email akun baru harus diverifikasi dulu, lalu profilnya dilengkapi
-async function lanjutkan(user) {
+// Setelah login: email akun baru harus diverifikasi dulu. Profilnya dilengkapi di dashboard (app.js),
+// supaya pindah halaman tidak menunggu database.
+function lanjutkan(user) {
   if (!perluVerifikasi(user)) {
-    await lengkapiProfil(user);
     window.location.href = "dashboard.html";
   } else if (bagianVerifikasi === null) {
     window.location.href = "index.html";   // halaman verifikasi ada di sana
@@ -70,6 +66,27 @@ function pesanError(kode) {
   return "Terjadi kesalahan (" + kode + ").";
 }
 
+// Sambil menunggu login, siapkan file database untuk dashboard
+function siapkanDashboard() {
+  if (document.getElementById("muatDatabase") !== null) return;
+  const link = document.createElement("link");
+  link.id = "muatDatabase";
+  link.rel = "modulepreload";
+  link.href = "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  document.head.appendChild(link);
+}
+
+// Beri kabar jika jawabannya lama, supaya tidak dikira macet
+async function kabariJikaLama(janji) {
+  const timer = setTimeout(() => { pesan.textContent = "Koneksi sedang lambat, masih dicoba..."; }, 8000);
+  try {
+    return await janji;
+  } finally {
+    clearTimeout(timer);
+    pesan.textContent = "";
+  }
+}
+
 // Ubah tombol menjadi "loading" agar tidak diklik dua kali
 function setLoading(form, loading, teks) {
   const tombol = form.querySelector("button[type=submit]");
@@ -93,8 +110,9 @@ if (formLogin !== null) {
     setLoading(formLogin, true, "Memproses...");
 
     try {
-      const hasil = await signInWithEmailAndPassword(auth, email, password);
-      await lanjutkan(hasil.user);
+      siapkanDashboard();
+      const hasil = await kabariJikaLama(signInWithEmailAndPassword(auth, email, password));
+      lanjutkan(hasil.user);
     } catch (err) {
       sedangProses = false;
       pesan.textContent = pesanError(err.code);
@@ -107,37 +125,70 @@ if (formLogin !== null) {
 // LOGIN GOOGLE (halaman Login & Register)
 // Akun Google yang belum pernah masuk otomatis dibuatkan akun TugasKu.
 // =========================================================
+// Bingkai Google dimuat setelah halaman selesai, atau langsung jika tombolnya lebih dulu diketuk
+let masukGoogle = null;
+const siapkanGoogle = () => (masukGoogle ??= siapkanLoginGoogle());
+if (document.readyState === "complete") siapkanGoogle();
+else window.addEventListener("load", siapkanGoogle);
+
+let percobaanGoogle = 0;   // tombolnya boleh diketuk lagi, yang dihitung hanya percobaan terakhir
+
 document.getElementById("btnGoogle").addEventListener("click", async () => {
-  pesan.className = "pesan-error";
-  pesan.textContent = "";
+  if (dalamAplikasiLain(navigator.userAgent)) {
+    tampilkanBukaDiBrowser();
+    return;
+  }
+
+  const percobaan = ++percobaanGoogle;
+  const tulis = (teks, sukses) => {
+    if (percobaan !== percobaanGoogle) return;
+    pesan.className = sukses ? "pesan-sukses" : "pesan-error";
+    pesan.textContent = teks;
+  };
+  tulis("Pilih akunmu di jendela Google...", true);
   sedangProses = true;
 
+  // Kembali dari jendela Google → tulis bahwa sedang diselesaikan, dan beri jalan keluar jika lama
+  let timer;
+  const kembali = () => {
+    if (document.hidden) return;
+    clearTimeout(timer);
+    tulis("Menyelesaikan login Google...", true);
+    timer = setTimeout(() => tulis("Belum ada jawaban dari Google. Ketuk tombol Google sekali lagi, atau masuk dengan email.", false), 10000);
+  };
+  document.addEventListener("visibilitychange", kembali);
+
   try {
-    auth.languageCode = "id";
+    siapkanDashboard();
     const google = new GoogleAuthProvider();
     google.setCustomParameters({ prompt: "select_account" });   // selalu boleh memilih akun
-    const hasil = await signInWithPopup(auth, google);
-    pesan.className = "pesan-sukses";
-    pesan.textContent = "Berhasil, membuka TugasKu...";
-    await lanjutkan(hasil.user);
+    const user = await siapkanGoogle()(google);
+    tulis("Berhasil, membuka TugasKu...", true);
+    lanjutkan(user);
   } catch (err) {
     if (err.code === "auth/cancelled-popup-request") return;   // tombolnya diklik lagi, jendela yang baru masih terbuka
-    sedangProses = false;
-    if (err.code !== "auth/popup-closed-by-user") pesan.textContent = pesanError(err.code);
+    console.warn("Login Google gagal:", err);
+    if (percobaan === percobaanGoogle) sedangProses = false;
+    if (err.code === "auth/popup-closed-by-user") tulis("Jendela Google tertutup sebelum selesai. Coba lagi, atau masuk dengan email.", false);
+    else if (err.code === "auth/network-request-failed") tulis("Google belum bisa dihubungi. Coba lagi, atau masuk dengan email.", false);
+    else tulis(pesanError(err.code), false);
+  } finally {
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange", kembali);
   }
 });
 
-// Simpan nama dari akun Google atau form Daftar, tanpa menimpa nama yang sudah ada
-async function lengkapiProfil(user) {
-  try {
-    const ref = doc(db, "users", user.uid);
-    const profil = (await getDoc(ref)).data();
-    if (profil?.nama) return;
-    const baru = { nama: user.displayName || user.email, email: user.email };
-    if (!profil?.createdAt) baru.createdAt = serverTimestamp();
-    await setDoc(ref, baru, { merge: true });
-  } catch (err) {
-    console.warn("Profil belum tersimpan:", err);   // tetap bisa masuk, dicoba lagi saat login berikutnya
+// Google menolak login dari browser di dalam aplikasi lain, misalnya link yang dibuka dari Instagram
+function tampilkanBukaDiBrowser() {
+  pesan.className = "pesan-error";
+  pesan.textContent = "Login Google tidak bisa dipakai di dalam aplikasi ini. ";
+  if (/Android/i.test(navigator.userAgent)) {
+    const link = document.createElement("a");
+    link.href = "intent://" + location.host + location.pathname + "#Intent;scheme=https;package=com.android.chrome;end";
+    link.textContent = "Buka di Chrome";
+    pesan.append(link);
+  } else {
+    pesan.append("Buka tugasku-ukk.vercel.app di Safari, atau masuk dengan email.");
   }
 }
 
@@ -162,7 +213,7 @@ async function periksaVerifikasi(diam) {
     await user.reload();
     if (user.emailVerified) {
       await user.getIdToken(true);   // token baru, supaya database tahu emailnya sudah terverifikasi
-      await lanjutkan(user);
+      lanjutkan(user);
     } else if (!diam) {
       tulisVerifikasi("Belum terverifikasi. Klik link di emailmu dulu.", false);
     }
@@ -271,16 +322,18 @@ if (formRegister !== null) {
 
     try {
       // 1. Buat akun di Firebase Authentication
-      const hasil = await createUserWithEmailAndPassword(auth, email, password);
+      const hasil = await kabariJikaLama(createUserWithEmailAndPassword(auth, email, password));
 
       // 2. Titipkan namanya di akun, lalu kirim link verifikasi. Gagal di sini tidak membatalkan
       //    pendaftaran, karena linknya bisa dikirim ulang.
       auth.languageCode = "id";
-      await updateProfile(hasil.user, { displayName: nama }).catch(console.warn);
-      await sendEmailVerification(hasil.user).catch(console.warn);
+      await Promise.all([
+        updateProfile(hasil.user, { displayName: nama }).catch(console.warn),
+        sendEmailVerification(hasil.user).catch(console.warn)
+      ]);
 
       // 3. Minta verifikasi. Profil di Firestore dibuat setelah emailnya terverifikasi.
-      await lanjutkan(hasil.user);
+      lanjutkan(hasil.user);
     } catch (err) {
       sedangProses = false;
       pesan.textContent = pesanError(err.code);

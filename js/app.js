@@ -21,7 +21,7 @@ import { buangTransaksi, kabariBatas, koleksiUang, tulisTransaksi } from "./domp
 import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast, tungguJikaOnline } from "./umum.js";
 import {
   collection, doc, getDoc, onSnapshot, runTransaction,
-  updateDoc, deleteDoc, serverTimestamp, writeBatch
+  setDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ---------------- Ambil elemen HTML ----------------
@@ -104,12 +104,23 @@ async function tampilkanNama() {
   let nama = user.email;          // cadangan jika profil tidak ditemukan
   try {
     const snap = await getDoc(doc(db, "users", user.uid));
-    nama = snap.data()?.nama || nama;
+    const profil = snap.data();
+    nama = profil?.nama || user.displayName || nama;
+    if (!profil?.nama) lengkapiProfil(profil);
   } catch (err) {
     // offline dan profil belum pernah tersimpan di perangkat → pakai email
   }
 
   document.getElementById("sapaan").textContent = salamWaktu() + ", " + nama;
+}
+
+// Login pertama: simpan nama dari akun Google atau form Daftar. Tidak ditunggu, dan dicoba lagi
+// saat dibuka berikutnya jika gagal.
+function lengkapiProfil(profil) {
+  const baru = { nama: user.displayName || user.email, email: user.email };
+  if (!profil?.createdAt) baru.createdAt = serverTimestamp();
+  setDoc(doc(db, "users", user.uid), baru, { merge: true })
+    .catch((err) => console.warn("Profil belum tersimpan:", err));
 }
 
 // Aplikasi di HP bisa terbuka berhari-hari, jadi "hari ini" diperiksa saat dibuka lagi

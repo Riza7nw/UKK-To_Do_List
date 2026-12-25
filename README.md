@@ -62,7 +62,8 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── register.html     → halaman daftar
 ├── dashboard.html    → halaman utama (kelola tugas)
 ├── css/style.css     → semua tampilan
-├── js/firebase.js    → koneksi ke Firebase
+├── js/akun.js        → pengaturan Firebase dan akun yang login
+├── js/firebase.js    → koneksi ke database
 ├── js/auth.js        → logika login & daftar
 ├── js/app.js         → logika dashboard
 ├── js/kalender.js    → tampilan kalender
@@ -117,7 +118,7 @@ Keamanan dijaga oleh `firestore.rules`: setiap pengguna hanya bisa membaca dan m
    - Buat project baru.
    - **Authentication** → aktifkan **Email/Password** dan **Google**, lalu tambahkan alamat situsmu di Settings → Authorized domains.
    - **Firestore Database** → buat database, lalu salin isi `firestore.rules` ke tab **Rules** dan klik **Publish**.
-   - **Project settings** → **Your apps** → tambahkan Web app, lalu salin `firebaseConfig` ke `js/firebase.js`.
+   - **Project settings** → **Your apps** → tambahkan Web app, lalu salin `firebaseConfig` ke `js/akun.js`.
 3. **Jalankan** dengan extension **Live Server** di VS Code: klik kanan `index.html` → *Open with Live Server*.
    > Website memakai `<script type="module">`, jadi harus dibuka lewat server lokal, bukan dengan dobel-klik file HTML.
 
