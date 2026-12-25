@@ -48,6 +48,11 @@
   --matahari-teks:  #4d3800;   /* tulisan persen di dalam matahari */
   --jalur:          rgba(18, 60, 46, .38);   /* titik-titik jalur matahari */
   --bintang:        transparent;             /* hanya muncul di mode gelap */
+  --daun:           #2f8f63;   /* pohon di bukit */
+  --daun-terang:    #57b583;
+  --batang:         #8a5f3c;
+  --baling:         #ffffff;   /* baling-baling kincir */
+  --burung:         #2c5f6b;
   --dinding:        #fff4dc;   /* gedung sekolah */
   --atap:           #d9643a;
   --jendela:        #7fb9d6;
@@ -185,6 +190,9 @@
   --matahari-tepi:  #ffc98a;
   --matahari-teks:  #452600;
   --dinding:        #ffe6c2;
+  --daun:           #5b8a4a;
+  --daun-terang:    #93ab58;
+  --burung:         #7a4632;
   --langit:         #f7b58c;
 }
 
@@ -205,6 +213,10 @@
   --matahari-teks:  #2b2c3d;
   --jalur:          rgba(255, 255, 255, .42);
   --bintang:        #fff6d0;
+  --daun:           #0f3f40;
+  --daun-terang:    #1d5a55;
+  --batang:         #2a3440;
+  --baling:         #6f8bab;
   --dinding:        #3a5270;
   --atap:           #1d2f4a;
   --jendela:        #ffd76a;   /* lampu kelas menyala */
@@ -486,8 +498,176 @@ option {
   50%      { transform: skewY(-7deg) scaleX(.92); }
 }
 
+/* --- pohon, kincir angin, bunga: selalu ada, bergoyang pelan --- */
+.hiasan-bukit, .hiasan-tanah {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--horison);
+  z-index: -1;
+  height: 0;
+  pointer-events: none;
+  transition: transform .5s ease-out;
+}
+.hiasan-bukit { transform: translateX(calc(var(--geser, 0) * -12px)); }
+.hiasan-tanah { transform: translateX(calc(var(--geser, 0) * -22px)); }
+.hiasan-bukit > *, .hiasan-tanah > * { position: absolute; }
+.pemandangan svg { display: block; }
+
+.pohon        { margin-bottom: 8px; transform-origin: 50% 100%; animation: goyang 5s ease-in-out infinite; }
+.pohon-batang { fill: var(--batang); }
+.pohon-daun   { fill: var(--daun); }
+.pohon-terang { fill: var(--daun-terang); }
+
+.kincir        { left: 7%; bottom: 0; width: 74px; }
+.kincir-menara { fill: var(--dinding); }
+.kincir-atap, .kincir-pintu { fill: var(--atap); }
+.kincir-baling { position: absolute; left: 0; top: 0; width: 100%; fill: var(--baling); animation: putar 14s linear infinite; }
+
+.bunga         { bottom: -14px; transform-origin: 50% 100%; animation: goyang 3.6s ease-in-out infinite; }
+.bunga-tangkai { stroke: var(--daun); stroke-width: 1.6; }
+[data-waktu="malam"] .bunga { opacity: .45; }
+
+@keyframes goyang { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes putar  { to { transform: rotate(1turn); } }
+
+/* --- hiasan menurut waktu. display: none = tidak ikut dihitung browser sama sekali --- */
+.balon, .burung, .layang, .kupu, .kunang, .lampion, .bintang-jatuh { display: none; }
+:is([data-waktu="pagi"], [data-waktu="siang"]) :is(.balon, .burung, .kupu),
+[data-waktu="siang"] .layang,
+[data-waktu="sore"] :is(.balon-1, .burung, .layang),
+[data-waktu="malam"] :is(.kunang, .lampion, .bintang-jatuh) { display: block; }
+
+/* balon udara: hanyut ke samping, badannya naik turun */
+.balon {
+  position: fixed;
+  z-index: -3;
+  pointer-events: none;
+  animation: hanyut 46s ease-in-out infinite alternate;
+}
+.balon > div { transform-origin: 50% 0; animation: mengapung 7s ease-in-out infinite; }
+.balon-1 { left: 58%; top: calc(var(--horison) - 236px); width: 58px; }
+.balon-2 { left: 82%; top: calc(var(--horison) - 262px); width: 40px; animation-duration: 60s; animation-delay: -20s; }
+.balon-3 { left: 40%; top: calc(var(--horison) - 190px); width: 28px; animation-duration: 74s; animation-delay: -50s; }
+.balon-2 > div { animation-delay: -3s; }
+.balon-3 > div { animation-delay: -5s; }
+@keyframes hanyut    { from { transform: translateX(-4vw); } to { transform: translateX(7vw); } }
+@keyframes mengapung { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-16px) rotate(2deg); } }
+
+/* rombongan burung: terbang berlawanan arah dengan awan */
+.burung {
+  position: fixed;
+  left: 0;
+  top: calc(var(--horison) - 150px);
+  z-index: -3;
+  fill: var(--burung);
+  pointer-events: none;
+  animation: rombongan 38s linear infinite;
+  animation-delay: -12s;
+}
+.burung i { position: absolute; animation: kepak .7s ease-in-out infinite; }
+@keyframes rombongan {
+  from     { transform: translate(105vw, 30px); }
+  70%, to  { transform: translate(-120px, -70px); }   /* sisanya menunggu di luar layar */
+}
+@keyframes kepak { 50% { transform: scaleY(.35) translateY(3px); } }
+
+/* layang-layang: talinya berpangkal di bukit */
+.layang      { left: 70%; bottom: 0; width: 76px; transform-origin: 6% 98%; animation: ditiup 6s ease-in-out infinite; }
+.layang-tali { fill: none; stroke: var(--jalur); stroke-width: 1; }
+@keyframes ditiup { 0%, 100% { transform: rotate(-9deg); } 40% { transform: rotate(6deg); } 70% { transform: rotate(-1deg) translateY(-6px); } }
+
+/* kupu-kupu: dua sayap yang mengepak, terbang berputar di atas bunga */
+.kupu   { left: 26%; top: -34px; width: 16px; height: 12px; animation: hinggap 13s ease-in-out infinite; }
+.kupu-2 { left: 73%; animation-duration: 17s; animation-delay: -6s; }
+.kupu i {
+  position: absolute;
+  width: 8px;
+  height: 12px;
+  border-radius: 80% 20% 60% 40%;
+  background: #ff8f3a;
+  transform-origin: 100% 50%;
+  animation: sayap .32s ease-in-out infinite alternate;
+}
+.kupu i + i { left: 8px; border-radius: 20% 80% 40% 60%; transform-origin: 0 50%; }
+.kupu-2 i   { background: #b07cf0; }
+@keyframes sayap   { to { transform: scaleX(.25); } }
+@keyframes hinggap {
+  0%, 100% { transform: translate(0, 20px); }
+  20% { transform: translate(46px, -14px) rotate(14deg); }
+  45% { transform: translate(104px, 12px) rotate(-8deg); }
+  70% { transform: translate(52px, -30px) rotate(-16deg); }
+}
+
+/* malam: kunang-kunang, lampion yang naik ke langit, dan bintang jatuh */
+.kunang {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #f4ff9c;
+  box-shadow: 0 0 8px 3px rgba(226, 255, 110, .55);
+  animation: berpendar 3.4s ease-in-out infinite, berkelana 12s ease-in-out infinite;
+}
+@keyframes berpendar { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes berkelana { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(24px, -20px); } 65% { transform: translate(-18px, 10px); } }
+
+.lampion { position: fixed; inset: 0 0 auto; z-index: -3; height: var(--horison); overflow: hidden; pointer-events: none; }
+.lampion i {
+  position: absolute;
+  bottom: 0;
+  aspect-ratio: 4 / 5;
+  border-radius: 42% 42% 26% 26%;
+  background: linear-gradient(#ff9d3c, #ffd98a 78%, #fff3c4);
+  box-shadow: 0 0 18px 4px rgba(255, 168, 66, .38);
+  opacity: 0;
+  animation: lampion-naik 26s linear infinite;
+}
+@keyframes lampion-naik {
+  0%   { transform: translate(0, 30px); opacity: 0; }
+  12%  { opacity: .9; }
+  50%  { transform: translate(26px, calc(var(--horison) * -.5)) rotate(4deg); }
+  80%  { opacity: .75; }
+  100% { transform: translate(-6px, calc(var(--horison) * -1)) rotate(-4deg) scale(.6); opacity: 0; }
+}
+
+.bintang-jatuh {
+  position: fixed;
+  left: 72%;
+  top: 40px;
+  z-index: -3;
+  width: 130px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #fff, transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: jatuh 11s ease-in infinite;
+  animation-delay: -8s;
+}
+.bintang-jatuh-2 { left: 38%; top: 20px; width: 90px; animation-duration: 17s; animation-delay: -5s; }
+@keyframes jatuh {
+  0%, 88% { transform: rotate(-32deg) translateX(0); opacity: 0; }
+  90%     { opacity: 1; }
+  100%    { transform: rotate(-32deg) translateX(-420px); opacity: 0; }
+}
+
+/* sinar yang berputar di sekeliling matahari (malam: bulan, tanpa sinar) */
+[data-tema="terang"] .matahari::before {
+  content: "";
+  position: absolute;
+  inset: -34px;
+  z-index: -1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(var(--matahari) 0 9deg, transparent 9deg 30deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 74%, #000 75% 88%, transparent 100%);
+  mask: radial-gradient(closest-side, transparent 74%, #000 75% 88%, transparent 100%);
+  opacity: .75;
+  animation: putar 40s linear infinite;
+}
+
 /* --- matahari (mode gelap: bulan) --- */
 .matahari {
+  position: relative;
   display: grid;
   place-content: center;
   width: var(--matahari-besar);
@@ -2444,6 +2624,19 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
     height: 58px;
   }
 
+  /* hiasan lebih kecil, supaya tulisan di langit tetap lega */
+  .kincir  { left: 3%; width: 50px; }
+  .lampion { opacity: .6; }
+  .layang  { left: 56%; width: 50px; }
+  .pohon   { scale: .72; transform-origin: 50% 100%; }
+  .balon-1 { left: 70%; width: 36px; top: calc(var(--horison) - 150px); }
+  .balon-2 { width: 26px; top: calc(var(--horison) - 200px); }
+  .balon-3 { width: 20px; top: calc(var(--horison) - 120px); }
+
+  /* Keuangan: langitnya pendek dan penuh angka, jadi hanya satu balon di tepi kanan */
+  .halaman-uang :is(.kincir, .layang, .balon-2, .balon-3) { display: none; }
+  .halaman-uang .balon-1 { left: 84%; }
+
   .sekolah {
     top: calc(var(--horison) - 62px);
     right: 5%;
@@ -2510,8 +2703,8 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
     animation: none !important;
   }
 
-  .pesawat-lewat {
-    display: none;
+  .pesawat-lewat, .burung, .kupu, .kunang, .lampion, .bintang-jatuh {
+    display: none !important;
   }
 
   /* awan tetap ada, hanya diam di tempat */
