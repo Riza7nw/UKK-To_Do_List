@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ingatkanBatas, pengingatBatas } from "../api/_batas.js";
+import { belanjaPeriode } from "../js/minggu.js";
 import handler from "../api/pengingat-batas.js";
 
 const KAMIS = new Date("2026-12-24T08:00:00Z");
@@ -74,4 +75,38 @@ test("persen pilihan pengguna dipakai, dan mengubahnya bisa mengingatkan lagi", 
   assert.equal(pengingatBatas({ ...lima, batasDiingatkan: ingat.tanda }, minggu(70000)), null);
   assert.notEqual(pengingatBatas({ ...lima, batasPersen: 70, batasDiingatkan: ingat.tanda }, minggu(70000)), null);
   assert.equal(pengingatBatas({ ...lima, batasDiingatkan: "2026-12-21 100000 lewat" }, minggu(130000)), null);
+});
+
+test("rentang tiap periode, termasuk Februari kabisat dan pergantian tahun", () => {
+  const rentang = (jenis, ...tgl) => { const p = belanjaPeriode(jenis, [], new Date(...tgl)); return p.mulai + " " + p.sampai; };
+  assert.equal(rentang("harian", 2026, 11, 25, 23, 59), "2026-12-25 2026-12-25");
+  assert.equal(rentang("mingguan", 2027, 0, 1), "2026-12-28 2027-01-03");
+  assert.equal(rentang("bulanan", 2028, 1, 10), "2028-02-01 2028-02-29");
+  assert.equal(rentang("bulanan", 2026, 11, 31), "2026-12-01 2026-12-31");
+  assert.equal(rentang("tahunan", 2026, 5, 1), "2026-01-01 2026-12-31");
+});
+
+test("server menghitung sesuai periode pilihan pengguna", async () => {
+  const catatan = [["2025-12-31", 1000], ["2026-01-01", 10000], ["2026-12-01", 20000], ["2026-12-21", 30000], ["2026-12-24", 40000]]
+    .map(([tanggal, jumlah]) => ({ jenis: "keluar", jumlah, tanggal }));
+  catatan.push({ jenis: "keluar", jumlah: 900000, tanggal: "2026-12-24", saldoAwal: true });
+  const isi = {};
+  for (const batasPeriode of ["harian", "mingguan", "bulanan", "tahunan"]) {
+    const profil = { ...PROFIL, batasMingguan: 40000, batasPeriode };
+    const { db, ref } = palsu(profil, catatan);
+    await ingatkanBatas(db, ref, KAMIS, async (_l, teks) => { isi[batasPeriode] = JSON.parse(teks).isi; });
+    assert.equal(await ingatkanBatas(db, ref, KAMIS, assert.fail), 0);   // tidak dikirim dua kali
+  }
+  assert.deepEqual(isi, {
+    harian: "Terpakai Rp40.000 dari Rp40.000. Sisa Rp0 untuk hari ini.",
+    mingguan: "Terpakai Rp70.000 dari Rp40.000. Lebih Rp30.000.",
+    bulanan: "Terpakai Rp90.000 dari Rp40.000. Lebih Rp50.000.",
+    tahunan: "Terpakai Rp100.000 dari Rp40.000. Lebih Rp60.000."
+  });
+});
+
+test("ganti periode bisa diingatkan lagi walau tanggal mulainya sama", () => {
+  const minggu21 = minggu(130000);
+  const lama = pengingatBatas(PROFIL, minggu21);
+  assert.notEqual(pengingatBatas({ ...PROFIL, batasPeriode: "harian", batasDiingatkan: lama.tanda }, minggu21), null);
 });

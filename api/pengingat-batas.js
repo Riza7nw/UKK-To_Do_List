@@ -1,6 +1,6 @@
 // =========================================================
 // /api/pengingat-batas — dipanggil TugasKu setelah uang keluar dicatat.
-// Server menghitung sendiri dari database, lalu mengirim notifikasi jika batas mingguan
+// Server menghitung sendiri dari database, lalu mengirim notifikasi jika batas belanja
 // hampir habis atau terlewati. Hanya untuk akun yang sedang login.
 // Rahasia di Vercel: FIREBASE_SERVICE_ACCOUNT dan VAPID_PRIVATE_KEY, sama seperti api/pengingat.js.
 // =========================================================

@@ -51,7 +51,7 @@ export function gantiTransaksi(batch, uid, id, lama, baru, idKantong) {
   ubahSaldo(batch, uid, baru, 1, idKantong);
 }
 
-// Minta server memeriksa batas belanja mingguan dan mengirim notifikasi jika perlu.
+// Minta server memeriksa batas belanja dan mengirim notifikasi jika perlu.
 // Jika gagal atau offline, pengingat pagi yang mengirimnya.
 export async function kabariBatas(user) {
   if (!navigator.onLine) return;

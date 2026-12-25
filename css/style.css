@@ -2206,6 +2206,7 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
 .aset-rincian .aksi { display: flex; gap: 4px; margin: 4px 0 0 -8px; }
 .info-harga      { margin-top: 10px; color: var(--teks-pudar); font-size: var(--ukuran-xs); }
 .pilihan-dua     { grid-template-columns: repeat(2, 1fr); }
+.pilihan-empat   { grid-template-columns: repeat(4, 1fr); }
 #btnSemuaAset    { min-height: 44px; }
 
 .baris-level {

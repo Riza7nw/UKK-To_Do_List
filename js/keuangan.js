@@ -8,13 +8,13 @@ import { bacaFilePindahan, bacaPersen, bacaRupiah, butuhModal, formatRupiah, pen
 import { siapkanAsisten } from "./asisten.js";
 import { daftarkanAksi } from "./obrolan.js";
 import { rupiahLayar, sedangDisensor, siapkanSensor } from "./sensor.js";
-import { ringkasMinggu } from "./minggu.js";
+import { PERIODE, bacaPeriode, belanjaPeriode } from "./minggu.js";
 import { DAFTAR_ASET, SATU_UNIT, formatUnit, kodeAset, pengaruhAset } from "./aset.js";
 import { gambarKekayaan, kekayaan, siapkanKekayaan, terimaProfil, unitDimiliki } from "./kekayaan.js";
 import { buangTransaksi, gantiTransaksi, kabariBatas, koleksiUang, tulisTransaksi } from "./dompet.js";
 import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast, tungguJikaOnline } from "./umum.js";
 import {
-  doc, getDoc, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, writeBatch
+  doc, getDoc, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const ambil = (id) => document.getElementById(id);
@@ -45,7 +45,8 @@ let kantongTerbuka = null;       // kantong yang tombol Edit dan Hapus-nya sedan
 let editCatatan = null;          // catatan riwayat yang sedang diedit, null = catatan baru
 let kantongTermuat = false;
 let editKantong = null;          // null = kantong baru, berisi id = sedang diedit
-let batasMingguan = 0;           // 0 = tanpa batas
+let batasBelanja = 0;           // 0 = tanpa batas
+let batasPeriode = "mingguan";   // harian, mingguan, bulanan, atau tahunan
 let batasPersen = 80;            // mulai diperingatkan saat terpakai sekian persen
 let batasRiwayat = PER_MUAT;
 let halaman = 1;                 // halaman riwayat yang sedang dibuka
@@ -68,7 +69,8 @@ bukaHalaman((u) => {
   }, gagalMuat);
   onSnapshot(doc(db, "users", user.uid), (snap) => {
     const profil = snap.data() || {};
-    batasMingguan = profil.batasMingguan || 0;
+    batasBelanja = profil.batasMingguan || 0;
+    batasPeriode = bacaPeriode(profil.batasPeriode);
     batasPersen = bacaPersen(profil.batasPersen);
     gambarBatas();
     terimaProfil(profil);
@@ -260,8 +262,8 @@ async function catatLewatObrolan(u, dari = cocokkanKantong(u.kantong, kantong), 
 
 async function lihatUang({ tentang }) {
   if (tentang === "batas_belanja") {
-    if (batasMingguan === 0) return { judul: "Belum ada batas belanja", rincian: "Kamu bisa mengaturnya di menu Keuangan." };
-    return { judul: "Batas belanja minggu ini", rincian: kalimatBatas() };
+    if (batasBelanja === 0) return { judul: "Belum ada batas belanja", rincian: "Kamu bisa mengaturnya di menu Keuangan." };
+    return { judul: "Batas belanja " + PERIODE[batasPeriode].ini, rincian: kalimatBatas() };
   }
   const k = kekayaan();
   if (kantong.length === 0 && k.aset.length === 0) return { judul: "Belum ada kantong", rincian: "Buat dulu di menu Keuangan." };
@@ -420,21 +422,51 @@ function buatKartuKantong(k) {
 }
 
 // =========================================================
-// 3b. BATAS BELANJA MINGGUAN
-// Disimpan di users/{uid}.batasMingguan. Yang dihitung: semua uang keluar, termasuk modal tugas.
+// 3b. BATAS BELANJA (harian, mingguan, bulanan, atau tahunan)
+// Disimpan di users/{uid}: batasMingguan = jumlahnya (namanya dari saat pilihannya baru mingguan),
+// batasPeriode = periodenya. Yang dihitung: semua uang keluar, termasuk modal tugas.
 // =========================================================
 const formBatas = ambil("formBatas");
 const inputBatas = ambil("batas");
 rapikanKolomUang(inputBatas);
 
-const mingguIni = () => ringkasMinggu([], transaksi, new Date(), 1)[0];
+const belanjaIni = () => belanjaPeriode(batasPeriode, catatanPeriode ?? transaksi, new Date());
+
+// Riwayat hanya dimuat sebagian. Jika belum sampai ke awal periode (misalnya tahunan),
+// catatan sejak awal periode diambil terpisah supaya hitungannya tetap benar.
+let catatanPeriode = null;       // null = riwayat yang dimuat sudah cukup
+let periodeDimuat = null;        // awal periode yang sedang diambil
+let berhentiPeriode = null;
+function lengkapiPeriode() {
+  const { mulai } = belanjaPeriode(batasPeriode, [], new Date());
+  const kurang = batasBelanja > 0 && transaksi.length >= batasRiwayat && transaksi[transaksi.length - 1].tanggal >= mulai;
+  const perlu = kurang ? mulai : null;
+  if (perlu === periodeDimuat) return;
+
+  if (berhentiPeriode !== null) berhentiPeriode();
+  berhentiPeriode = null;
+  catatanPeriode = null;
+  periodeDimuat = perlu;
+  if (perlu === null) return;
+  berhentiPeriode = onSnapshot(query(koleksiUang(user.uid, "transaksi"), where("tanggal", ">=", mulai)), (snap) => {
+    catatanPeriode = bacaDokumen(snap);
+    gambarBatas();
+  }, gagalMuat);
+}
+
+// Aplikasi yang terbuka semalaman pindah ke periode baru saat dibuka lagi
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && user !== null) gambarBatas();
+});
 
 function gambarBatas() {
-  const minggu = mingguIni();
-  ambil("isiBatas").classList.toggle("tersembunyi", batasMingguan === 0);
-  if (batasMingguan === 0) return;
+  lengkapiPeriode();
+  ambil("judulBatas").textContent = "Batas belanja" + (batasBelanja === 0 ? "" : " " + batasPeriode);
+  const belanja = belanjaIni();
+  ambil("isiBatas").classList.toggle("tersembunyi", batasBelanja === 0);
+  if (batasBelanja === 0) return;
 
-  const b = periksaBatas(minggu.keluar, batasMingguan, batasPersen);
+  const b = periksaBatas(belanja.keluar, batasBelanja, batasPersen);
   const batang = ambil("batangBatas");
   batang.style.width = b.persen + "%";
   batang.className = "batas-" + b.tingkat;
@@ -443,22 +475,22 @@ function gambarBatas() {
 }
 
 function kalimatBatas() {
-  const minggu = mingguIni();
-  const b = periksaBatas(minggu.keluar, batasMingguan, batasPersen);
+  const belanja = belanjaIni();
+  const b = periksaBatas(belanja.keluar, batasBelanja, batasPersen);
   const awalan = { aman: "", hampir: "⚠️ Sudah " + b.persen + "%. ", lewat: "🚨 Batas terlewati. " }[b.tingkat];
   const sisa = b.sisa < 0 ? "Lebih " + rupiahLayar(-b.sisa) + "."
-    : "Sisa " + rupiahLayar(b.sisa) + " sampai " + formatTanggal(minggu.sampai) + ".";
-  return awalan + "Terpakai " + rupiahLayar(minggu.keluar) + " dari " + rupiahLayar(batasMingguan)
+    : "Sisa " + rupiahLayar(b.sisa) + (batasPeriode === "harian" ? " untuk hari ini." : " sampai " + formatTanggal(belanja.sampai) + ".");
+  return awalan + "Terpakai " + rupiahLayar(belanja.keluar) + " dari " + rupiahLayar(batasBelanja)
     + ". " + sisa;
 }
 
 // Tambahan pesan setelah mencatat uang keluar, atau "" jika masih aman
 function peringatanBatas(t) {
-  const minggu = mingguIni();
-  if (batasMingguan === 0 || t.jenis !== "keluar" || t.tanggal < minggu.mulai || t.tanggal > minggu.sampai) return "";
-  const b = periksaBatas(minggu.keluar + t.jumlah, batasMingguan, batasPersen);
-  if (b.tingkat === "lewat") return " 🚨 Batas minggu ini lewat " + rupiahLayar(-b.sisa);
-  if (b.tingkat === "hampir") return " ⚠️ Sisa batas minggu ini " + rupiahLayar(b.sisa);
+  const belanja = belanjaIni();
+  if (batasBelanja === 0 || t.jenis !== "keluar" || t.tanggal < belanja.mulai || t.tanggal > belanja.sampai) return "";
+  const b = periksaBatas(belanja.keluar + t.jumlah, batasBelanja, batasPersen);
+  if (b.tingkat === "lewat") return " 🚨 Batas " + PERIODE[batasPeriode].ini + " lewat " + rupiahLayar(-b.sisa);
+  if (b.tingkat === "hampir") return " ⚠️ Sisa batas " + PERIODE[batasPeriode].ini + " " + rupiahLayar(b.sisa);
   return "";
 }
 
@@ -466,11 +498,17 @@ function bukaFormBatas(buka) {
   formBatas.classList.toggle("tersembunyi", !buka);
   ambil("btnUbahBatas").setAttribute("aria-expanded", buka);
   if (buka) {
-    inputBatas.value = batasMingguan ? batasMingguan.toLocaleString("id-ID") : "";
+    inputBatas.value = batasBelanja ? batasBelanja.toLocaleString("id-ID") : "";
     ambil("batasPersen").value = batasPersen;
+    formBatas.elements.periode.value = batasPeriode;
+    tulisLabelBatas();
     inputBatas.focus();
   }
 }
+function tulisLabelBatas() {
+  ambil("labelBatas").textContent = "Batas uang keluar per " + PERIODE[formBatas.elements.periode.value].per + " (Rp)";
+}
+formBatas.addEventListener("change", tulisLabelBatas);
 ambil("btnUbahBatas").addEventListener("click", () => bukaFormBatas(formBatas.classList.contains("tersembunyi")));
 ambil("btnBatalBatas").addEventListener("click", () => bukaFormBatas(false));
 
@@ -478,11 +516,12 @@ formBatas.addEventListener("submit", async (e) => {
   e.preventDefault();
   const batas = bacaRupiah(inputBatas.value);
   const persen = bacaPersen(ambil("batasPersen").value);
-  const berhasil = await simpan((batch) => batch.set(doc(db, "users", user.uid), { batasMingguan: batas, batasPersen: persen }, { merge: true }));
+  const periode = formBatas.elements.periode.value;
+  const berhasil = await simpan((batch) => batch.set(doc(db, "users", user.uid), { batasMingguan: batas, batasPeriode: periode, batasPersen: persen }, { merge: true }));
   if (!berhasil) return;
   bukaFormBatas(false);
   tampilkanToast(batas === 0 ? "Batas belanja dihapus" : "Batas belanja disimpan ✅");
-  if (batas > 0 && periksaBatas(mingguIni().keluar, batas, persen).tingkat !== "aman") kabariBatas(user);
+  if (batas > 0 && periksaBatas(belanjaPeriode(periode, catatanPeriode ?? transaksi, new Date()).keluar, batas, persen).tingkat !== "aman") kabariBatas(user);
 });
 
 // =========================================================

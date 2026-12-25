@@ -159,10 +159,10 @@
 
     <p class="pita-offline tersembunyi" role="status">Sedang offline. Perubahan disimpan di perangkat dan dikirim saat tersambung lagi.</p>
 
-    <!-- BATAS BELANJA MINGGUAN (Senin–Minggu) -->
-    <section class="card kartu-batas" aria-label="Batas belanja mingguan">
+    <!-- BATAS BELANJA: harian, mingguan (Senin–Minggu), bulanan, atau tahunan -->
+    <section class="card kartu-batas" aria-labelledby="judulBatas">
       <div class="list-header">
-        <h2 id="judulBatas">Batas belanja mingguan</h2>
+        <h2 id="judulBatas">Batas belanja</h2>
         <button type="button" id="btnUbahBatas" class="btn-kecil btn-edit" aria-expanded="false" aria-controls="formBatas">Atur</button>
       </div>
       <div id="isiBatas" class="tersembunyi">
@@ -170,7 +170,14 @@
         <p id="teksBatas" role="status"></p>
       </div>
       <form id="formBatas" class="tersembunyi">
-        <label for="batas">Batas uang keluar per minggu (Rp)</label>
+        <fieldset class="pilihan-jenis pilihan-empat">
+          <legend class="khusus-pembaca">Batas berlaku per</legend>
+          <label><input type="radio" name="periode" value="harian"><span>Hari</span></label>
+          <label><input type="radio" name="periode" value="mingguan" checked><span>Minggu</span></label>
+          <label><input type="radio" name="periode" value="bulanan"><span>Bulan</span></label>
+          <label><input type="radio" name="periode" value="tahunan"><span>Tahun</span></label>
+        </fieldset>
+        <label for="batas" id="labelBatas">Batas uang keluar per minggu (Rp)</label>
         <input type="text" id="batas" inputmode="numeric" placeholder="Kosongkan jika tanpa batas" autocomplete="off">
         <label for="batasPersen">Ingatkan saat terpakai (%)</label>
         <input type="number" id="batasPersen" inputmode="numeric" min="1" max="99" step="1" value="80" required>

@@ -40,7 +40,7 @@ export function bacaPersen(nilai) {
   return Number.isInteger(persen) && persen >= 1 && persen <= 99 ? persen : 80;
 }
 
-// Keadaan batas belanja mingguan. tingkat: "aman", "hampir" (mulai mulaiPersen), atau "lewat".
+// Keadaan batas belanja. tingkat: "aman", "hampir" (mulai mulaiPersen), atau "lewat".
 export function periksaBatas(terpakai, batas, mulaiPersen) {
   const sisa = batas - terpakai;
   return {
