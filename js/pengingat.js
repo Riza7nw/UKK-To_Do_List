@@ -28,13 +28,64 @@ export async function siapkanPengingat(uid, kabari) {
   if (langganan !== null && navigator.onLine) {
     simpanPerangkat(uid, langganan).catch(() => {});   // alamatnya bisa berubah, jadi disegarkan
   }
+  if (langganan === null && navigator.onLine) setTimeout(() => kenalkanPengingat(uid, kabari), 1500);
+}
+
+// Pop-up perkenalan notifikasi: satu kali per akun di tiap perangkat.
+// Izin dari browser baru diminta setelah tombolnya ditekan, karena sekali ditolak sulit dibuka lagi.
+function kenalkanPengingat(uid, kabari) {
+  const terpasang = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const perluPasang = !didukung && perangkatApple() && !terpasang;   // iPhone: notifikasi hanya untuk aplikasi terpasang
+  if (!perluPasang && (!didukung || Notification.permission === "denied")) return;
+  if (document.querySelector("dialog[open]") !== null) return;       // jangan menimpa yang sedang dibuka, coba lagi lain kali
+
+  const kunci = "kenal-notifikasi-" + uid;
+  try {
+    if (localStorage.getItem(kunci) === "ya") return;
+    localStorage.setItem(kunci, "ya");
+  } catch (err) {
+    return;   // tidak bisa diingat → jangan ditampilkan, daripada muncul terus
+  }
+
+  const dialog = document.createElement("dialog");
+  dialog.className = "lembar sambutan";
+  dialog.setAttribute("aria-labelledby", "judulNotifikasi");
+  dialog.innerHTML = `
+    <span class="sambutan-lonceng" aria-hidden="true">🔔</span>
+    <h2 id="judulNotifikasi">Mau diingatkan?</h2>
+    <ul>
+      <li><span aria-hidden="true">🌅</span> Daftar deadline setiap pagi, sekitar jam 6</li>
+      <li><span aria-hidden="true">⏰</span> 10 menit sebelum jam tugas, dan tepat pada jamnya</li>
+      <li><span aria-hidden="true">💰</span> Saat batas belanjamu hampir habis</li>
+    </ul>
+    ${perluPasang
+      ? `<p>Di iPhone, pasang TugasKu dulu: buka di Safari, ketuk <b>Bagikan</b>, lalu <b>Tambah ke Layar Utama</b>. Setelah itu buka dari ikonnya.</p>
+         <button type="button" class="btn btn-primary btn-block" data-aksi="tutup">Mengerti</button>`
+      : `<button type="button" class="btn btn-primary btn-block" data-aksi="nyala">Aktifkan notifikasi</button>
+         <button type="button" class="btn btn-ghost btn-block" data-aksi="tutup">Nanti saja</button>
+         <p>Bisa diubah kapan saja lewat tombol lonceng di atas.</p>`}`;
+
+  dialog.addEventListener("click", (e) => {
+    const aksi = e.target.closest("[data-aksi]")?.dataset.aksi;
+    if (aksi === undefined && e.target !== dialog) return;   // klik area gelap = tutup
+    dialog.close();
+    if (aksi === "nyala") tombol.click();                    // sama persis dengan menekan lonceng
+  });
+  dialog.addEventListener("close", () => dialog.remove());
+  document.body.appendChild(dialog);
+  dialog.showModal();
+}
+
+// iPad modern mengaku sebagai Mac, bedanya punya layar sentuh
+function perangkatApple() {
+  return /iPhone|iPad|iPod/.test(navigator.userAgent)
+      || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 
 async function gantiPengingat(uid, kabari) {
   if (!didukung) {
-    const apple = /iPhone|iPad|iPod/.test(navigator.userAgent);
-    kabari(apple ? "Pasang TugasKu ke Layar Utama dulu, lalu aktifkan dari sana"
-                 : "Browser ini belum mendukung notifikasi", true);
+    kabari(perangkatApple() ? "Pasang TugasKu ke Layar Utama dulu, lalu aktifkan dari sana"
+                              : "Browser ini belum mendukung notifikasi", true);
     return;
   }
 

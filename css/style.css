@@ -2629,6 +2629,9 @@ body::before {
 .sambutan ul  { display: grid; gap: 12px; margin: 18px 0 22px; padding: 0; list-style: none; text-align: left; }
 .sambutan li  { display: flex; gap: 12px; align-items: baseline; }
 .sambutan .btn + .btn { margin-top: 10px; }
+.sambutan p   { margin: 14px 0; color: var(--teks-pudar); font-size: var(--ukuran-md); }
+.sambutan p:last-child { margin-bottom: 0; }
+.sambutan-lonceng { display: block; margin-bottom: 8px; font-size: 3rem; line-height: 1.2; }
 .auth-card .pasang { margin: 20px 0 0; background: var(--panel-tipis); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .pasang img        { flex: none; border-radius: 10px; }
 .pasang details,
