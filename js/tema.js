@@ -23,7 +23,12 @@ function waktuHari(sekarang) {
 const MUSIM = [
   { nama: "imlek",      mulai: "2027-02-04", sampai: "2027-02-07" },
   { nama: "imlek",      mulai: "2027-02-20", sampai: "2027-02-20" },   // Cap Go Meh
-  { nama: "ramadan",    mulai: "2027-02-08", sampai: "2027-03-09" },
+  { nama: "ogoh",       mulai: "2027-03-07", sampai: "2027-03-07" },   // pawai ogoh-ogoh, malam sebelum Nyepi
+  { nama: "nyepi",      mulai: "2027-03-08", sampai: "2027-03-08" },
+  { nama: "ramadan",    mulai: "2027-02-08", sampai: "2027-03-08" },
+  { nama: "idulfitri",  mulai: "2027-03-09", sampai: "2027-03-14" },   // tanggal 9 = Lebaran Muhammadiyah dan malam takbiran
+  { nama: "jumat-agung", mulai: "2027-03-26", sampai: "2027-03-27" },
+  { nama: "paskah",     mulai: "2027-03-28", sampai: "2027-03-29" },
   { nama: "tahun-baru", mulai: "12-31", sampai: "12-31" },
   { nama: "tahun-baru", mulai: "01-01", sampai: "01-03" },
   { nama: "natal",      mulai: "12-01", sampai: "12-30" },

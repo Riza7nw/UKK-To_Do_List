@@ -235,6 +235,54 @@ const GAMBAR_BEDUG = `
     <ellipse fill="#f3dfb8" stroke="#7a3f22" stroke-width="2.500" cx="16" cy="25" rx="8" ry="15.500"/>
   </svg>`;
 
+// ---------- hiasan Nyepi, Idulfitri, dan Paskah ----------
+const GAMBAR_OGOH = `
+  <svg viewBox="0 0 130 150">
+    <path fill="none" stroke="#c79a4b" stroke-width="5" stroke-linecap="round" d="M6 132h118M14 142h102M28 126v20M65 126v20M102 126v20"/>
+    <g class="ogoh-badan">
+      <path fill="#26202b" d="M36 46C20 14 48 2 65 4s46 8 29 44c8 14 6 30 0 38l-8-22H44l-8 22c-6-10-8-26 0-40z"/>
+      <path fill="#3f7f6a" d="M42 78c-10 4-24-2-28-18l-8-4 4-6 6 1 2-7 6 2 1 10c4 8 10 10 18 8zM88 78c10 4 24-2 28-18l8-4-4-6-6 1-2-7-6 2-1 10c-4 8-10 10-18 8z"/>
+      <path fill="#3f7f6a" d="M42 66h46c8 14 6 30 0 40H42c-6-10-8-26 0-40z"/>
+      <path fill="#3f7f6a" d="M44 100h16v28H40zM70 100h16l4 28H70z"/>
+      <path fill="#d8433a" d="M38 98h54l4 16-14-4-8 12-9-10-9 10-8-12-14 4z"/><path fill="#f2cf5b" d="M38 94h54v6H38zM46 68q19 16 38 0l3 6q-22 18-44 0z"/>
+      <ellipse fill="#4f9a80" cx="65" cy="42" rx="25" ry="24"/>
+      <path fill="#f2cf5b" d="M42 26l8-14 7 8 8-14 8 14 7-8 8 14q-23-9-46 0z"/>
+      <circle fill="#fff" cx="55" cy="38" r="8"/><circle fill="#fff" cx="75" cy="38" r="8"/><circle fill="#b3201c" cx="55" cy="39" r="3.500"/><circle fill="#b3201c" cx="75" cy="39" r="3.500"/>
+      <path fill="none" stroke="#26202b" stroke-width="3" stroke-linecap="round" d="M45 28l14 4M85 28l-14 4"/>
+      <path fill="#7d1a18" d="M48 51q17 7 34 0-2 14-17 14T48 51z"/><path fill="#fff" d="M52 53l3 11 4-9zM78 53l-3 11-4-9z"/>
+    </g>
+  </svg>`;
+const GAMBAR_OBOR = `<svg viewBox="0 0 24 80"><path stroke="#a8743f" stroke-width="5" stroke-linecap="round" d="M12 78V32"/><path fill="#7a5236" d="M6 26h12l-2 10H8z"/><g class="nyala-obor"><path fill="#ff8f2e" d="M12 2c2 8 9 10 7 19a7 7 0 0 1-14 0c-1-6 6-9 7-19z"/><path fill="#ffe27a" d="M12 12c1 4 4 6 3 10a3.300 3.300 0 0 1-6 0c-1-3 2-5 3-10z"/></g></svg>`;
+const OBOR = [21, 43, 57, 73];   // kiri %
+
+const KETUPAT = `<path stroke="#8a5f3c" d="M0 0v7"/><path fill="#7cc35a" d="M0 6l15 16L0 38-15 22z"/><path fill="none" stroke="#d9efa0" stroke-width="2.500" d="M-5 11.500L10 27M-10 17L5 32.500M5 11.500L-10 27M10 17L-5 32.500"/><path fill="none" stroke="#5a9c3f" stroke-width="2" stroke-linecap="round" d="M-1 38q-6 5-4 12M1 38q6 5 4 12"/>`;
+
+const GAMBAR_SALIB = `
+  <svg viewBox="0 0 60 96"><path fill="#8a5a34" d="M26 4h8v20h18v8H34v62h-8V32H8v-8h18z"/><path fill="#a9764a" d="M26 4h3v90h-3z"/><path fill="#ffffff" d="M14 23h5v9q11 15 22 0v-9h5v28l-5-4V38q-11 11-22 0v9l-5 4z"/></svg>`;
+const GAMBAR_GEREJA = `
+  <svg viewBox="0 0 130 120">
+    <path fill="none" stroke="#e0ab3e" stroke-width="3" stroke-linecap="round" d="M36 4v16M30 10h12"/>
+    <path class="sekolah-dinding" d="M18 50h36v70H18zM54 78h66v42H54z"/>
+    <path class="gereja-atap" d="M36 18l24 34H12zM50 80l12-24h52l12 24z"/>
+    <path class="sekolah-jendela" d="M30 74V64a6 6 0 0 1 12 0v10zM64 108V94a6 6 0 0 1 12 0v14zM82 108V94a6 6 0 0 1 12 0v14zM100 108V94a6 6 0 0 1 12 0v14z"/>
+    <path class="gereja-atap" d="M27 120V98a9 9 0 0 1 18 0v22z"/>
+  </svg>`;
+const GAMBAR_LILI = `
+  <svg viewBox="0 0 60 60"><path fill="none" stroke="#3f9a5c" stroke-width="3" stroke-linecap="round" d="M18 60V26M32 60V14M46 60V30M18 50q-10-2-12-10M46 52q9-3 10-11"/>
+    <g fill="#ffffff" stroke="#e3dccb"><path d="M18 28L8 16l7 1 3-7 3 7 7-1zM32 18L21 5l8 2 3-7 3 7 8-2zM46 32L36 20l7 1 3-7 3 7 7-1z"/></g>
+    <g fill="#ffc83d"><circle cx="18" cy="18" r="2"/><circle cx="32" cy="8" r="2"/><circle cx="46" cy="22" r="2"/></g></svg>`;
+const LILI = [[21, 40], [45, 34], [79, 38]];   // [kiri %, lebar px]
+const GAMBAR_KELINCI = `
+  <svg viewBox="0 0 60 62"><path fill="#fff" d="M34 26C28 8 32 0 36 2s6 12 5 22zM43 25c0-16 5-22 9-20s1 14-4 23z"/><path fill="#ffc4d2" d="M36 22c-2-8-2-14 0-14s3 7 3 14zM45 23c1-8 3-12 4-11s-1 8-2 13z"/>
+    <circle fill="#fff" cx="8" cy="46" r="6"/><ellipse fill="#fff" cx="24" cy="45" rx="18" ry="15"/><circle fill="#fff" cx="42" cy="34" r="12"/><ellipse fill="#f1f1f1" cx="18" cy="56" rx="11" ry="5"/><ellipse fill="#fff" cx="38" cy="58" rx="7" ry="4"/>
+    <circle fill="#2b2b33" cx="46" cy="32" r="2"/><circle fill="#ff8fa8" cx="53" cy="36" r="2"/></svg>`;
+const GAMBAR_TELUR = `
+  <svg viewBox="0 0 96 34">
+    <g><path fill="#ff8fa8" d="M14 4c8 0 12 12 12 19a12 10 0 0 1-24 0C2 16 6 4 14 4z"/><path fill="none" stroke="#fff" stroke-width="2.500" d="M3 20l4-4 4 4 4-4 4 4 4-4 3 3"/></g>
+    <path fill="#7cc8ff" d="M48 4c8 0 12 12 12 19a12 10 0 0 1-24 0c0-7 4-19 12-19z"/><g fill="#fff"><circle cx="43" cy="16" r="2.200"/><circle cx="52" cy="13" r="2.200"/><circle cx="48" cy="23" r="2.200"/><circle cx="56" cy="23" r="2.200"/></g>
+    <path fill="#ffd45e" d="M82 4c8 0 12 12 12 19a12 10 0 0 1-24 0c0-7 4-19 12-19z"/><path stroke="#b07cf0" stroke-width="3" d="M72 15h20M70 23h24"/>
+  </svg>`;
+
 const KELOPAK = Array.from({ length: 22 }, (_, i) => [(i * 43 + 9) % 100, 9 + (i * 5) % 7, (i * 3.1) % 15]);
 
 // Letak pohon: [kiri %, lebar px, naik px dari kaki bukit]
@@ -319,6 +367,15 @@ function gambarLatar() {
       <div class="tali tali-imlek">${gambarTali([LAMPION_MERAH])}</div>
       <div class="tali tali-ramadan">${gambarTali([LENTERA, SABIT])}</div>
       <div class="barongsai">${GAMBAR_BARONGSAI}</div>
+      <div class="ogoh">${GAMBAR_OGOH}</div>
+      ${ulangi(OBOR, (kiri, i) => `<div class="obor" style="left:${kiri}%">${GAMBAR_OBOR.replace('"nyala-obor"', `"nyala-obor" style="animation-delay:-${i * 0.23}s"`)}</div>`)}
+      <div class="tali tali-lebaran">${gambarTali([KETUPAT])}</div>
+      <div class="salib">${GAMBAR_SALIB}</div>
+      <div class="gereja">${GAMBAR_GEREJA}</div>
+      ${ulangi(LILI, ([kiri, lebar], i) =>
+        `<div class="lili" style="left:${kiri}%; width:${lebar}px; animation-delay:-${i * 0.9}s">${GAMBAR_LILI}</div>`)}
+      <div class="telur">${GAMBAR_TELUR}</div>
+      <div class="kelinci"><div>${GAMBAR_KELINCI}</div></div>
       <div class="masjid">${GAMBAR_MASJID}</div>
       <div class="bedug">${GAMBAR_BEDUG}</div>
       <div class="orang-salju">${GAMBAR_ORANG_SALJU}</div>
