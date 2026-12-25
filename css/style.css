@@ -668,7 +668,8 @@ option {
 /* ---------- 3b. HIASAN MUSIMAN: <html data-musim="..."> dipasang oleh js/tema.js menurut tanggal ---------- */
 .salju, .santa, .cemara, .orang-salju, .pohon-natal, .kado, .salju-atap,
 .kembang-api, .konfeti, .angka-tahun,
-.hujan, .genangan, .katak, .pelangi { display: none; }
+.hujan, .genangan, .katak, .pelangi,
+.penjor, .gapura, .tali, .barongsai, .masjid, .bedug, .kelopak { display: none; }
 
 /* --- Natal (Desember): bukit bersalju, tanpa bunga dan kupu-kupu --- */
 :root[data-musim="natal"] {
@@ -687,7 +688,7 @@ option {
 [data-musim="natal"] :is(.salju, .santa, .cemara, .orang-salju, .pohon-natal, .kado, .salju-atap) { display: block; }
 [data-musim="natal"] :is(.pohon, .bunga, .kupu, .layang, .balon, .kunang, .lampion, .pesawat-lewat) { display: none; }
 
-.salju, .hujan, .konfeti {
+.salju, .hujan, .konfeti, .kelopak {
   position: fixed;
   inset: 0 0 auto;
   z-index: -1;
@@ -809,6 +810,67 @@ option {
 }
 
 .pelangi { position: fixed; right: 4%; top: calc(var(--horison) - 210px); z-index: -3; width: 400px; opacity: .5; pointer-events: none; }
+
+/* --- dipakai bersama oleh Galungan, Imlek, dan Ramadan --- */
+.ayun { animation: ayun 3.4s ease-in-out infinite; }
+@keyframes ayun { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+
+.kelopak i {
+  position: absolute;
+  top: 0;
+  width: 9px;
+  height: 8px;
+  border-radius: 80% 10% 80% 30%;
+  background: var(--kelopak);
+  animation: kelopak-jatuh 12s linear infinite;
+}
+@keyframes kelopak-jatuh {
+  from { transform: translate(0, -12px) rotate(0deg); }
+  35%  { transform: translate(34px, calc(var(--horison) * .35)) rotate(140deg); }
+  70%  { transform: translate(4px, calc(var(--horison) * .7)) rotate(230deg); }
+  to   { transform: translate(38px, calc(var(--horison) + 36px)) rotate(380deg); }
+}
+.tali { left: 58%; bottom: -16px; width: 250px; }
+/* dua pohon di belakang tali (urutan 5 dan 6 di .hiasan-bukit), supaya hiasannya jelas */
+:is([data-musim="imlek"], [data-musim="ramadan"]) .pohon:is(:nth-child(5), :nth-child(6)) { display: none; }
+
+/* --- Galungan sampai Kuningan: penjor, gapura, bunga kamboja berguguran --- */
+:root[data-musim="galungan"] { --kelopak: linear-gradient(135deg, #ffd45e, #fffdf2 55%); }
+[data-musim="galungan"] :is(.penjor, .gapura, .kelopak) { display: block; }
+[data-musim="galungan"] :is(.balon, .lampion) { display: none; }
+.penjor { bottom: -18px; transform-origin: 20% 100%; animation: goyang 5s ease-in-out infinite; }
+.gapura { left: 27.5%; bottom: -16px; width: 108px; }
+[data-waktu="malam"] :is(.penjor, .gapura) { filter: brightness(.72); }
+
+/* --- Imlek dan Cap Go Meh: lampion merah, barongsai, bunga plum, kembang api saat malam --- */
+:root[data-musim="imlek"] { --kelopak: #ff9fbc; }
+:root[data-musim="imlek"]:is([data-waktu="siang"], [data-waktu="pagi"]) { --langit-bawah: #ffe0d2; }
+:root[data-musim="imlek"][data-waktu="malam"] { --langit-bawah: #57305a; }
+[data-musim="imlek"] :is(.tali-imlek, .barongsai, .kelopak) { display: block; }
+[data-musim="imlek"][data-waktu="malam"] .kembang-api { display: block; }
+[data-musim="imlek"] :is(.balon, .layang) { display: none; }
+[data-musim="imlek"] .lampion i { background: linear-gradient(#c9231f, #ff6a3d 80%, #ffd98a); }
+.barongsai { left: 24%; bottom: -24px; width: 124px; animation: barongsai 2.8s ease-in-out infinite; }
+.kepala-barongsai { transform-box: fill-box; transform-origin: 20% 80%; animation: angguk 1.4s ease-in-out infinite; }
+@keyframes barongsai {
+  0%, 100% { transform: translate(0, 0); }
+  25%      { transform: translate(8px, -12px) rotate(-3deg); }
+  50%      { transform: translate(16px, 0); }
+  75%      { transform: translate(8px, -8px) rotate(3deg); }
+}
+@keyframes angguk { 50% { transform: rotate(9deg); } }
+
+/* --- Ramadan: masjid, bedug, lentera dan bulan sabit; suasananya lebih teduh --- */
+:root[data-musim="ramadan"][data-waktu="sore"]  { --langit-bawah: #ffd3b4; }
+:root[data-musim="ramadan"][data-waktu="malam"] { --langit-bawah: #2b4b78; }
+[data-musim="ramadan"] :is(.tali-ramadan, .masjid, .bedug) { display: block; }
+[data-musim="ramadan"] :is(.balon, .layang, .lampion, .kupu) { display: none; }
+.masjid { left: 23%; bottom: -14px; width: 164px; }
+.masjid-kubah { fill: #2b8f86; }
+[data-waktu="malam"] .masjid-kubah { fill: #1f6f78; }
+.bedug  { left: calc(23% + 168px); bottom: -18px; width: 48px; }
+[data-waktu="malam"] .lentera-kaca { filter: drop-shadow(0 0 7px #ffc04a); animation: temaram 3s ease-in-out infinite; }
+@keyframes temaram { 50% { opacity: .72; } }
 
 /* --- matahari (mode gelap: bulan) --- */
 .matahari {
@@ -2780,9 +2842,15 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
   .angka-tahun { left: 30%; font-size: 40px; }
   .kembang-api { scale: .7; }
   .genangan { scale: .6; }
+  .penjor  { scale: .62; }
+  .gapura  { left: 31%; width: 66px; }
+  .tali    { left: 52%; width: 124px; bottom: -22px; }
+  .barongsai { left: 25%; width: 88px; }
+  .masjid  { left: 23%; width: 100px; }
+  .bedug   { display: none !important; }
   .katak   { left: 34%; width: 46px; }
   .pelangi { right: -12%; width: 280px; top: calc(var(--horison) - 160px); }
-  .halaman-uang :is(.santa, .orang-salju, .pohon-natal, .kado, .angka-tahun, .katak, .pelangi) { display: none !important; }   /* langit pendek, penuh angka */
+  .halaman-uang :is(.santa, .orang-salju, .pohon-natal, .kado, .angka-tahun, .katak, .pelangi, .penjor, .gapura, .tali, .barongsai, .masjid) { display: none !important; }   /* langit pendek, penuh angka */
   .layang  { left: 56%; width: 50px; }
   .pohon   { scale: .72; transform-origin: 50% 100%; }
   .balon-1 { left: 70%; width: 36px; top: calc(var(--horison) - 150px); }
@@ -2859,7 +2927,7 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
     animation: none !important;
   }
 
-  .pesawat-lewat, .burung, .kupu, .kunang, .lampion, .bintang-jatuh, .santa, .salju, .hujan, .konfeti, .kembang-api, .genangan i {
+  .pesawat-lewat, .burung, .kupu, .kunang, .lampion, .bintang-jatuh, .santa, .salju, .hujan, .konfeti, .kelopak, .kembang-api, .genangan i {
     display: none !important;
   }
 

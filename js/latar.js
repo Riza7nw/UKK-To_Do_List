@@ -168,6 +168,75 @@ const GAMBAR_KATAK = `
     <path fill="none" stroke="#1f5a33" stroke-width="1.800" stroke-linecap="round" d="M22 66q8 6 16 0"/>
   </svg>`;
 
+// ---------- hiasan Galungan, Imlek, dan Ramadan ----------
+// Penjor: bambu melengkung dengan janur. Letaknya [kiri %, lebar px]
+const PENJOR = [[4, 58], [22, 70], [36.500, 70], [70, 62], [91, 56]];
+const GAMBAR_PENJOR = `
+  <svg viewBox="0 0 80 170">
+    <path fill="none" stroke="#b98a3a" stroke-width="4" stroke-linecap="round" d="M14 168C12 100 10 30 34 12 48 2 62 10 66 26"/>
+    <g fill="#f2cf5b"><path d="M13 128l-10 8 10 4zM14 104l12 7-12 6zM13 82L3 90l10 5zM15 60l12 7-12 6zM18 42L7 48l9 6zM27 22l-8-10 14 5zM46 8l4-8 6 9z"/></g>
+    <path fill="#5fae5c" d="M14 140l12 4-12 8zM14 116l-10 4 10 6zM15 72l-10 2 10 6zM22 30l12 4-13 5z"/>
+    <g class="ayun" transform-origin="66 26"><path stroke="#b98a3a" stroke-width="1.500" d="M66 26v12"/><path fill="#f7e08a" d="M66 36l9 11-9 11-9-11z"/><path fill="#e2574c" d="M66 42l4 5-4 5-4-5z"/><path fill="#f2cf5b" d="M58 56h4l-1 22h-2zM64 58h4l-1 28h-2zM70 56h4l-1 22h-2z"/></g>
+    <path fill="#f7e08a" d="M4 146h20v12H4z"/><path fill="#e2574c" d="M2 142h24l-4-7H6z"/>
+  </svg>`;
+// Gapura candi bentar
+const GAMBAR_GAPURA = `
+  <svg viewBox="0 0 120 100">
+    <g id="sisi-gapura"><path fill="#c96f45" d="M52 100V6l-7 8v8h-6v12h-7v14h-8v16h-8v18h-8v18z"/><path fill="#8d8f96" d="M52 100V88H6v12zM52 70V64H22v6zM52 46v-5H31v5zM52 26v-4H39v4z"/><path fill="#f2cf5b" d="M36 74h9v9h-9zM40 51h6v8h-6z"/></g>
+    <use href="#sisi-gapura" transform="translate(120 0) scale(-1 1)"/>
+  </svg>`;
+
+// Tali di antara dua tiang, dengan 5 hiasan yang berayun
+const gambarTali = (isi) => `
+  <svg viewBox="0 0 260 120">
+    <path fill="none" stroke="#8a5f3c" stroke-width="4" stroke-linecap="round" d="M6 118V8M254 118V8"/>
+    <path fill="none" stroke="#8a5f3c" stroke-width="1.500" d="M6 10Q130 50 254 10"/>
+    ${[1, 2, 3, 4, 5].map((n) => {
+      const t = n / 6;
+      return `<g transform="translate(${6 + 248 * t} ${10 + 80 * t * (1 - t)})"><g class="ayun" style="animation-delay:-${n * 0.6}s">${isi[n % isi.length]}</g></g>`;
+    }).join("")}
+  </svg>`;
+const LAMPION_MERAH = `<path stroke="#8a5f3c" d="M0 0v7"/><path fill="#ffcf4a" d="M-7 7H7v4H-7zM-7 33H7v4H-7z"/><ellipse fill="#e0322f" cx="0" cy="22" rx="17" ry="12.500"/><path fill="none" stroke="#ff8a6b" stroke-width="1.500" d="M0 10v24M-8 12q-5 10 0 20M8 12q5 10 0 20"/><path stroke="#ffcf4a" stroke-width="2" d="M-3 37v9M0 37v12M3 37v9"/>`;
+const LENTERA = `<path stroke="#8a5f3c" d="M0 0v8"/><path fill="#d9a13a" d="M-7 14L0 7l7 7zM-9 38H9v4H-9z"/><path class="lentera-kaca" fill="#ffe08a" d="M-8 14H8l4 12-4 12H-8l-4-12z"/><path fill="none" stroke="#d9a13a" stroke-width="1.800" d="M-8 14H8l4 12-4 12H-8l-4-12zM0 14v24M-12 26h24"/>`;
+const SABIT = `<path stroke="#8a5f3c" d="M0 0v10"/><path fill="#ffd45e" d="M6 12a13 13 0 1 0 6 19A11 11 0 0 1 6 12z"/><path fill="#ffd45e" d="M9 17l1.500 3.500 3.500.300-2.700 2.400.900 3.600L9 25l-3.200 1.800.900-3.600L4 20.800l3.500-.300z"/>`;
+
+const GAMBAR_BARONGSAI = `
+  <svg viewBox="0 0 130 90">
+    <g fill="#ffcf4a"><path d="M22 60h10v22H22zM40 60h10v22H40zM72 60h10v22H72zM88 60h10v22H88z"/></g>
+    <path fill="#8c1f1d" d="M20 80h15v6H20zM38 80h15v6H38zM70 80h15v6H70zM86 80h15v6H86z"/>
+    <path fill="#e0322f" d="M8 52C8 28 30 26 52 32s34-6 42 6v26c-10 6-20-2-30 2s-22 4-32 0-24 4-24-14z"/>
+    <path fill="none" stroke="#ffcf4a" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 8" d="M14 63c18 8 30 0 44 3s24-4 36-1"/>
+    <path fill="none" stroke="#ffe9b0" stroke-width="3" stroke-dasharray="6 6" d="M14 42c16-12 34 0 50-2"/>
+    <path fill="#ffcf4a" d="M10 48C0 44-1 32 6 26c0 8 6 8 10 12z"/>
+    <g class="kepala-barongsai">
+      <path fill="#ffe9b0" d="M74 26c2-16 38-20 46-2 6 14 2 32-8 38s-30 6-36-6-4-18-2-30z"/>
+      <path fill="#e0322f" d="M76 24c4-15 36-18 43-1-8 6-14-2-22 2s-14 5-21-1z"/><path fill="#ffcf4a" d="M94 12l5-11 5 11z"/>
+      <path fill="#ffcf4a" d="M74 22l-8-9 14 2zM119 20l9-8-4 13z"/>
+      <circle fill="#fff" cx="90" cy="34" r="7"/><circle fill="#fff" cx="110" cy="33" r="7"/><circle fill="#26211f" cx="91.500" cy="35" r="3.500"/><circle fill="#26211f" cx="111.500" cy="34" r="3.500"/>
+      <circle fill="#e0322f" cx="101" cy="42" r="4"/><path fill="#8c1f1d" d="M84 49c10 4 24 4 33-1-1 12-10 15-17 15s-15-4-16-14z"/><path fill="#fff" d="M88 50h24l-3 4H92z"/>
+      <path fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 7" d="M80 62c12 10 30 8 38-4"/>
+    </g>
+  </svg>`;
+
+const GAMBAR_MASJID = `
+  <svg viewBox="0 0 170 130">
+    <path class="masjid-kubah" d="M132 40l9-16 9 16zM40 66c-2-24 20-26 33-42 13 16 35 18 33 42z"/>
+    <path fill="none" stroke="#e0ab3e" stroke-width="2.500" stroke-linecap="round" d="M73 24v-6M141 24v-6"/>
+    <path fill="#e0ab3e" d="M75 6a7 7 0 1 0 4 10 6 6 0 0 1-4-10zM142.500 8.500a5 5 0 1 0 3 7 4.300 4.300 0 0 1-3-7z"/>
+    <path class="sekolah-dinding" d="M134 40h14v90h-14zM22 72h102v58H22zM36 64h74v10H36z"/>
+    <path class="masjid-kubah" d="M130 62h22v5h-22zM18 70h110v5H18z"/>
+    <path class="sekolah-jendela" d="M32 116V96q7-12 14 0v20zM100 116V96q7-12 14 0v20zM138 52q3-5 6 0v7h-6z"/>
+    <path class="masjid-kubah" d="M56 130V98q17-26 34 0v32z"/><path class="sekolah-jendela" d="M62 130v-30q11-17 22 0v30z"/>
+  </svg>`;
+const GAMBAR_BEDUG = `
+  <svg viewBox="0 0 70 60">
+    <path fill="none" stroke="#7a5236" stroke-width="4" stroke-linecap="round" d="M14 58l6-20M56 58l-6-20M10 58h50"/>
+    <path fill="#a8623a" d="M16 10h38c6 8 6 22 0 30H16z"/><path stroke="#7a3f22" stroke-width="2" d="M26 10v30M36 10v30M46 10v30"/>
+    <ellipse fill="#f3dfb8" stroke="#7a3f22" stroke-width="2.500" cx="16" cy="25" rx="8" ry="15.500"/>
+  </svg>`;
+
+const KELOPAK = Array.from({ length: 22 }, (_, i) => [(i * 43 + 9) % 100, 9 + (i * 5) % 7, (i * 3.1) % 15]);
+
 // Letak pohon: [kiri %, lebar px, naik px dari kaki bukit]
 const POHON = [[2, 34, 34], [13.5, 42, 40], [17, 30, 38], [62, 28, 44], [65, 38, 40], [94, 40, 40]];
 const BUNGA = [[7, 44], [24, 34], [41, 46], [57, 36], [74, 44], [91, 38]];              // [kiri %, lebar px]
@@ -244,6 +313,14 @@ function gambarLatar() {
         `<div class="genangan" style="left:${kiri}%; width:${lebar}px"><i style="animation-delay:-${jeda}s"></i></div>`)}
       <div class="katak">${GAMBAR_KATAK}</div>
       <div class="angka-tahun">${ulangi([...String(tahunDisambut())], (angka, i) => `<b style="animation-delay:-${i * 0.4}s">${angka}</b>`)}</div>
+      ${ulangi(PENJOR, ([kiri, lebar], i) =>
+        `<div class="penjor" style="left:${kiri}%; width:${lebar}px; animation-delay:-${i * 0.8}s">${GAMBAR_PENJOR}</div>`)}
+      <div class="gapura">${GAMBAR_GAPURA}</div>
+      <div class="tali tali-imlek">${gambarTali([LAMPION_MERAH])}</div>
+      <div class="tali tali-ramadan">${gambarTali([LENTERA, SABIT])}</div>
+      <div class="barongsai">${GAMBAR_BARONGSAI}</div>
+      <div class="masjid">${GAMBAR_MASJID}</div>
+      <div class="bedug">${GAMBAR_BEDUG}</div>
       <div class="orang-salju">${GAMBAR_ORANG_SALJU}</div>
       <div class="pohon-natal">${GAMBAR_POHON_NATAL}</div>
       <div class="kado">${GAMBAR_KADO}</div>
@@ -252,6 +329,8 @@ function gambarLatar() {
       `<i style="left:${kiri}%; height:${panjang}px; animation-duration:${lama.toFixed(2)}s; animation-delay:-${jeda.toFixed(2)}s"></i>`)}</div>
     <div class="konfeti">${ulangi(KONFETI, ([kiri, warna, lama, jeda]) =>
       `<i style="left:${kiri}%; background:${warna}; animation-duration:${lama}s; animation-delay:-${jeda.toFixed(1)}s"></i>`)}</div>
+    <div class="kelopak">${ulangi(KELOPAK, ([kiri, lama, jeda]) =>
+      `<i style="left:${kiri}%; animation-duration:${lama}s; animation-delay:-${jeda.toFixed(1)}s"></i>`)}</div>
     <div class="salju">${ulangi(SALJU, ([kiri, besar, lama, jeda]) =>
       `<i style="left:${kiri}%; width:${besar}px; height:${besar}px; animation-duration:${lama}s; animation-delay:-${jeda.toFixed(1)}s"></i>`)}</div>`;
 

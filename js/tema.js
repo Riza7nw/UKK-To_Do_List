@@ -4,7 +4,7 @@
 // jadi layar tidak berkedip putih saat malam.
 // <html data-waktu="pagi | siang | sore | malam">  → warna langit, style.css bagian 1m
 // <html data-tema="terang | gelap">                → warna panel, style.css bagian 1l (gelap saat malam)
-// <html data-musim="natal | tahun-baru | hujan">   → hiasan musiman, style.css bagian 3b
+// <html data-musim="natal | hujan | imlek | ...">   → hiasan musiman, style.css bagian 3b
 // =========================================================
 
 // Bagian hari menurut jam perangkat. Dipakai juga untuk salam di app.js.
@@ -16,9 +16,14 @@ function waktuHari(sekarang) {
   return "malam";
 }
 
-// Hiasan musiman menurut tanggal perangkat, "bulan-tanggal". Hari besar yang tanggalnya
-// berpindah tiap tahun nanti ditulis lengkap dengan tahunnya.
+// Hiasan musiman menurut tanggal perangkat. "bulan-tanggal" berulang tiap tahun.
+// Hari besar yang tanggalnya berpindah ditulis dengan tahunnya dan DITAMBAH TIAP TAHUN
+// dari SKB 3 Menteri (setneg.go.id). Awal Ramadan mengikuti sidang isbat, jadi bisa bergeser sehari.
+// Yang ditulis lebih atas didahulukan.
 const MUSIM = [
+  { nama: "imlek",      mulai: "2027-02-04", sampai: "2027-02-07" },
+  { nama: "imlek",      mulai: "2027-02-20", sampai: "2027-02-20" },   // Cap Go Meh
+  { nama: "ramadan",    mulai: "2027-02-08", sampai: "2027-03-09" },
   { nama: "tahun-baru", mulai: "12-31", sampai: "12-31" },
   { nama: "tahun-baru", mulai: "01-01", sampai: "01-03" },
   { nama: "natal",      mulai: "12-01", sampai: "12-30" },
@@ -26,11 +31,24 @@ const MUSIM = [
   { nama: "hujan",      mulai: "01-04", sampai: "03-31" }
 ];
 
+// Galungan berulang tiap 210 hari (kalender pawukon Bali), Kuningan 10 hari sesudahnya
+function masaGalungan(sekarang) {
+  const hari = Date.UTC(sekarang.getFullYear(), sekarang.getMonth(), sekarang.getDate());
+  const selisih = Math.round((hari - Date.UTC(2027, 0, 13)) / 86400000);
+  return ((selisih % 210) + 210) % 210 <= 10;
+}
+
 // "" jika tidak ada hiasan musiman
 function musimHari(sekarang) {
   const dua = (angka) => String(angka).padStart(2, "0");
   const hari = dua(sekarang.getMonth() + 1) + "-" + dua(sekarang.getDate());
-  return MUSIM.find((m) => hari >= m.mulai && hari <= m.sampai)?.nama ?? "";
+  const lengkap = sekarang.getFullYear() + "-" + hari;
+  const cocok = (m) => {
+    const kini = m.mulai.length > 5 ? lengkap : hari;
+    return kini >= m.mulai && kini <= m.sampai;
+  };
+  if (masaGalungan(sekarang)) return "galungan";
+  return MUSIM.find(cocok)?.nama ?? "";
 }
 
 const WARNA_BILAH = { pagi: "#a9d8f3", siang: "#8fd3f4", sore: "#f7b58c", malam: "#0b1533" };
