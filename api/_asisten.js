@@ -267,7 +267,7 @@ const PANJANG = 300;         // balasan di atas ini pasti penjelasan, bukan lapo
 // Bahan untuk menjelaskan cara pakai. Perbarui jika fiturnya berubah, supaya AI tidak mengarang.
 const PANDUAN = `- Menu ada tiga: Tugas, Keuangan, Statistik. Tombol + menambah tugas, atau mencatat uang di menu Keuangan
 - Menambah tugas: isi judul, deadline, dan jam. "Detail lainnya" berisi pilihan tambahan seperti prioritas, kategori, modal, dan pengulangan. Bisa juga menulis atau mengucapkan satu kalimat di bagian atas form, lalu ketuk "Isi form"
-- Tugas bisa dilihat sebagai daftar, papan (belum, dikerjakan, selesai), atau kalender. Di papan dan kalender, tugas bisa diseret. Tugas bisa dicari, disaring, diurutkan, dan dipecah menjadi subtugas
+- Tugas bisa dilihat sebagai daftar, papan (belum, dikerjakan, selesai), atau kalender. Di papan dan kalender, tugas bisa diseret. Kalender juga menampilkan tanggal merah, cuti bersama, dan hari peringatan. Tugas bisa dicari, disaring, diurutkan, dan dipecah menjadi subtugas
 - Mengedit atau menghapus tugas: ketuk tugasnya, lalu tombol Edit atau Hapus muncul. Kantong, aset, dan catatan di Riwayat juga diketuk dulu. Semua itu juga bisa lewat asisten, misalnya "hapus tugas les"
 - Tugas yang dihapus masuk Sampah dan bisa dipulihkan: ketuk "Cari", lalu pilih Sampah di pilihan status
 - Tugas berulang: setelah selesai, tugas berikutnya dibuat otomatis

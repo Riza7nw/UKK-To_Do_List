@@ -2355,6 +2355,39 @@ main[hidden] { display: none; }
 .kal-kotak.luar .kal-nomor     { color: var(--teks-pudar); font-weight: 400; }
 .kal-kotak.hari-ini .kal-nomor { background: var(--tinta); color: var(--teks-tombol); }
 
+/* --- tanggal merah dan hari besar (daftarnya di libur.js) --- */
+.kal-nama-hari.merah, .kal-kotak.merah .kal-nomor, .kal-kotak.luar.merah .kal-nomor { color: var(--merah); }
+.kal-kotak.hari-ini.merah .kal-nomor { color: var(--teks-tombol); }
+
+.kal-besar {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  padding: 0 4px;
+  color: var(--teks-pudar);
+  font-size: var(--ukuran-xs);
+  line-height: 1.25;
+}
+
+.kal-besar.libur, .kal-besar.cuti { color: var(--merah); }
+
+.kal-keterangan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 12px 4px 0;
+  padding: 0;
+  list-style: none;
+  color: var(--teks-pudar);
+  font-size: var(--ukuran-sm);
+}
+
+.kal-keterangan .libur b, .kal-keterangan .cuti b { color: var(--merah); }
+
+.kal-besar-hari { margin: 0 0 8px; color: var(--teks-pudar); font-weight: var(--tebal); }
+.kal-besar-hari.libur, .kal-besar-hari.cuti { color: var(--merah); }
+
 /* --- keping tugas: garis kiri berwarna sesuai prioritas / status --- */
 .keping {
   display: block;
@@ -2448,6 +2481,7 @@ main[hidden] { display: none; }
   }
 
   .kal-kotak .kal-lagi { padding: 0; font-size: 0; }
+  .kal-besar { display: none; }   /* namanya terbaca di keterangan bawah kisi */
   .kal-kepala h3 { font-size: var(--judul-kecil); }
   .pilih-tampilan button { padding: 6px 10px; }
 }

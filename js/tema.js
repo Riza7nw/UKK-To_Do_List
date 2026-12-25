@@ -19,6 +19,7 @@ function waktuHari(sekarang) {
 // Hiasan musiman menurut tanggal perangkat. "bulan-tanggal" berulang tiap tahun.
 // Hari besar yang tanggalnya berpindah ditulis dengan tahunnya dan DITAMBAH TIAP TAHUN
 // dari SKB 3 Menteri (setneg.go.id). Awal Ramadan mengikuti sidang isbat, jadi bisa bergeser sehari.
+// Daftar tanggal merah untuk kalender ada di libur.js, ditambah pada saat yang sama.
 // Yang ditulis lebih atas didahulukan: hari besar dulu, lalu Galungan, lalu musim yang panjang.
 const MUSIM = [
   { nama: "imlek",      mulai: "2027-02-04", sampai: "2027-02-07" },

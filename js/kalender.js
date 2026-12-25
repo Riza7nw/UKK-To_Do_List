@@ -8,6 +8,7 @@
 //   aksi.gambarUlang()             → render ulang
 // =========================================================
 import { bandingkanWaktu, buatElemen, formatJam, kunciTanggal, sudahLewat } from "./bantu.js";
+import { hariBesar, liburLengkap } from "./libur.js";
 
 const NAMA_HARI = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const MAKS_PER_KOTAK = 3;   // tugas yang ditulis di satu kotak tanggal, sisanya "+2 lagi"
@@ -33,6 +34,8 @@ export function gambarKalender(wadah, list, aksi) {
 
   wadah.appendChild(buatKepala(aksi));
   wadah.appendChild(buatKisi(perTanggal, aksi));
+  const keterangan = buatKeteranganLibur();
+  if (keterangan !== null) wadah.appendChild(keterangan);
   if (tanpaDeadline.length > 0) {
     wadah.appendChild(buatRakTanpaDeadline(tanpaDeadline, aksi));
   }
@@ -92,7 +95,7 @@ function bukaBulan(bulanBaru) {
 // ---------------- Kisi tanggal ----------------
 function buatKisi(perTanggal, aksi) {
   const kisi = buatElemen("div", ("kal-kisi " + arahGeser).trim(), "");
-  NAMA_HARI.forEach((nama) => kisi.appendChild(buatElemen("div", "kal-nama-hari", nama)));
+  NAMA_HARI.forEach((nama) => kisi.appendChild(buatElemen("div", "kal-nama-hari" + (nama === "Min" ? " merah" : ""), nama)));
 
   const tahun = bulanTampil.getFullYear();
   const bulan = bulanTampil.getMonth();
@@ -115,14 +118,22 @@ function buatKotak(tanggal, kunci, tugas, luarBulan, aksi) {
   kotak.classList.toggle("hari-ini", kunci === kunciTanggal(new Date()));
   kotak.classList.toggle("dipilih", kunci === tanggalDipilih);
 
+  const besar = hariBesar(kunci);
+  kotak.classList.toggle("merah", tanggal.getDay() === 0 || besar.some((h) => h.jenis !== "peringatan"));
+
   // Nomor tanggal = tombol, supaya bisa dipakai dengan keyboard
   const nomor = buatElemen("button", "kal-nomor", tanggal.getDate());
   nomor.type = "button";
   nomor.dataset.fokus = "hari-" + kunci;
   nomor.setAttribute("aria-pressed", kunci === tanggalDipilih);
   nomor.setAttribute("aria-label",
-    tanggal.toLocaleDateString("id-ID", { day: "numeric", month: "long" }) + ", " + tugas.length + " tugas");
+    tanggal.toLocaleDateString("id-ID", { day: "numeric", month: "long" }) + besar.map((h) => ", " + h.nama).join("") + ", " + tugas.length + " tugas");
   kotak.appendChild(nomor);
+  besar.forEach((h) => {
+    const label = buatElemen("span", "kal-besar " + h.jenis, h.nama);
+    label.title = h.nama;
+    kotak.appendChild(label);
+  });
 
   tugas.slice(0, MAKS_PER_KOTAK).forEach((t) => kotak.appendChild(buatKeping("span", t)));
   if (tugas.length > MAKS_PER_KOTAK) {
@@ -139,6 +150,31 @@ function buatKotak(tanggal, kunci, tugas, luarBulan, aksi) {
   });
   terimaKeping(kotak, kunci, aksi);
   return kotak;
+}
+
+// ---------------- Keterangan di bawah kisi, seperti di kalender cetak: "25 Hari Natal" ----------------
+function buatKeteranganLibur() {
+  const tahun = bulanTampil.getFullYear();
+  const bulan = bulanTampil.getMonth();
+  const daftar = buatElemen("ul", "kal-keterangan", "");
+  daftar.setAttribute("aria-label", "Hari besar bulan ini");
+
+  // Hari berurutan dengan nama yang sama digabung: "21–22 Idul Fitri"
+  const baris = [];
+  for (let hari = 1; hari <= new Date(tahun, bulan + 1, 0).getDate(); hari++) {
+    hariBesar(kunciTanggal(new Date(tahun, bulan, hari))).forEach((h) => {
+      const sama = baris.find((b) => b.nama === h.nama && b.sampai === hari - 1);
+      if (sama) sama.sampai = hari;
+      else baris.push({ ...h, mulai: hari, sampai: hari });
+    });
+  }
+  baris.forEach((b) => {
+    const butir = buatElemen("li", b.jenis, "");
+    butir.append(buatElemen("b", "", b.mulai === b.sampai ? b.mulai : b.mulai + "–" + b.sampai), " " + b.nama);
+    daftar.appendChild(butir);
+  });
+  if (!liburLengkap(tahun)) daftar.appendChild(buatElemen("li", "", "Daftar libur keagamaan " + tahun + " belum tersedia."));
+  return daftar.childElementCount > 0 ? daftar : null;
 }
 
 // ---------------- Keping tugas yang bisa diseret ----------------
@@ -208,6 +244,7 @@ function buatPanelHari(tugas, aksi) {
   btnTambah.addEventListener("click", () => aksi.tambahDiTanggal(tanggalDipilih));
   kepala.appendChild(btnTambah);
   panel.appendChild(kepala);
+  hariBesar(tanggalDipilih).forEach((h) => panel.appendChild(buatElemen("p", "kal-besar-hari " + h.jenis, h.nama)));
 
   if (tugas.length === 0) {
     panel.appendChild(buatElemen("p", "kal-kosong", "Tidak ada deadline di tanggal ini."));
