@@ -34,6 +34,7 @@
   <link rel="modulepreload" href="js/dompet.js">
   <link rel="modulepreload" href="js/sensor.js">
   <link rel="modulepreload" href="js/asisten.js">
+  <link rel="modulepreload" href="js/suara.js">
   <link rel="modulepreload" href="js/obrolan.js">
   <link rel="modulepreload" href="js/gerak-obrolan.js">
   <link rel="modulepreload" href="js/pengaturan-obrolan.js">
@@ -608,6 +609,9 @@
   <dialog id="dialogObrolan" class="lembar obrolan" aria-labelledby="judulObrolan">
     <div class="list-header">
       <h2 id="judulObrolan">Asisten</h2>
+      <button type="button" id="btnSuaraObrolan" class="btn-suara tersembunyi" aria-label="Bacakan jawaban asisten" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="nyala" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="mati" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+      </button>
       <button type="button" id="btnHapusObrolan" class="btn-kecil btn-hapus tersembunyi">Hapus riwayat</button>
       <button type="button" id="btnTutupObrolan" class="btn-kecil btn-edit">Tutup</button>
     </div>

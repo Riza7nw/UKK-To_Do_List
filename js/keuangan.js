@@ -6,7 +6,7 @@ import { adaDokumen, db } from "./firebase.js";
 import { bisaDibuka, buatElemen, cocokKata, cocokkanKantong, formatTanggal, isiPilihanKantong, kunciTanggal, rapikanKolomUang, tanyaYakin, waktuCatat } from "./bantu.js";
 import { bacaFilePindahan, bacaPersen, bacaRupiah, butuhModal, formatRupiah, pengaruh, periksaBatas, ringkasBulan } from "./uang.js";
 import { siapkanAsisten } from "./asisten.js";
-import { daftarkanAksi } from "./obrolan.js";
+import { daftarkanAksi, daftarkanData } from "./obrolan.js";
 import { rupiahLayar, sedangDisensor, siapkanSensor } from "./sensor.js";
 import { PERIODE, bacaPeriode, belanjaPeriode } from "./minggu.js";
 import { DAFTAR_ASET, SATU_UNIT, formatUnit, kodeAset, pengaruhAset } from "./aset.js";
@@ -226,6 +226,25 @@ daftarkanAksi({
   uang: catatLewatObrolan, lihatUang: lihatUang, ubahUang: ubahLewatObrolan, hapusUang: hapusLewatObrolan,
   buatKantong: buatKantongLewatObrolan, ubahKantong: ubahKantongLewatObrolan, hapusKantong: hapusKantongLewatObrolan,
   batas: aturBatasLewatObrolan, banyakUang: hapusBanyakLewatObrolan
+});
+
+// Ringkasan untuk asisten, dikirim hanya jika pengguna mengizinkannya. Jumlahnya dihitung di sini supaya tidak salah hitung.
+daftarkanData(() => {
+  if (kantong.length === 0) return "Uang: belum ada kantong";
+  const { aset } = kekayaan();
+  const namaKantong = (id) => kantong.find((k) => k.id === id)?.nama || "?";
+  const total = ["hari_ini", "minggu_ini", "bulan_ini"].map((rentang) => {
+    const { mulai, sampai } = batasRentang(rentang);
+    const jumlah = (jenis) => formatRupiah(transaksi.filter((t) => t.jenis === jenis && !t.saldoAwal && t.tanggal >= mulai && t.tanggal <= sampai).reduce((n, t) => n + t.jumlah, 0));
+    return NAMA_RENTANG[rentang] + " keluar " + jumlah("keluar") + " masuk " + jumlah("masuk") + (belumLengkap(mulai) ? " (belum semua catatan terhitung)" : "");
+  });
+  const belanja = batasBelanja > 0 && belanjaIni();
+  return ["Saldo: " + kantong.map((k) => k.nama + " " + formatRupiah(k.saldo) + (k.target ? " (target " + formatRupiah(k.target) + ")" : "")).join("; "),
+    "Uang: " + total.join("; "),
+    belanja && "Batas belanja " + batasPeriode + " " + formatRupiah(batasBelanja) + ", terpakai " + formatRupiah(belanja.keluar) + ", sampai " + belanja.sampai,
+    aset.length > 0 && "Aset: " + aset.map((a) => a.nama + " " + formatUnit(a.unit) + " " + DAFTAR_ASET[a.kode].satuan + (a.nilai === null ? "" : " senilai " + formatRupiah(a.nilai))).join("; "),
+    "Catatan uang terbaru:", ...transaksi.slice(0, 15).map((t) => "- " + t.tanggal + " " + t.jenis + " " + formatRupiah(t.jumlah) + " " + namaCatatan(t).slice(0, 60) + " (" + namaKantong(t.kantong) + ")")
+  ].filter(Boolean).join("\n");
 });
 
 // dari & ke = kantong yang sudah dipilih pengguna lewat tombol

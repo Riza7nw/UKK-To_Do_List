@@ -1920,6 +1920,14 @@ main[hidden] { display: none; }
 .kartu-obrolan li small { flex: none; }
 .kartu-pilihan { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .kartu-pilihan .btn-kecil { border: 1px solid var(--tinta-garis); }
+.pilihan-cepat { align-self: flex-start; max-width: 100%; margin-top: 0; }
+.pilihan-cepat .btn-kecil { min-height: 40px; border-radius: 20px; }
+.kartu-obrolan strong { display: block; }
+.btn-suara { flex: none; align-self: center; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--teks-pudar); cursor: pointer; }
+.btn-suara svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.btn-suara .nyala, .btn-suara[aria-pressed="true"] .mati { display: none; }
+.btn-suara[aria-pressed="true"] { color: var(--tinta); }
+.btn-suara[aria-pressed="true"] .nyala { display: inline; }
 .kartu-obrolan > .btn-kecil { margin-left: -12px; }
 .kartu-obrolan button:disabled { opacity: .5; }
 

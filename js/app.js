@@ -14,7 +14,7 @@ import { aturLencana } from "./pengingat.js";
 import { bacaRupiah, formatRupiah, hitungKekurangan } from "./uang.js";
 import { rupiahLayar, siapkanSensor } from "./sensor.js";
 import { siapkanAsisten } from "./asisten.js";
-import { daftarkanAksi } from "./obrolan.js";
+import { daftarkanAksi, daftarkanData } from "./obrolan.js";
 import { bukaFokus, siapkanFokus } from "./fokus.js";
 import { buangTransaksi, kabariBatas, koleksiUang, tulisTransaksi } from "./dompet.js";
 import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast, tungguJikaOnline } from "./umum.js";
@@ -397,6 +397,21 @@ daftarkanAksi({
   tugas: catatTugas, selesai: selesaikanLewatObrolan, lihatTugas: lihatTugas, ubahTugas: ubahLewatObrolan,
   hapusTugas: hapusLewatObrolan, statusTugas: gantiStatusLewatObrolan, langkah: ubahLangkahLewatObrolan,
   banyakTugas: banyakLewatObrolan, fokus: fokusLewatObrolan
+});
+
+// Ringkasan untuk asisten, dikirim hanya jika pengguna mengizinkannya (lihat obrolan.js)
+const MAKS_DATA_TUGAS = 40;
+daftarkanData(() => {
+  const waktu = (t) => (t.deadline ? t.deadline + (t.jam ? " jam " + t.jam : "") : "tanpa tanggal");
+  const aktif = tugasAktif().sort(bandingkanWaktu);
+  const selesai = semuaTugas.filter((t) => t.selesai && !diSampah(t)).sort(bandingkanWaktu).slice(-5);
+  const baris = aktif.slice(0, MAKS_DATA_TUGAS).map((t) => "- " + [
+    t.judul, waktu(t), "prioritas " + t.prioritas, t.kategori, cekTerlambat(t) && "TERLAMBAT", sedangDikerjakan(t) && "sedang dikerjakan",
+    berulang(t) && "berulang " + t.ulang, t.modal > 0 && "butuh " + formatRupiah(t.modal), t.deskripsi && "catatan: " + t.deskripsi.slice(0, 80),
+    (t.subtugas || []).length > 0 && "langkah: " + t.subtugas.slice(0, 12).map((s) => (s.selesai ? "[x] " : "[ ] ") + s.teks + (s.jam ? " jam " + s.jam : "")).join("; ")
+  ].filter(Boolean).join(" | "));
+  return ["Tugas belum selesai (" + aktif.length + (aktif.length > MAKS_DATA_TUGAS ? ", ini yang terdekat" : "") + "):", ...baris,
+    ...(selesai.length > 0 ? ["Sudah selesai: " + selesai.map((t) => t.judul + " (" + waktu(t) + ")").join("; ")] : [])].join("\n");
 });
 
 // idKantong = kantong modal yang dipilih pengguna, "" = tanpa modal

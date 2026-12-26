@@ -40,7 +40,8 @@ export const CARA_BATAL = "Ketuk ■ untuk membatalkan.";
 
 // Selama jawaban ditunggu, tombol kirimnya menjadi tombol Batalkan.
 // Aman dibatalkan kapan saja, karena data baru disimpan setelah jawabannya diterima di sini.
-export async function tanyaBisaBatal(tombol, user, isi) {
+// saat = { potong(teks), ulang() } untuk jawaban yang datang sedikit demi sedikit
+export async function tanyaBisaBatal(tombol, user, isi, saat) {
   const pemutus = new AbortController();
   const mulai = Date.now();
   const namaLama = tombol.title;
@@ -58,7 +59,7 @@ export async function tanyaBisaBatal(tombol, user, isi) {
   tombol.addEventListener("click", ketuk);
   tombol.classList.add("bisa-batal");
   beriNama("Batalkan");
-  const jawaban = await Promise.race([hubungiAsisten(user, isi, pemutus), dibatalkan]);
+  const jawaban = await Promise.race([hubungiAsisten(user, isi, pemutus, saat), dibatalkan]);
   tombol.removeEventListener("click", ketuk);
   tombol.classList.remove("bisa-batal");
   beriNama(namaLama);
@@ -66,7 +67,7 @@ export async function tanyaBisaBatal(tombol, user, isi) {
 }
 
 // Hasilnya jawaban server, atau { gagal: pesan untuk pengguna }
-async function hubungiAsisten(user, isi, pemutus) {
+async function hubungiAsisten(user, isi, pemutus, saat) {
   if (!navigator.onLine) return { gagal: "Asisten butuh internet" };
   const batasWaktu = setTimeout(() => pemutus.abort(), 50000);
   try {
@@ -76,7 +77,8 @@ async function hubungiAsisten(user, isi, pemutus) {
       body: JSON.stringify(isi),
       signal: pemutus.signal
     });
-    const data = await jawaban.json().catch(() => ({}));
+    const bertahap = (jawaban.headers.get("Content-Type") || "").includes("ndjson");
+    const data = bertahap ? await bacaBertahap(jawaban.body, pemutus.signal, saat) : await jawaban.json().catch(() => ({}));
     if (jawaban.ok && data[isi.jenis]) return data;
     return { gagal: data.pesan || "Asisten sedang bermasalah. Coba lagi nanti" };
   } catch (err) {
@@ -84,6 +86,25 @@ async function hubungiAsisten(user, isi, pemutus) {
     return { gagal: "Asisten tidak bisa dihubungi. Coba lagi nanti" };
   } finally {
     clearTimeout(batasWaktu);
+  }
+}
+
+// Satu objek JSON per baris. Baris terakhir adalah jawaban lengkapnya.
+async function bacaBertahap(aliran, sinyal, saat) {
+  const pembaca = aliran.getReader();
+  const penerjemah = new TextDecoder();
+  let sisa = "";
+  while (true) {
+    const { done, value } = await pembaca.read();
+    if (done || sinyal.aborted) return {};   // putus sebelum lengkap, atau dibatalkan
+    sisa += penerjemah.decode(value, { stream: true });
+    const baris = sisa.split("\n");
+    sisa = baris.pop();
+    for (const isi of baris.filter(Boolean).map((b) => JSON.parse(b))) {
+      if (isi.potong) saat?.potong(isi.potong);
+      else if (isi.ulang) saat?.ulang();
+      else return isi;
+    }
   }
 }
 

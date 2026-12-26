@@ -54,6 +54,11 @@ export function gerakBalasan(gelembung) {
   potongan.forEach((potong, i) => gerakkan(potong, { opacity: [0, 1] }, { duration: 360, delay: 90 + i * 28, easing: "ease-out" }));
 }
 
+// Balasan yang datang sedikit demi sedikit: tiap potongan muncul perlahan
+export function gerakPotongan(potongan) {
+  gerakkan(potongan, { opacity: [0, 1] }, { duration: 320, easing: "ease-out" });
+}
+
 // Kartu hasil: kartunya masuk, lalu barisnya menyusul satu per satu
 export function gerakKartu(kartu, baru) {
   if (baru) gerakkan(kartu, { transform: ["translateY(18px) scale(.94)", "none"], opacity: [0, 1] }, { duration: 480 });

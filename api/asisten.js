@@ -10,11 +10,13 @@ import Anthropic from "@anthropic-ai/sdk";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import {
-  MAKS_UCAPAN, bacaJawaban, bacaJawabanUang, bacaObrolan, obrolanJanggal, pakaiJatah, rapikanPercakapan,
-  mintaPanduan, perluLengkap, susunPerintah, susunPerintahObrolan, susunPerintahUang
+  MAKS_UCAPAN, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, balasanSementara, catatPemakaian, obrolanJanggal, pakaiJatah, rapikanPercakapan,
+  mintaPanduan, mintaSaran, perluLengkap, susunPerintah, susunPerintahObrolan, susunPerintahUang
 } from "./_asisten.js";
 import { bacaLogin } from "./_login.js";
 import { tanggalWIB } from "./_susun.js";
+
+const BATAS_WAKTU = 45000;   // ms, sedikit lebih singkat dari kesabaran browser (js/asisten.js)
 
 const KEMAMPUAN = {
   tugas: { perintah: susunPerintah, baca: bacaJawaban },
@@ -53,20 +55,57 @@ export default async function handler(req, res) {
   }
 
   const waktu = new Date();
-  const sisa = await pakaiJatah(getFirestore(), uid, tanggalWIB(waktu));
+  const hari = tanggalWIB(waktu);
+  const sisa = await pakaiJatah(getFirestore(), uid, hari);
   if (sisa === null) return res.status(429).json({ pesan: "Jatah asisten hari ini habis. Coba lagi besok" });
 
   const siap = Date.now();
-  try {
-    const kunci = process.env.FABLEAI_API_KEY.trim();
-    const hasil = jenis === "obrolan" ? await mengobrol(kunci, ucapan, waktu) : await tanyaAI(kunci, ucapan, waktu, jenis);
-    console.log("Asisten", jenis, "| persiapan", siap - mulai, "ms | AI", Date.now() - siap, "ms");
-    if (hasil === null) return res.status(422).json({ pesan: "Kalimatnya belum dipahami. Coba tulis lebih jelas" });
-    return res.status(200).json({ [jenis]: hasil, sisa: sisa });
-  } catch (err) {
-    console.error("Asisten gagal:", err.status || "", err.name);   // isi kalimat pengguna sengaja tidak dicatat
-    return res.status(502).json({ pesan: "Asisten sedang bermasalah. Coba lagi nanti" });
+  const { token, gagal } = await jawab(res, { jenis, ucapan, waktu, sisa, kunci: process.env.FABLEAI_API_KEY.trim(),
+    data: jenis === "obrolan" ? bacaData(req.body.data) : "", alir: jenis === "obrolan" && req.body.alir === true });
+  console.log("Asisten", jenis, "| persiapan", siap - mulai, "ms | AI", Date.now() - siap, "ms | token", token);
+  await catatPemakaian(getFirestore(), uid, hari, token, gagal).catch((err) => console.warn("Pemakaian tidak tercatat:", err.name));
+  res.end();
+}
+
+// Tanya AI lalu kirim jawabannya. Hasilnya { token, gagal }, dan res.end() dipanggil oleh pemanggilnya.
+// alir = jawabannya dikirim sedikit demi sedikit, satu objek JSON per baris:
+//   { potong } tambahan balasan, { ulang } balasan tadi diganti, lalu { obrolan, sisa } atau { pesan } di akhir
+export async function jawab(res, { jenis, ucapan, waktu, sisa, kunci, data, alir }) {
+  const pemutus = new AbortController();
+  res.on("close", () => { if (!res.writableEnded) pemutus.abort(); });   // pengguna membatalkan: AI ikut berhenti, jadi tidak terus dibayar
+  const opsi = { data, pemakaian: { token: 0 }, sinyal: AbortSignal.any([pemutus.signal, AbortSignal.timeout(BATAS_WAKTU)]) };
+  const kirim = (isi) => { if (!pemutus.signal.aborted) res.write(JSON.stringify(isi) + "\n"); };
+  const akhiri = (status, isi) => {
+    if (!alir) res.statusCode = status;
+    if (!alir) res.setHeader("Content-Type", "application/json; charset=utf-8");
+    kirim(isi);
+  };
+  if (alir) {
+    res.writeHead(200, { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" });
+    let terkirim = "";
+    opsi.saatTeks = (teks) => {
+      const balasan = balasanSementara(teks);
+      if (balasan === terkirim) return;
+      if (!balasan.startsWith(terkirim)) {   // pertanyaannya diulang
+        kirim({ ulang: true });
+        terkirim = "";
+      }
+      if (balasan !== "") kirim({ potong: balasan.slice(terkirim.length) });
+      terkirim = balasan;
+    };
   }
+
+  let gagal = false;
+  try {
+    const hasil = jenis === "obrolan" ? await mengobrol(kunci, ucapan, waktu, opsi) : await tanyaAI(kunci, ucapan, waktu, jenis, true, opsi);
+    if (hasil === null) akhiri(422, { pesan: "Kalimatnya belum dipahami. Coba tulis lebih jelas" });
+    else akhiri(200, { [jenis]: hasil, sisa: sisa });
+  } catch (err) {
+    gagal = !pemutus.signal.aborted;
+    console.error("Asisten", gagal ? "gagal:" : "dibatalkan", err.status || "", err.name);   // isi kalimat pengguna sengaja tidak dicatat
+    akhiri(502, { pesan: "Asisten sedang bermasalah. Coba lagi nanti" });
+  }
+  return { token: opsi.pemakaian.token, gagal };
 }
 
 function bacaUcapan(ucapan) {
@@ -74,27 +113,43 @@ function bacaUcapan(ucapan) {
   return rapi === "" || rapi.length > MAKS_UCAPAN ? null : rapi;
 }
 
-// Jawaban yang janggal ditanyakan sekali lagi
-export async function mengobrol(kunci, percakapan, waktu) {
+// Jawaban yang janggal ditanyakan sekali lagi, begitu juga jika sambungannya putus di tengah jalan
+export async function mengobrol(kunci, percakapan, waktu, opsi = {}) {
   const mulai = Date.now();
-  const pertama = await tanyaAI(kunci, percakapan, waktu, "obrolan");
-  if (!obrolanJanggal(pertama, percakapan) || Date.now() - mulai > 8000) return pertama;   // AI sedang lambat
-  const kedua = await tanyaAI(kunci, percakapan, waktu, "obrolan", true).catch(() => null);
+  const tanya = (lengkap) => tanyaAI(kunci, percakapan, waktu, "obrolan", lengkap, opsi);
+  const pertama = await tanya().catch((err) => {
+    if (opsi.sinyal?.aborted || err.status < 500 || Date.now() - mulai > 15000) throw err;
+    return tanya();
+  });
+  if (!obrolanJanggal(pertama, percakapan, Boolean(opsi.data)) || Date.now() - mulai > 8000) return pertama;   // AI sedang lambat
+  const kedua = await tanya(true).catch(() => null);
   return kedua !== null && (pertama === null || kedua.aksi.length >= pertama.aksi.length) ? kedua : pertama;
 }
 
-export async function tanyaAI(kunci, ucapan, waktu, jenis = "tugas", lengkap = jenis !== "obrolan" || perluLengkap(ucapan)) {
+// opsi = { data: ringkasan tugas dan uang, sinyal: untuk membatalkan, saatTeks(teks sejauh ini), pemakaian: { token } }
+export async function tanyaAI(kunci, ucapan, waktu, jenis = "tugas", lengkap = jenis !== "obrolan" || perluLengkap(ucapan), opsi = {}) {
+  const { data = "", sinyal, saatTeks, pemakaian = { token: 0 } } = opsi;
   const ai = new Anthropic({
-    apiKey: kunci, authToken: null, baseURL: "https://api.fableaiapi.com", timeout: 20000, maxRetries: 1
+    apiKey: kunci, authToken: null, baseURL: "https://api.fableaiapi.com", timeout: 20000, maxRetries: 2   // server AI yang penuh dicoba lagi otomatis
   });
-  const jawaban = await ai.messages.create({
+  const perintah = KEMAMPUAN[jenis].perintah(waktu, lengkap, data !== "");
+  const isi = (data === "" ? "" : "DATA PENGGUNA:\n" + data + "\n\n") + ucapan;
+  const aliran = ai.messages.stream({
     model: "claude-sonnet-5-6",
     max_tokens: jenis === "obrolan" ? 4000 : 1500,
-    output_config: { effort: "low" },   // kalimatnya pendek, jadi tidak perlu berpikir lama
-    system: KEMAMPUAN[jenis].perintah(waktu, lengkap),
-    messages: [{ role: "user", content: ucapan }]
+    // Kalimatnya pendek, jadi tidak perlu berpikir lama. Menimbang dari data pengguna butuh lebih teliti.
+    output_config: { effort: data !== "" && mintaSaran(ucapan) ? "medium" : "low" },
+    system: perintah,
+    messages: [{ role: "user", content: isi }]
+  }, { signal: sinyal });
+  if (saatTeks) aliran.on("text", (potongan, teks) => saatTeks(teks));
+  const jawaban = await aliran.finalMessage().catch((err) => {
+    pemakaian.token += Math.round((perintah.length + isi.length) / 3.5);   // dibatalkan atau gagal: dikira-kira dari panjangnya
+    throw err;
   });
+  const { input_tokens, output_tokens, cache_read_input_tokens, cache_creation_input_tokens } = jawaban.usage;
+  pemakaian.token += input_tokens + output_tokens + (cache_read_input_tokens || 0) + (cache_creation_input_tokens || 0);
   const teks = jawaban.content.filter((b) => b.type === "text").map((b) => b.text).join("");
-  if (!lengkap && mintaPanduan(teks)) return tanyaAI(kunci, ucapan, waktu, jenis, true);
+  if (!lengkap && mintaPanduan(teks)) return tanyaAI(kunci, ucapan, waktu, jenis, true, opsi);
   return KEMAMPUAN[jenis].baca(teks, waktu, ucapan);
 }

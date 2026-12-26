@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BATAS_PENGGUNA, BATAS_SEMUA, bacaJawaban, bacaJawabanUang, bacaObrolan, mintaPanduan, obrolanJanggal, pakaiJatah, perluLengkap, rapikanPercakapan, susunPerintah, susunPerintahObrolan, susunPerintahUang } from "../api/_asisten.js";
+import { BATAS_PENGGUNA, BATAS_SEMUA, BATAS_TOKEN, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, balasanSementara, catatPemakaian, mintaPanduan, obrolanJanggal, pakaiJatah, perluLengkap, rapikanPercakapan, susunPerintah, susunPerintahObrolan, susunPerintahUang } from "../api/_asisten.js";
 
 const KAMIS = new Date("2026-12-24T08:00:00Z");   // 15.00 WIB
 const baca = (isi) => bacaJawaban(JSON.stringify(isi), KAMIS);
@@ -252,4 +252,51 @@ test("obrolan: langkah menyatu dengan tugas barunya, dan hapus banyak tidak mele
   assert.equal(baca([{ aksi: "banyakTugas", lakukan: "buang", yang: "semua" }], "hapus permanen semua")[0].lakukan, "buang");
   const tanpaIsi = { balasan: "", aksi: [{ aksi: "tugas", judul: "Target", deadline: "2026-12-27" }] };
   assert.ok(obrolanJanggal(tanpaIsi, "PESAN TERBARU:\nbikin target yang ada sub tugasnya"));
+});
+
+test("obrolan: bertanya balik dengan pilihan, dan balasan yang datang sebagian", () => {
+  const baca = (isi) => bacaObrolan(JSON.stringify(isi), KAMIS, "PESAN TERBARU:\nx");
+  assert.deepEqual(baca({ balasan: "Berapa?", pilihan: ["10 ribu", "10 ribu", "", 5, "20 ribu"], aksi: [] }).pilihan, ["10 ribu", "20 ribu"]);
+  assert.equal(baca({ balasan: "Berapa?", pilihan: ["10 ribu"], aksi: [] }).pilihan, undefined);
+  assert.equal(baca({ balasan: "Oke.", pilihan: ["a", "b"], aksi: [] }).pilihan, undefined);
+
+  assert.equal(balasanSementara('{"balas'), "");
+  assert.equal(balasanSementara('{"balasan": "Dahulukan \\"PR\\"\\n• Bes\\'), 'Dahulukan "PR"\n• Bes');
+  assert.equal(balasanSementara('{"balasan":"Ya\\u00e'), "Ya");
+  assert.equal(balasanSementara('{"balasan":"Ya.","aksi":[]}'), "Ya.");
+  assert.equal(balasanSementara('{"balasan":"Sudah kucatat ya'), "");
+
+  const tanya = "PESAN TERBARU:\nsaldo 50 ribu cukup nggak buat besok?";
+  const jawaban = { balasan: "Cukup.", aksi: [] };
+  assert.equal(obrolanJanggal(jawaban, tanya), true);
+  assert.equal(obrolanJanggal(jawaban, tanya, true), false);
+  assert.ok(/DATA PENGGUNA/.test(susunPerintahObrolan(KAMIS, false, true)) && !/DATA PENGGUNA/.test(susunPerintahObrolan(KAMIS)));
+  assert.equal(bacaData({}), "");
+});
+
+test("pemakaian: token semua akun dibatasi, dan jatah kembali jika asisten gagal", async () => {
+  const db = dbPalsu({});
+  await pakaiJatah(db, "a", "2026-12-24");
+  await catatPemakaian(db, "a", "2026-12-24", 5000, true);
+  assert.equal(await pakaiJatah(db, "a", "2026-12-24"), BATAS_PENGGUNA - 1);   // yang gagal tidak dihitung
+  await catatPemakaian(db, "a", "2026-12-24", BATAS_TOKEN, false);
+  assert.equal(await pakaiJatah(db, "b", "2026-12-24"), null);
+  assert.equal(await pakaiJatah(db, "b", "2026-12-25"), BATAS_PENGGUNA - 1);   // besok mulai dari nol
+});
+
+test("obrolan: tidak menebak mana yang dihapus", () => {
+  const hapus = (judul, teks, sebelum = []) => bacaObrolan(JSON.stringify({ balasan: "", aksi: [{ aksi: "hapusTugas", judul }] }), KAMIS, rapikanPercakapan([...sebelum, { dari: "aku", teks }]));
+  assert.deepEqual(hapus("Main PS", "yg itu hapus aja").aksi, []);
+  assert.equal(hapus("Main PS", "main ps itu hapus aja").aksi.length, 1);
+  assert.equal(hapus("Main PS", "yg itu hapus aja", [{ dari: "asisten", teks: "[sudah dicatat] tugas: Main PS" }]).aksi.length, 1);
+  const langkah = bacaObrolan('{"aksi":[{"aksi":"langkah","judul":"PR","langkah":"Bab 2","lakukan":"selesai"}]}', KAMIS);
+  assert.deepEqual(langkah.aksi[0].langkah, ["Bab 2"]);
+});
+
+test("obrolan: pertanyaan tentang fitur asisten dijawab dari petunjuk", () => {
+  for (const teks of ["ada fitur batalkan respon?", "bisa stop jawaban kamu ga", "kamu bisa ngomong ga"]) {
+    assert.ok(perluLengkap(rapikanPercakapan([{ dari: "aku", teks }])), teks);
+  }
+  assert.ok(!perluLengkap(rapikanPercakapan([{ dari: "aku", teks: "besok les jam 4" }])));
+  assert.match(susunPerintahObrolan(KAMIS, true), /Membatalkan respons asisten: .*■/);
 });

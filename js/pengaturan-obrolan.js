@@ -3,7 +3,7 @@
 // serta keluar dari akun lewat obrolan asisten
 // =========================================================
 import { tanyaYakin } from "./bantu.js";
-import { daftarkanAksi } from "./obrolan.js";
+import { aturIzinData, daftarkanAksi, izinData } from "./obrolan.js";
 import { aturSensor, sedangDisensor } from "./sensor.js";
 import { keluar } from "./umum.js";
 
@@ -29,7 +29,7 @@ async function bukaLewatObrolan({ halaman }) {
   return { judul: "Membuka " + NAMA_HALAMAN[halaman] };
 }
 
-// isi = { tema, sensor, pengingat }, hanya yang diminta
+// isi = { tema, sensor, pengingat, lihatData }, hanya yang diminta
 async function aturLewatObrolan(isi) {
   const hasil = [];
   const kembali = [];
@@ -44,6 +44,12 @@ async function aturLewatObrolan(isi) {
     aturSensor(isi.sensor);
     hasil.push(isi.sensor ? "Nominal uang disembunyikan" : "Nominal uang ditampilkan");
     kembali.push(() => aturSensor(lama));
+  }
+  if (isi.lihatData !== undefined) {
+    const lama = izinData();
+    aturIzinData(isi.lihatData);
+    hasil.push(isi.lihatData ? "Asisten boleh melihat tugas dan uangmu" : "Asisten tidak lagi melihat tugas dan uangmu");
+    kembali.push(() => aturIzinData(lama));
   }
   if (isi.pengingat !== undefined && isi.pengingat !== pengingatAktif()) {
     // Browser hanya mau menampilkan izin notifikasi setelah ada ketukan
