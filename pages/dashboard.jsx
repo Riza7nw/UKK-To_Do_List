@@ -1,5 +1,7 @@
+import DialogKeuangan from "../komponen/DialogKeuangan";
 import Judul from "../komponen/Judul";
 import Lama from "../komponen/Lama";
+import PanelKeuangan from "../komponen/PanelKeuangan";
 import PanelStatistik from "../komponen/PanelStatistik";
 
 export default function Dashboard() {
@@ -8,11 +10,11 @@ export default function Dashboard() {
       <Judul>Tugas</Judul>
       <Lama nama="KepalaHalaman" />
       <Lama nama="PanelTugas" />
-      <Lama nama="PanelKeuangan" />
+      <PanelKeuangan />
       <PanelStatistik />
       <Lama nama="GambarKosong" />
       <Lama nama="DialogTugas" />
-      <Lama nama="DialogKeuangan" />
+      <DialogKeuangan />
       <Lama nama="ObrolanAsisten" />
       <Lama nama="ModeFokus" />
       <Lama nama="Pemberitahuan" />

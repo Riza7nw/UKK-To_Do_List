@@ -84,10 +84,12 @@ export function cocokKata(dicari, isi) {
 
 // Kolom uang: beri titik ribuan selagi mengetik, "150000" → "150.000"
 export function rapikanKolomUang(input) {
-  input.addEventListener("input", () => {
-    const angka = input.value.replace(/\D/g, "").slice(0, 13);
-    input.value = angka === "" ? "" : Number(angka).toLocaleString("id-ID");
-  });
+  input.addEventListener("input", () => rapikanIsiUang(input));
+}
+
+export function rapikanIsiUang(input) {
+  const angka = input.value.replace(/\D/g, "").slice(0, 13);
+  input.value = angka === "" ? "" : Number(angka).toLocaleString("id-ID");
 }
 
 // Kartu atau baris yang diketuk untuk menampilkan tombolnya. kunci dipakai untuk mengembalikan fokus.
