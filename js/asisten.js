@@ -42,6 +42,7 @@ export const CARA_BATAL = "Ketuk ■ untuk membatalkan.";
 // Aman dibatalkan kapan saja, karena data baru disimpan setelah jawabannya diterima di sini.
 // saat = { potong(teks), ulang() } untuk jawaban yang datang sedikit demi sedikit
 export async function tanyaBisaBatal(tombol, user, isi, saat) {
+  matikanMikrofon();   // pesannya sudah dikirim, ucapan yang menyusul tidak boleh mengisi kotaknya lagi
   const pemutus = new AbortController();
   const mulai = Date.now();
   const namaLama = tombol.title;
@@ -119,6 +120,15 @@ const PESAN_SUARA = {
   "network": "Pengenal suara butuh internet"
 };
 
+const JEDA_BICARA = 5000;   // ms diam sebelum dianggap selesai, supaya sempat berpikir di tengah kalimat
+let matikanMikrofon = () => {};   // milik mikrofon yang sedang mendengarkan
+
+// Menyambung potongan ucapan. Sebagian browser mengirim ulang kalimatnya dari awal, jadi yang mengulang diganti, bukan ditambah.
+export function sambungUcapan(potongan) {
+  return potongan.map((p) => p.trim()).filter(Boolean)
+    .reduce((hasil, p) => (p.toLowerCase().startsWith(hasil.toLowerCase()) ? p : hasil + " " + p), "");
+}
+
 // pesanSelesai = petunjuk setelah suaranya menjadi teks
 export function siapkanMikrofon({ ucapan: inputUcapan, btnBicara, status }, pesanSelesai) {
   const Pengenal = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -126,7 +136,10 @@ export function siapkanMikrofon({ ucapan: inputUcapan, btnBicara, status }, pesa
 
   const pengenal = new Pengenal();
   let aktif = false;
-  let terdengar = false;
+  let berhenti = false;     // tombolnya sudah diketuk lagi, tinggal menunggu kata terakhir
+  let sebelumnya = "";      // tulisan yang sudah ada, ucapan baru menyambungnya
+  let batasDiam;
+  let sambungLagi;
   let batasMulai;   // menjaga jika browser tidak pernah mulai mendengarkan
   // Empat titik yang bergelombang selagi mendengarkan, dan meninggi saat ada suara
   const gelombang = document.createElement("div");
@@ -143,45 +156,97 @@ export function siapkanMikrofon({ ucapan: inputUcapan, btnBicara, status }, pesa
 
   pengenal.lang = "id-ID";
   pengenal.interimResults = true;   // kata-katanya langsung tampil selagi berbicara
+  pengenal.continuous = true;       // jangan berhenti di jeda pertama
 
   function selesai(pesan) {
-    clearTimeout(batasMulai);
+    [batasMulai, batasDiam, sambungLagi].forEach(clearTimeout);
     aktif = false;
+    matikanMikrofon = () => {};
     gelombang.classList.remove("aktif", "bersuara");
     btnBicara.setAttribute("aria-pressed", "false");
     if (pesan) status.textContent = pesan;
   }
 
+  const adaTulisan = () => inputUcapan.value.trim() !== "";
+  function akhiri() {
+    selesai(adaTulisan() ? pesanSelesai : "Suaranya belum terdengar. Coba lagi");
+    pengenal.abort();
+  }
+  function tungguDiam() {
+    clearTimeout(batasDiam);
+    batasDiam = setTimeout(akhiri, JEDA_BICARA);
+  }
+  function mulaiMendengar() {
+    sebelumnya = inputUcapan.value.trim();
+    pengenal.start();
+  }
+
   pengenal.onstart = () => {
+    if (!aktif) return;
     clearTimeout(batasMulai);
-    status.textContent = "Mendengarkan…";
+    status.textContent = "Mendengarkan… Ketuk mikrofon jika sudah selesai.";
     gelombang.classList.add("aktif");
+    if (!batasDiam) tungguDiam();
   };
-  pengenal.onspeechstart = adaSuara;
+  pengenal.onspeechstart = () => {
+    if (!aktif) return;
+    adaSuara();
+    tungguDiam();
+  };
   pengenal.onresult = (e) => {
     if (!aktif) return;
-    const teks = Array.from(e.results, (h) => h[0].transcript).join("");
-    terdengar = teks.trim() !== "";
+    const teks = sambungUcapan(Array.from(e.results, (h) => h[0].transcript));
+    if (teks === "") return;
     adaSuara();
-    inputUcapan.value = teks.slice(0, inputUcapan.maxLength);
+    inputUcapan.value = (sebelumnya + " " + teks).trim().slice(0, inputUcapan.maxLength);
     inputUcapan.scrollTop = inputUcapan.scrollHeight;
-    if (e.results[e.results.length - 1].isFinal) selesai(pesanSelesai);
+    if (!berhenti) tungguDiam();
   };
   pengenal.onerror = (e) => {
-    if (aktif) selesai(PESAN_SUARA[e.error] || "Suaranya belum terdengar jelas. Coba lagi");
+    // Selain daftar ini, misalnya "no-speech", hanya berarti sedang diam. Yang sudah tertulis tidak dibuang.
+    if (aktif && PESAN_SUARA[e.error]) selesai(adaTulisan() ? pesanSelesai : PESAN_SUARA[e.error]);
   };
+  // Sebagian browser tetap berhenti sendiri saat jeda. Selama waktunya belum habis, dengarkan lagi.
   pengenal.onend = () => {
-    if (aktif) selesai(terdengar ? pesanSelesai : "Suaranya belum terdengar. Coba lagi");
+    if (!aktif) return;
+    if (berhenti) {
+      akhiri();
+      return;
+    }
+    clearTimeout(sambungLagi);
+    sambungLagi = setTimeout(() => {
+      try {
+        mulaiMendengar();
+      } catch (err) {
+        console.warn("Mikrofon:", err);
+        akhiri();
+      }
+    }, 150);
   };
+  // Mengetik sendiri atau menutup halamannya berarti sudah selesai bicara
+  const matikan = () => {
+    if (!aktif) return;
+    selesai("");
+    status.textContent = "";
+    pengenal.abort();
+  };
+  inputUcapan.addEventListener("input", matikan);
+  inputUcapan.closest("dialog")?.addEventListener("close", matikan);
 
   btnBicara.classList.remove("tersembunyi");
   btnBicara.addEventListener("click", () => {
     if (aktif) {
-      pengenal.stop();   // hasilnya menyusul lewat onresult atau onend
+      berhenti = true;
+      clearTimeout(batasDiam);
+      batasDiam = setTimeout(akhiri, 1500);   // jika kata terakhirnya tidak kunjung datang
+      pengenal.stop();   // hasilnya menyusul lewat onresult, lalu onend
       return;
     }
+    matikanMikrofon();
     aktif = true;
-    terdengar = false;
+    berhenti = false;
+    batasDiam = undefined;
+    matikanMikrofon = matikan;
     btnBicara.setAttribute("aria-pressed", "true");
     status.textContent = "Menyiapkan mikrofon…";
     batasMulai = setTimeout(() => {
@@ -189,7 +254,7 @@ export function siapkanMikrofon({ ucapan: inputUcapan, btnBicara, status }, pesa
       pengenal.abort();
     }, 15000);   // cukup lama untuk menjawab permintaan izin mikrofon
     try {
-      pengenal.start();
+      mulaiMendengar();
     } catch (err) {
       console.warn("Mikrofon:", err);
       selesai("Mikrofon belum siap. Coba lagi");
