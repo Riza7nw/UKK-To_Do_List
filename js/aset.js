@@ -13,6 +13,7 @@ const GRAM_PER_OZ = 31.1034768;   // harga emas dunia per troy ounce
 export const DAFTAR_ASET = {
   BTC:  { nama: "Bitcoin", ikon: "₿", satuan: "BTC" },
   ETH:  { nama: "Ethereum", ikon: "Ξ", satuan: "ETH" },
+  ONDO: { nama: "Ondo Finance", ikon: "O", satuan: "ONDO" },
   EMAS: { nama: "Emas", ikon: "Au", satuan: "gram" },
   USD:  { nama: "Dolar AS", ikon: "$", satuan: "USD" },
   EUR:  { nama: "Euro", ikon: "€", satuan: "EUR" },
@@ -40,6 +41,7 @@ export function bacaHarga(data) {
   const btc = data?.bitcoin || {};
   isi("BTC", btc.idr);
   isi("ETH", data?.ethereum?.idr);
+  isi("ONDO", data?.["ondo-finance"]?.idr);
   isi("EMAS", data?.["pax-gold"]?.idr / GRAM_PER_OZ);
   MATA_UANG.forEach((kode) => isi(kode, btc.idr / btc[kode.toLowerCase()]));
   return harga;

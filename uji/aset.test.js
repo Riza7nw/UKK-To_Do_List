@@ -1,9 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  bacaHarga, bacaUnit, formatUnit, hitungKekayaan, hitungLevel, kodeAset, modalTerjual, pengaruhAset,
-  perkiraanHari, selisihUang, susunAset, totalPerMinggu
-} from "../js/aset.js";
+import { DAFTAR_ASET, bacaHarga, bacaUnit, formatUnit, hitungKekayaan, hitungLevel, kodeAset, modalTerjual, nilaiUnit, pengaruhAset, perkiraanHari, selisihUang, susunAset, totalPerMinggu } from "../js/aset.js";
+import { KODE_ASET } from "../api/_asisten.js";
 import { ringkasMinggu } from "../js/minggu.js";
 import { ringkasBulan } from "../js/uang.js";
 
@@ -72,4 +70,12 @@ test("laju 30 hari dan perkiraan sampai", () => {
     .map(([jenis, jumlah, tanggal]) => ({ jenis, jumlah, tanggal }));
   assert.equal(selisihUang(t, "2026-12-01", "2026-12-30"), 60);
   assert.deepEqual([perkiraanHari(100, 60), perkiraanHari(100, 0), perkiraanHari(0, 60), perkiraanHari(5, -9)], [50, null, null, null]);
+});
+
+test("semua aset punya harga dan dikenal asisten", () => {
+  const kurs = { idr: 900e6, usd: 5e4, eur: 5e4, sgd: 5e4, myr: 5e4, jpy: 5e4, aud: 5e4, gbp: 5e4 };
+  const harga = bacaHarga({ bitcoin: kurs, ethereum: { idr: 5e7 }, "ondo-finance": { idr: 2843.69 }, "pax-gold": { idr: 7e7 } });
+  assert.deepEqual(Object.keys(harga).sort(), Object.keys(DAFTAR_ASET).sort());
+  assert.deepEqual([...KODE_ASET].sort(), Object.keys(DAFTAR_ASET).sort());
+  assert.equal(nilaiUnit(bacaUnit("100"), harga.ONDO), 284369);
 });

@@ -3,9 +3,9 @@
 // Yang diminta selalu daftar yang sama, jadi aset milik pengguna tidak ikut terkirim.
 // Harga terakhir disimpan di perangkat supaya totalnya tetap tampil saat offline.
 // =========================================================
-import { bacaHarga } from "./aset.js";
+import { DAFTAR_ASET, bacaHarga } from "./aset.js";
 
-const ALAMAT = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,pax-gold&vs_currencies=idr,usd,eur,sgd,myr,jpy,aud,gbp";
+const ALAMAT = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,ondo-finance,pax-gold&vs_currencies=idr,usd,eur,sgd,myr,jpy,aud,gbp";
 const KUNCI = "tugasku-harga";
 const UMUR = 10 * 60 * 1000;   // harga lebih dari 10 menit → ambil lagi
 
@@ -18,6 +18,7 @@ const pendengar = [];
 try {
   const lama = JSON.parse(localStorage.getItem(KUNCI));
   if (lama && lama.waktu > 0) ({ harga, waktu } = lama);
+  if (Object.keys(DAFTAR_ASET).some((kode) => !harga[kode])) waktu = 0;   // ada aset baru di daftar → ambil lagi
 } catch (err) {
   // penyimpanan diblokir atau rusak → ambil dari internet saja
 }

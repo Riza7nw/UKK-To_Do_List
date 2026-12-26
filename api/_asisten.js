@@ -163,7 +163,7 @@ const YANG = ["semua", "belum_selesai", "selesai", "dikerjakan", "terlambat", "h
 const RENTANG = ["hari_ini", "kemarin", "minggu_ini", "bulan_ini", "tahun_ini", "semua"];
 const HALAMAN = ["tugas", "papan", "kalender", "keuangan", "statistik"];
 const TIDAK_BISA = /\b(belum|tidak|gak|ga|nggak|enggak|tak) (bisa|dapat)\b/i;
-const KODE_ASET = ["BTC", "ETH", "EMAS", "USD", "EUR", "SGD", "MYR", "JPY", "AUD", "GBP"];
+export const KODE_ASET = ["BTC", "ETH", "ONDO", "EMAS", "USD", "EUR", "SGD", "MYR", "JPY", "AUD", "GBP"];
 const IKON_KANTONG = ["💰", "🏦", "🚌", "🍜", "🎒", "🛍️", "🎮", "🚨"];
 const PERIODE = ["harian", "mingguan", "bulanan", "tahunan"];
 const BISA_DIKOSONGKAN = ["deskripsi", "deadline", "jam", "modal"];
@@ -191,7 +191,7 @@ const AKSI_UBAH = `5. {"aksi": "ubahTugas", "judul": kata kunci judul tugas yang
 
 13. {"aksi": "hapusKantong", "nama": string, atau "semua": true}
 
-14. {"aksi": "aset", "jenis": "beli" atau "jual", "kode": salah satu dari ${KODE_ASET.join(", ")}, "banyak": banyaknya dalam satuan aset, boleh pecahan (emas dalam gram), "nilai": harga beli atau hasil penjualan dalam rupiah, "semua": true jika semuanya dijual, "kantong": nama kantong yang membayar atau menerima uangnya, "sudahPunya": true jika asetnya sudah dimiliki sejak dulu, "tanggal"} = mencatat pembelian atau penjualan kripto, emas batangan, dan mata uang asing. Cukup salah satu dari "banyak", "nilai", atau "semua". Perhiasan adalah belanja biasa, bukan aset
+14. {"aksi": "aset", "jenis": "beli" atau "jual", "kode": salah satu dari ${KODE_ASET.join(", ")} (ONDO = Ondo Finance, dari suara kadang tertulis "odo"), "banyak": banyaknya dalam satuan aset, boleh pecahan (emas dalam gram), "nilai": harga beli atau hasil penjualan dalam rupiah, "semua": true jika semuanya dijual, "kantong": nama kantong yang membayar atau menerima uangnya, "sudahPunya": true jika asetnya sudah dimiliki sejak dulu, "tanggal"} = mencatat pembelian atau penjualan kripto, emas batangan, dan mata uang asing. Cukup salah satu dari "banyak", "nilai", atau "semua". Perhiasan adalah belanja biasa, bukan aset
 
 15. {"aksi": "batas", "jumlah": batas belanja dalam rupiah (0 = hapus batasnya), "periode": ${PERIODE.map((x) => '"' + x + '"').join(", ")}, "persen": mulai diperingatkan saat terpakai berapa persen, 1 sampai 99} = mengatur batas belanja, tulis hanya yang disebut
 
@@ -350,7 +350,7 @@ export const banyakPembaruan = () => PEMBARUAN.split("\n").filter(Boolean).lengt
 // Panduan dan aturan aset jarang dipakai, jadi hanya dikirim jika disinggung. Tiap kata yang dikirim ke AI dibayar.
 // Jika tebakan ini meleset, AI menjawab "perluPanduan" atau bilang belum bisa, dan pesannya ditanyakan ulang dengan perintah lengkap.
 const PERLU_LENGKAP = new RegExp("\\b(cara|gimana|gmn|bagaimana|fitur|panduan|tutorial|jelas|fungsi|kenapa|mengapa|bantu|menu|tombol|aplikasi|pakai|bisa apa|apa itu|apa aja|apa saja|respons?|jawaban(mu| kamu| ai)|stop|berhenti|suara|ngomong|sudah ada|udah ada|belum ada|update|pembaruan|versi"
-  + "|aset|emas|logam mulia|gram\\b|antam|mata uang|kripto|crypto|koin|coin|bitcoin|btc|eth|valas|invest|dolar|dollar|usd|euro?\\b|yen|jpy|ringgit|myr|sgd|aud\\b|pound|gbp)", "i");
+  + "|aset|emas|logam mulia|gram\\b|antam|mata uang|kripto|crypto|koin|coin|bitcoin|btc|eth|ondo|odo\\b|valas|invest|dolar|dollar|usd|euro?\\b|yen|jpy|ringgit|myr|sgd|aud\\b|pound|gbp)", "i");
 export const mintaPanduan = (jawaban) => /"aksi"\s*:\s*"perluPanduan"/.test(jawaban) || TIDAK_BISA.test(jawaban);
 
 // Pertanyaan yang jawabannya perlu ditimbang dari data, misalnya "kerjain yang mana dulu"
