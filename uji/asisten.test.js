@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BATAS_PENGGUNA, BATAS_SEMUA, bacaJawaban, bacaJawabanUang, bacaObrolan, obrolanJanggal, pakaiJatah, rapikanPercakapan, susunPerintah, susunPerintahObrolan, susunPerintahUang } from "../api/_asisten.js";
+import { BATAS_PENGGUNA, BATAS_SEMUA, bacaJawaban, bacaJawabanUang, bacaObrolan, mintaPanduan, obrolanJanggal, pakaiJatah, perluLengkap, rapikanPercakapan, susunPerintah, susunPerintahObrolan, susunPerintahUang } from "../api/_asisten.js";
 
 const KAMIS = new Date("2026-12-24T08:00:00Z");   // 15.00 WIB
 const baca = (isi) => bacaJawaban(JSON.stringify(isi), KAMIS);
@@ -116,7 +116,14 @@ test("obrolan: percakapan dirapikan, aksi diperiksa satu per satu", () => {
   assert.equal(janggal({ balasan: "Coba buka Keuangan", aksi: [] }, "saldo berapa"), true);
 
   for (const rusak of ["", '{"balasan": "terpot', "{}"]) assert.equal(bacaObrolan(rusak, KAMIS), null);
-  assert.match(susunPerintahObrolan(KAMIS), /Rabu = 2026-12-23 \(kemarin\)[\s\S]*"kategori"[\s\S]*"keKantong"/);
+  const [penuh, ringkas] = [susunPerintahObrolan(KAMIS), susunPerintahObrolan(KAMIS, false)];
+  assert.ok(/Cara pakai TugasKu:/.test(penuh) && /"aksi": "aset"/.test(penuh) && !/perluPanduan/.test(penuh));
+  assert.ok(!/Cara pakai TugasKu:|"aksi": "aset"/.test(ringkas) && /"perluPanduan"/.test(ringkas) && ringkas.length < penuh.length * 0.8);
+  for (const teks of ["gimana cara bikin kantong", "jual semua emasku", "beli bitcoin 100 ribu", "beli logam mulia 2 gram"]) assert.ok(perluLengkap("PESAN TERBARU:\n" + teks), teks);
+  for (const teks of ["besok les jam 4", "tadi beli bensin 20 ribu", "hapus semua tugas yang selesai"]) assert.ok(!perluLengkap("PESAN TERBARU:\n" + teks), teks);
+  assert.ok(mintaPanduan('{"aksi":[{"aksi":"perluPanduan"}]}') && mintaPanduan('{"balasan":"TugasKu belum bisa mencatat aset itu","aksi":[]}'));
+  assert.ok(!mintaPanduan('{"balasan":"Jajannya habis berapa?","aksi":[]}'));
+  assert.match(penuh, /Rabu = 2026-12-23 \(kemarin\)[\s\S]*"kategori"[\s\S]*"keKantong"/);
 });
 
 test("obrolan: hari yang disebut pengguna mengalahkan tanggal dari AI", () => {

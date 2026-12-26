@@ -11,7 +11,7 @@ import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import {
   MAKS_UCAPAN, bacaJawaban, bacaJawabanUang, bacaObrolan, obrolanJanggal, pakaiJatah, rapikanPercakapan,
-  susunPerintah, susunPerintahObrolan, susunPerintahUang
+  mintaPanduan, perluLengkap, susunPerintah, susunPerintahObrolan, susunPerintahUang
 } from "./_asisten.js";
 import { bacaLogin } from "./_login.js";
 import { tanggalWIB } from "./_susun.js";
@@ -79,11 +79,11 @@ export async function mengobrol(kunci, percakapan, waktu) {
   const mulai = Date.now();
   const pertama = await tanyaAI(kunci, percakapan, waktu, "obrolan");
   if (!obrolanJanggal(pertama, percakapan) || Date.now() - mulai > 8000) return pertama;   // AI sedang lambat
-  const kedua = await tanyaAI(kunci, percakapan, waktu, "obrolan").catch(() => null);
+  const kedua = await tanyaAI(kunci, percakapan, waktu, "obrolan", true).catch(() => null);
   return kedua !== null && (pertama === null || kedua.aksi.length >= pertama.aksi.length) ? kedua : pertama;
 }
 
-export async function tanyaAI(kunci, ucapan, waktu, jenis = "tugas") {
+export async function tanyaAI(kunci, ucapan, waktu, jenis = "tugas", lengkap = jenis !== "obrolan" || perluLengkap(ucapan)) {
   const ai = new Anthropic({
     apiKey: kunci, authToken: null, baseURL: "https://api.fableaiapi.com", timeout: 20000, maxRetries: 1
   });
@@ -91,9 +91,10 @@ export async function tanyaAI(kunci, ucapan, waktu, jenis = "tugas") {
     model: "claude-sonnet-5-6",
     max_tokens: jenis === "obrolan" ? 4000 : 1500,
     output_config: { effort: "low" },   // kalimatnya pendek, jadi tidak perlu berpikir lama
-    system: KEMAMPUAN[jenis].perintah(waktu),
+    system: KEMAMPUAN[jenis].perintah(waktu, lengkap),
     messages: [{ role: "user", content: ucapan }]
   });
   const teks = jawaban.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+  if (!lengkap && mintaPanduan(teks)) return tanyaAI(kunci, ucapan, waktu, jenis, true);
   return KEMAMPUAN[jenis].baca(teks, waktu, ucapan);
 }

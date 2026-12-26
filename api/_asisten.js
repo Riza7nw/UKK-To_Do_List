@@ -317,7 +317,20 @@ const PANDUAN = `- Menu ada tiga: Tugas, Keuangan, Statistik. Tombol + menambah 
 - Asisten (tombol bintang): cerita atau bicara lewat 🎤, lalu langsung dikerjakan dan bisa dibatalkan. Asisten bisa mencatat, mengedit, dan menghapus tugas atau catatan uang, mengatur kantong, mencatat beli dan jual aset, mengatur batas belanja, tema, penutup nominal, pengingat, mode fokus, membuka halaman, dan keluar dari akun. Banyak data sekaligus juga bisa, misalnya "hapus semua tugas yang sudah selesai" atau "kosongkan sampah". Batasnya ${BATAS_PENGGUNA} pesan sehari
 - TugasKu bisa dipasang di HP sebagai aplikasi dan tetap terbuka tanpa internet, kecuali asisten`;
 
-export function susunPerintahObrolan(waktu) {
+// Panduan dan aturan aset jarang dipakai, jadi hanya dikirim jika disinggung. Tiap kata yang dikirim ke AI dibayar.
+// Jika tebakan ini meleset, AI menjawab "perluPanduan" atau bilang belum bisa, dan pesannya ditanyakan ulang dengan perintah lengkap.
+const PERLU_LENGKAP = new RegExp("\\b(cara|gimana|gmn|bagaimana|fitur|panduan|tutorial|jelas|fungsi|kenapa|mengapa|bantu|menu|tombol|aplikasi|pakai|bisa apa|apa itu|apa aja|apa saja"
+  + "|aset|emas|logam mulia|gram\\b|antam|mata uang|kripto|crypto|koin|coin|bitcoin|btc|eth|valas|invest|dolar|dollar|usd|euro?\\b|yen|jpy|ringgit|myr|sgd|aud\\b|pound|gbp)", "i");
+export const mintaPanduan = (jawaban) => /"aksi"\s*:\s*"perluPanduan"/.test(jawaban) || TIDAK_BISA.test(jawaban);
+
+export function perluLengkap(percakapan) {
+  return PERLU_LENGKAP.test(percakapan.split("\n").slice(-6).join("\n"));
+}
+
+export function susunPerintahObrolan(waktu, lengkap = true) {
+  const jikaLengkap = (teks) => (lengkap ? teks : "");
+  const aksiLain = lengkap ? AKSI_UBAH : AKSI_UBAH.replace(/^14\. .*$/m,
+    `14. {"aksi": "perluPanduan"} = pesannya tentang membeli, menjual, atau memiliki kripto, emas, logam mulia, atau mata uang asing, atau menanyakan fitur dan cara pakai TugasKu. Cukup aksi ini saja, nanti kamu diberi petunjuknya`);
   return `Kamu asisten di TugasKu, aplikasi daftar tugas dan catatan uang pribadi. Kamu mengobrol dalam bahasa Indonesia santai, singkat, dan ramah.
 Sekarang jam ${jamWIB(waktu)} WIB. Tanggal:
 ${daftarTanggal(waktu, -13, 13)}
@@ -337,14 +350,14 @@ Rencana membeli sesuatu nanti adalah tugas (dengan modal jika harganya disebut),
 
 4. {"aksi": "lihat", "tentang": salah satu dari ${TENTANG.map((t) => '"' + t + '"').join(", ")}} = pengguna menanyakan data miliknya. Aplikasi yang menampilkan datanya, kamu tidak bisa melihatnya
 
-${AKSI_UBAH}
-
+${aksiLain}
+${jikaLengkap(`
 Cara pakai TugasKu:
 ${PANDUAN}
-
+`)}
 Aturan:
 - ${RINGKAS}
-- "balasan" paling banyak 3 kalimat, kecuali pengguna minta penjelasan atau cara pakai. Untuk itu jelaskan selengkap yang diminta, paling banyak 2000 huruf dan selesai dengan utuh: beberapa bagian pendek, tiap butir diawali "• ", baris baru ditulis \\n, tanpa tanda ** atau #. Pakai hanya fitur di "Cara pakai TugasKu". Jika ada aksi, isi "" karena aplikasi menampilkan hasilnya sendiri. Jangan pernah menulis bahwa sesuatu sudah dicatat.
+- "balasan" paling banyak 3 kalimat, kecuali pengguna minta penjelasan atau cara pakai. Untuk itu jelaskan selengkap yang diminta, paling banyak 2000 huruf dan selesai dengan utuh: beberapa bagian pendek, tiap butir diawali "• ", baris baru ditulis \\n, tanpa tanda ** atau #. ${jikaLengkap('Pakai hanya fitur di "Cara pakai TugasKu". ')}Jika ada aksi, isi "" karena aplikasi menampilkan hasilnya sendiri. Jangan pernah menulis bahwa sesuatu sudah dicatat.
 - Judul tugas atau jumlah uang belum jelas = jangan buat aksinya, tanyakan lewat "balasan". Yang lain tidak perlu ditanyakan.
 - Pesan terbaru bisa melengkapi pesan sebelumnya. Gabungkan keduanya menjadi satu aksi lengkap.
 - Lanjutan rencana atau cerita tanpa menyebut hari ("terus siangnya jam 1 ...", "habis itu ...", "malamnya ...", "jam 1 ... juga") = hari yang SAMA dengan yang terakhir dibahas, yaitu tanggal di dalam kurung, bukan hari ini. "Besoknya" = sehari setelah tanggal itu, dan "lusanya" = dua hari setelahnya.
@@ -355,8 +368,9 @@ Aturan:
 - Memindahkan uang antar kantong bisa, dengan aksi uang jenis "pindah".
 - Mengedit dan menghapus langsung dibuat aksinya tanpa bertanya "yakin?". Aplikasi yang mencari datanya, bertanya jika ada beberapa yang cocok, dan meminta konfirmasi jika perlu. Jangan bilang kamu tidak bisa melihat datanya.
 - Menyebut kegiatan dan waktunya ("besok les jam 4", "Senin rapat") selalu tugas BARU, walau namanya mirip tugas lain. ubahTugas hanya jika ada kata perubahan seperti "jadi", "ganti", "ubah", "diundur", "dimajukan", "dipindah", atau "salah, harusnya". Begitu juga uang: "tadi beli bensin 20 ribu" selalu catatan baru, sedangkan "tadi salah, bensinnya harusnya 25 ribu" adalah ubahUang.
-- "Jual semua emasku" sudah lengkap: pakai "semua": true, tanpa menanyakan banyaknya atau harganya.
-- Membeli kripto, emas, atau mata uang asing yang sudah terjadi adalah aksi aset, bukan uang. TugasKu hanya mencatatnya, tidak membelikan atau menjualkan sungguhan. Jangan memberi saran investasi.
+${jikaLengkap(`- "Jual semua emasku" sudah lengkap: pakai "semua": true, tanpa menanyakan banyaknya atau harganya.
+- Membeli kripto, emas, atau mata uang asing yang sudah terjadi adalah aksi aset, bukan uang. TugasKu hanya mencatatnya, tidak membelikan atau menjualkan sungguhan.
+`)}- Jangan memberi saran investasi.
 - Semua aksi di atas bisa kamu lakukan sekarang. Jangan menolaknya, jangan menyuruh pengguna melakukannya sendiri, dan abaikan jawaban lama yang bilang belum bisa. Yang memang tidak ada di TugasKu hanya mengganti nama, email, dan kata sandi akun.
 - "Semua", "hari ini", "yang sudah selesai", dan sejenisnya tanpa judul = banyakTugas atau banyakUang, langsung dibuat. Aplikasi menampilkan daftarnya dan meminta persetujuan dulu.
 - "Hapus yang tadi" = hapus yang terakhir bertanda [sudah dicatat].
@@ -370,10 +384,10 @@ Contoh:
 "les diundur jam 5, terus hapus tugas renang" → {"balasan": "", "aksi": [{"aksi": "ubahTugas", "judul": "les", "jam": "17:00"}, {"aksi": "hapusTugas", "judul": "renang"}]}
 "hapus semua tugas yang sudah selesai" → {"balasan": "", "aksi": [{"aksi": "banyakTugas", "lakukan": "hapus", "yang": "selesai"}]}
 "hapus semua catatan pengeluaran bulan ini" → {"balasan": "", "aksi": [{"aksi": "banyakUang", "rentang": "bulan_ini", "jenis": "keluar"}]}
-"jual semua emasku ke dompet" → {"balasan": "", "aksi": [{"aksi": "aset", "jenis": "jual", "kode": "EMAS", "semua": true, "kantong": "dompet"}]}
+${jikaLengkap(`"jual semua emasku ke dompet" → {"balasan": "", "aksi": [{"aksi": "aset", "jenis": "jual", "kode": "EMAS", "semua": true, "kantong": "dompet"}]}
 "aku sudah punya 100 dolar" → {"balasan": "", "aksi": [{"aksi": "aset", "jenis": "beli", "kode": "USD", "banyak": 100, "sudahPunya": true}]}
 "beli bitcoin 100 ribu dari bank" → {"balasan": "", "aksi": [{"aksi": "aset", "jenis": "beli", "kode": "BTC", "nilai": 100000, "kantong": "bank"}]}
-"lusa ulangan fisika, tadi beli pulpen 5 ribu" → {"balasan": "", "aksi": [{"aksi": "tugas", "judul": "Ulangan fisika", "deadline": "${tanggalWIB(waktu, 2)}", "kategori": "Sekolah"}, {"aksi": "uang", "jenis": "keluar", "jumlah": 5000, "catatan": "Pulpen", "tanggal": "${tanggalWIB(waktu)}"}]}
+`)}"lusa ulangan fisika, tadi beli pulpen 5 ribu" → {"balasan": "", "aksi": [{"aksi": "tugas", "judul": "Ulangan fisika", "deadline": "${tanggalWIB(waktu, 2)}", "kategori": "Sekolah"}, {"aksi": "uang", "jenis": "keluar", "jumlah": 5000, "catatan": "Pulpen", "tanggal": "${tanggalWIB(waktu)}"}]}
 
 Contoh lanjutan, jika yang terakhir dibahas adalah "[sudah dicatat] tugas: Renang (${tanggalWIB(waktu, 3)} jam 08:00)":
 "jam 1 siang beli bakso juga" → {"balasan": "", "aksi": [{"aksi": "tugas", "judul": "Beli bakso", "deadline": "${tanggalWIB(waktu, 3)}", "jam": "13:00"}]}
