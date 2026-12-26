@@ -5,18 +5,19 @@ const FIREBASE = "https://www.gstatic.com/firebasejs/10.12.2/firebase-";
 const HURUF = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap";
 
 // File js yang diunduh bersamaan sejak awal, supaya tidak saling menunggu
-const MASUK = { kelas: "auth-page", firebase: ["app", "auth"], js: ["akun", "bantu", "sambutan", "auth"] };
+const MASUK = { kelas: "auth-page", firebase: ["app", "auth"], js: ["akun", "bantu", "sambutan", "auth"], jalankan: ["auth"] };
 // Kelas "memuat" dilepas public/js/umum.js setelah loginnya diperiksa
 const APLIKASI = {
   kelas: "memuat",
   firebase: ["app", "auth", "firestore"],
-  js: ["akun", "firebase", "umum", "app", "keuangan", "kekayaan", "aset", "harga", "statistik", "bantu", "uang", "dompet", "sensor", "asisten",
-    "suara", "obrolan", "lampiran", "gerak-obrolan", "pengaturan-obrolan", "pengingat", "kunci-notifikasi", "dering", "kalender", "libur", "ulang", "minggu", "fokus"]
+  js: ["akun", "firebase", "umum", "app", "keuangan", "kekayaan", "aset", "harga", "data-statistik", "bantu", "uang", "dompet", "sensor", "asisten",
+    "suara", "obrolan", "lampiran", "gerak-obrolan", "pengaturan-obrolan", "pengingat", "kunci-notifikasi", "dering", "kalender", "libur", "ulang", "minggu", "fokus"],
+  jalankan: ["panel", "app", "keuangan", "pengaturan-obrolan", "data-statistik"]
 };
 const RANGKA = { "/": MASUK, "/register": MASUK, "/dashboard": APLIKASI };
 
 export default function Rangka({ __NEXT_DATA__ }) {
-  const { kelas, firebase = [], js = [] } = RANGKA[__NEXT_DATA__.page] || {};
+  const { kelas, firebase = [], js = [], jalankan = [] } = RANGKA[__NEXT_DATA__.page] || {};
   return (
     <Html lang="id">
       <Head>
@@ -37,6 +38,10 @@ export default function Rangka({ __NEXT_DATA__ }) {
         <script dangerouslySetInnerHTML={{ __html: `document.head.appendChild(Object.assign(document.createElement("link"),{rel:"stylesheet",href:${JSON.stringify(HURUF)}}))` }} />
         {firebase.map((f) => <link key={f} rel="modulepreload" href={FIREBASE + f + ".js"} />)}
         {js.map((f) => <link key={f} rel="modulepreload" href={"/js/" + f + ".js"} />)}
+        {/* Dijalankan berurutan setelah isi halaman terbaca. Ditulis di sini supaya mendahului berkas React. */}
+        <script src="/js/latar.js" defer />
+        <script src="/js/pasang.js" defer />
+        {jalankan.map((f) => <script key={f} type="module" src={"/js/" + f + ".js"} />)}
       </Head>
       <body className={kelas}>
         <Main />

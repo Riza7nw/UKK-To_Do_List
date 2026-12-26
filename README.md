@@ -61,7 +61,8 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ```
 ├── pages/           → halaman (Next.js): index = login, register = daftar, dashboard = halaman utama
 ├── komponen/         → isi halaman sebagai komponen React
-├── komponen/Mesin.jsx → menjalankan modul js/ setelah halaman siap
+├── komponen/Lama.jsx → bagian yang belum memakai React di browser, dikirim sebagai HTML jadi
+├── komponen/PanelStatistik.jsx → panel Statistik (React), datanya dari public/js/data-statistik.js
 ├── pages/api/        → server: asisten AI dan pengirim pengingat
 ├── server/           → fungsi yang dipakai server
 ├── public/           → file yang dikirim apa adanya: css/, js/, gambar/, ikon/, sw.js

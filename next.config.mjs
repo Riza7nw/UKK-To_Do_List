@@ -1,12 +1,14 @@
+import { readFileSync } from "node:fs";
+
+// Alamat lama (dashboard.html dan lainnya) tetap dipakai oleh aplikasi yang sudah terpasang di HP dan oleh notifikasi.
+// Di Vercel pengalihannya diurus vercel.json. Kalau Next.js yang mengurus, browser harus mengunduh daftar
+// halaman dulu dan alamatnya bisa tertimpa saat pengguna berpindah panel. Di laptop hal itu tidak masalah.
+const { rewrites } = JSON.parse(readFileSync("vercel.json", "utf8"));
+
 /** @type {import("next").NextConfig} */
 export default {
   compress: false,           // jawaban asisten datang sedikit demi sedikit, jangan ditahan. Di Vercel pemadatan diurus Vercel.
   poweredByHeader: false,
   outputFileTracingIncludes: { "/api/asisten": ["./server/pembaruan.txt"] },
-  // Alamat lama tetap dipakai oleh aplikasi yang sudah terpasang di HP dan oleh notifikasi
-  rewrites: async () => [
-    { source: "/index.html", destination: "/" },
-    { source: "/register.html", destination: "/register" },
-    { source: "/dashboard.html", destination: "/dashboard" }
-  ]
+  ...(process.env.VERCEL ? {} : { rewrites: async () => rewrites })
 };

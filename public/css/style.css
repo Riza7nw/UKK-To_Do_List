@@ -313,8 +313,8 @@ a {
 }
 
 /* Garis fokus hanya untuk yang berpindah dengan tombol Tab (kelasnya dipasang tema.js). Ketukan dan klik tanpa garis. */
-/* Pembungkus dari Next.js, dianggap tidak ada supaya susunan halaman mengikuti <body> */
-#__next { display: contents; }
+/* Pembungkus dari Next.js dan komponen/Lama.jsx, dianggap tidak ada supaya susunan halaman mengikuti <body> */
+#__next, .lama { display: contents; }
 html { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: none; }
 .pakai-keyboard :focus-visible {
