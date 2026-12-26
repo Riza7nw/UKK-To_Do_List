@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { SignJWT, generateKeyPair } from "jose";
-import { bacaLogin, bacaUid } from "../api/_login.js";
+import { bacaLogin, bacaUid } from "../server/login.js";
 
 const asli = await generateKeyPair("RS256");
 const lain = await generateKeyPair("RS256");

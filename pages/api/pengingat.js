@@ -9,9 +9,9 @@
 //   CRON_SECRET               dikirim otomatis oleh Vercel, supaya orang lain tidak bisa memicu
 // =========================================================
 import { sendNotification } from "web-push";
-import { ingatkanBatas } from "./_batas.js";
-import { ingatkan } from "./_ingatkan.js";
-import { rahasiaCocok, siapkanServer } from "./_siap.js";
+import { ingatkanBatas } from "../../server/batas.js";
+import { ingatkan } from "../../server/ingatkan.js";
+import { rahasiaCocok, siapkanServer } from "../../server/siap.js";
 
 export default async function handler(req, res) {
   if (!rahasiaCocok(req.headers.authorization, process.env.CRON_SECRET)) {

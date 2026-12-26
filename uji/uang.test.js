@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bacaFilePindahan, bacaRupiah, formatRupiah, hitungKekurangan, pengaruh, ringkasBulan, bacaPersen, periksaBatas } from "../js/uang.js";
+import { bacaFilePindahan, bacaRupiah, formatRupiah, hitungKekurangan, pengaruh, ringkasBulan, bacaPersen, periksaBatas } from "../public/js/uang.js";
 
 test("format dan baca rupiah", () => {
   assert.equal(formatRupiah(1250000), "Rp1.250.000");

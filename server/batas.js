@@ -1,9 +1,9 @@
 // Notifikasi batas belanja: sekali saat mencapai persen pilihan pengguna, sekali saat terlewati.
 // Dipakai api/pengingat-batas.js (langsung setelah mencatat uang) dan api/pengingat.js (cadangan tiap pagi).
-import { PERIODE, bacaPeriode, belanjaPeriode } from "../js/minggu.js";
-import { bacaPersen, formatRupiah, periksaBatas } from "../js/uang.js";
-import { kirimKePerangkat } from "./_ingatkan.js";
-import { tanggalWIB } from "./_susun.js";
+import { PERIODE, bacaPeriode, belanjaPeriode } from "../public/js/minggu.js";
+import { bacaPersen, formatRupiah, periksaBatas } from "../public/js/uang.js";
+import { kirimKePerangkat } from "./ingatkan.js";
+import { tanggalWIB } from "./susun.js";
 
 // Pengingat apa yang harus dikirim? null = tidak ada.
 // "tanda" disimpan di profil supaya tidak dikirim dua kali. Isinya memuat awal periode dan batasnya,

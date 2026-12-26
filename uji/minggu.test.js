@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { awalMinggu, ringkasMinggu } from "../js/minggu.js";
+import { awalMinggu, ringkasMinggu } from "../public/js/minggu.js";
 
 const KAMIS = new Date(2026, 11, 24, 15, 0);
 const hitung = (tugas, transaksi = []) => ringkasMinggu(tugas, transaksi, KAMIS, 6);

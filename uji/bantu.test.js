@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bandingkanWaktu, cocokkanKantong, formatWaktuDekat, pecahTautan, perluVerifikasi, sudahLewat, waktuCatat } from "../js/bantu.js";
+import { bandingkanWaktu, cocokkanKantong, formatWaktuDekat, pecahTautan, perluVerifikasi, sudahLewat, waktuCatat } from "../public/js/bantu.js";
 
 test("urutan: tanggal, jam, lalu yang tanpa jam dan tanpa deadline", () => {
   const list = [{ id: 1 }, { id: 2, deadline: "2026-12-24" }, { id: 3, deadline: "2026-12-24", jam: "15:00" },

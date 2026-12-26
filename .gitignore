@@ -4,4 +4,6 @@
 node_modules
 data-pribadi
 apiclaude*
-api/_pembaruan.txt
+server/pembaruan.txt
+.next
+next-env.d.ts

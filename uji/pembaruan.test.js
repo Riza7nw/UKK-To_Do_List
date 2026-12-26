@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { susunPembaruan } from "../alat/pembaruan.js";
-import { susunPerintahObrolan } from "../api/_asisten.js";
+import { susunPerintahObrolan } from "../server/asisten.js";
 
 const LOG = [
   ["2026-12-28", "feat: tugas bisa dibagikan", "Ketuk tugasnya,\nlalu Bagikan.\n\nSigned-off-by: a"],

@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
     "test": "node --test",
     "tayang": "npm test && node alat/pembaruan.js && npx --yes vercel deploy --prod --yes"
   },
@@ -10,6 +13,9 @@
     "@anthropic-ai/sdk": "^1.25.0",
     "firebase-admin": "^14.7.0",
     "jose": "^6.3.1",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "web-push": "^4.0.0"
   }
 }

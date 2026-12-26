@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deflateRawSync, deflateSync } from "node:zlib";
-import { amankanLampiran, mintaPanduan, obrolanJanggal } from "../api/_asisten.js";
-import { bacaLampiran, hitungHalaman } from "../api/_lampiran.js";
-import { bacaOffice } from "../js/lampiran.js";
+import { amankanLampiran, mintaPanduan, obrolanJanggal } from "../server/asisten.js";
+import { bacaLampiran, hitungHalaman } from "../server/lampiran.js";
+import { bacaOffice } from "../public/js/lampiran.js";
 
 test("lampiran: foto, PDF, dan teks diterima, sisanya ditolak", () => {
   const pdf = Buffer.from("%PDF-1.4 /Type /Page ").toString("base64");

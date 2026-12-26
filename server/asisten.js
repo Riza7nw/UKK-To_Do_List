@@ -1,6 +1,6 @@
 // Bagian asisten AI yang tidak butuh internet, supaya bisa diuji (uji/asisten.test.js)
 import { readFileSync } from "node:fs";
-import { tanggalWIB } from "./_susun.js";
+import { tanggalWIB } from "./susun.js";
 
 export const MAKS_UCAPAN = 300;   // huruf
 export const MAKS_PESAN = 1200;   // huruf di obrolan, termasuk nama lampirannya
@@ -348,7 +348,7 @@ const PANDUAN = `- Menu ada tiga: Tugas, Keuangan, Statistik. Tombol + menambah 
 // Dibuat otomatis dari catatan commit setiap kali web ditayangkan (alat/pembaruan.js)
 function bacaPembaruan() {
   try {
-    return readFileSync(new URL("./_pembaruan.txt", import.meta.url), "utf8").trim();
+    return readFileSync(process.cwd() + "/server/pembaruan.txt", "utf8").trim();
   } catch (err) {
     return "";   // belum pernah dibuat, misalnya saat dijalankan di komputer
   }

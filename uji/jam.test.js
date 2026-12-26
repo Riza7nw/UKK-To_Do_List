@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ingatkanJam, pengingatJam, rentangJam } from "../api/_jam.js";
-import handler from "../api/pengingat-jam.js";
+import { ingatkanJam, pengingatJam, rentangJam } from "../server/jam.js";
+import handler from "../pages/api/pengingat-jam.js";
 
 const wib = (jam, tanggal = "2026-12-24") => new Date(tanggal + "T" + jam + "+07:00");
 const EDIT = { judul: "Edit video", deadline: "2026-12-24", jam: "16:13", selesai: false };

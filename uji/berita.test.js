@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bacaObrolan } from "../api/_asisten.js";
-import { bacaRss, kataBerita, susunBahanBerita, susunHarga, tambahSumber } from "../api/_berita.js";
+import { bacaObrolan } from "../server/asisten.js";
+import { bacaRss, kataBerita, susunBahanBerita, susunHarga, tambahSumber } from "../server/berita.js";
 
 const KINI = new Date("2026-12-27T03:00:00Z");
 const butir = (judul, tautan, terbit = "Sat, 26 Dec 2026 01:00:00 GMT", lain = "") => `<item><title>${judul}</title><link>${tautan}</link><pubDate>${terbit}</pubDate>${lain}</item>`;

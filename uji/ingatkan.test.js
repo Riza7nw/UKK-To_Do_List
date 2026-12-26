@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createECDH, randomBytes } from "node:crypto";
 import { generateRequestDetails, generateVAPIDKeys, setVapidDetails } from "web-push";
-import { ingatkan } from "../api/_ingatkan.js";
-import handler from "../api/pengingat.js";
+import { ingatkan } from "../server/ingatkan.js";
+import handler from "../pages/api/pengingat.js";
 
 const PAGI = new Date("2026-12-23T23:10:00Z");
 const APPLE = "https://web.push.apple.com/";

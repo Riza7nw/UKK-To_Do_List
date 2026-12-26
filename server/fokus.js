@@ -1,6 +1,6 @@
 // Notifikasi saat waktu mode fokus habis. Dijalankan tiap menit oleh api/pengingat-jam.js.
 // users/{uid}.fokus = { judul, sampai }, ditulis js/fokus.js dan dikosongkan setelah dikabarkan.
-import { kirimKePerangkat } from "./_ingatkan.js";
+import { kirimKePerangkat } from "./ingatkan.js";
 
 const BASI = 10 * 60 * 1000;   // lebih lama dari ini (misalnya baru tersambung lagi) tidak dikabarkan
 

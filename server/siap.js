@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { setVapidDetails } from "web-push";
-import { KUNCI_PUBLIK } from "../js/kunci-notifikasi.js";
+import { KUNCI_PUBLIK } from "../public/js/kunci-notifikasi.js";
 
 // Header harus berisi "Bearer <rahasia>". Rahasia yang belum dipasang selalu ditolak.
 export function rahasiaCocok(header, rahasia) {

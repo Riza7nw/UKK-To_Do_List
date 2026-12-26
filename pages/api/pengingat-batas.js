@@ -5,9 +5,9 @@
 // Rahasia di Vercel: FIREBASE_SERVICE_ACCOUNT dan VAPID_PRIVATE_KEY, sama seperti api/pengingat.js.
 // =========================================================
 import { sendNotification } from "web-push";
-import { ingatkanBatas } from "./_batas.js";
-import { bacaUid } from "./_login.js";
-import { siapkanServer } from "./_siap.js";
+import { ingatkanBatas } from "../../server/batas.js";
+import { bacaUid } from "../../server/login.js";
+import { siapkanServer } from "../../server/siap.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ pesan: "Metode tidak didukung" });

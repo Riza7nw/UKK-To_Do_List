@@ -7,9 +7,9 @@
 // Butuh indeks Firestore: grup koleksi "tasks", deadline naik + jam naik.
 // =========================================================
 import { sendNotification } from "web-push";
-import { ingatkanFokus } from "./_fokus.js";
-import { ingatkanJam } from "./_jam.js";
-import { rahasiaCocok, siapkanServer } from "./_siap.js";
+import { ingatkanFokus } from "../../server/fokus.js";
+import { ingatkanJam } from "../../server/jam.js";
+import { rahasiaCocok, siapkanServer } from "../../server/siap.js";
 
 export default async function handler(req, res) {
   if (!rahasiaCocok(req.headers.authorization, process.env.JADWAL_SECRET)) {

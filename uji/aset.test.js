@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DAFTAR_ASET, bacaHarga, bacaUnit, formatUnit, hitungKekayaan, hitungLevel, kodeAset, modalTerjual, nilaiUnit, pengaruhAset, perkiraanHari, selisihUang, susunAset, totalPerMinggu } from "../js/aset.js";
-import { KODE_ASET } from "../api/_asisten.js";
-import { ringkasMinggu } from "../js/minggu.js";
-import { ringkasBulan } from "../js/uang.js";
+import { DAFTAR_ASET, bacaHarga, bacaUnit, formatUnit, hitungKekayaan, hitungLevel, kodeAset, modalTerjual, nilaiUnit, pengaruhAset, perkiraanHari, selisihUang, susunAset, totalPerMinggu } from "../public/js/aset.js";
+import { KODE_ASET } from "../server/asisten.js";
+import { ringkasMinggu } from "../public/js/minggu.js";
+import { ringkasBulan } from "../public/js/uang.js";
 
 const beli = { jenis: "pindah", kantong: "a", keKantong: "aset:BTC", jumlah: 900, unit: 1e8, tanggal: "2026-12-22" };
 const jual = { jenis: "pindah", kantong: "aset:BTC", keKantong: "a", jumlah: 700, unit: 5e7, modalAset: 450, tanggal: "2026-12-23" };

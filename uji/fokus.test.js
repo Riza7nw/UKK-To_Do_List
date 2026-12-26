@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ingatkanFokus } from "../api/_fokus.js";
+import { ingatkanFokus } from "../server/fokus.js";
 
 const SEKARANG = new Date("2026-12-24T08:00:00Z");
 const menit = (n) => SEKARANG.getTime() + n * 60000;

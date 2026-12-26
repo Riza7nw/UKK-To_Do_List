@@ -1,5 +1,5 @@
 import { FieldValue } from "firebase-admin/firestore";
-import { alamatAman, susunPesan, tanggalWIB } from "./_susun.js";
+import { alamatAman, susunPesan, tanggalWIB } from "./susun.js";
 
 const MAKS_PERANGKAT = 10;   // per pengguna
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hariBesar, liburLengkap } from "../js/libur.js";
+import { hariBesar, liburLengkap } from "../public/js/libur.js";
 
 // Semua hari dalam setahun yang jenisnya cocok, contoh: ["2026-01-01", ...]
 function cari(tahun, jenis) {

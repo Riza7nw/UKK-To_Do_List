@@ -22,7 +22,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 - **Sampah** — tugas yang dihapus bisa dipulihkan; *Hapus Permanen* baru menghapus data dari database.
 - **Kalender** — deadline per bulan, tugas bisa diseret ke tanggal lain.
 - **Bisa dipasang di HP** — sebagai aplikasi (PWA), tetap terbuka tanpa internet.
-- **Notifikasi per jam** — 10 menit sebelum dan tepat pada jam tugas. Dipicu tiap menit oleh cron-job.org lewat `api/pengingat-jam.js`.
+- **Notifikasi per jam** — 10 menit sebelum dan tepat pada jam tugas. Dipicu tiap menit oleh cron-job.org lewat `pages/api/pengingat-jam.js`.
 - **Batas belanja** harian, mingguan, bulanan, atau tahunan — peringatan dan notifikasi saat uang keluar mencapai persen pilihan pengguna dan saat melewati batas.
 - **Sensor nominal** — tombol mata menutupi semua angka uang di layar, dan pilihannya diingat di perangkat.
 - **Statistik mingguan** — tugas selesai, terlambat, uang masuk dan keluar selama 6 minggu terakhir.
@@ -49,7 +49,8 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 | Bagian | Teknologi |
 |---|---|
 | Struktur halaman | HTML |
-| Tampilan | CSS (tanpa framework) |
+| Kerangka | Next.js (React) |
+| Tampilan | CSS |
 | Logika | JavaScript (ES Module) |
 | Login | Firebase Authentication (Email/Password dan Google) |
 | Database | Cloud Firestore |
@@ -58,38 +59,41 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ## Struktur Folder
 
 ```
-├── index.html        → halaman login
-├── register.html     → halaman daftar
-├── dashboard.html    → halaman utama (kelola tugas)
-├── css/style.css     → semua tampilan
-├── js/akun.js        → pengaturan Firebase dan akun yang login
-├── js/sambutan.js    → pop-up sambutan untuk pengguna baru
-├── js/firebase.js    → koneksi ke database
-├── js/auth.js        → logika login & daftar
-├── js/app.js         → logika dashboard
-├── js/kalender.js    → tampilan kalender
-├── keuangan.html, statistik.html → alamat lama, dialihkan ke dashboard.html
-├── js/aset.js        → hitungan aset, kekayaan, dan level
-├── js/kekayaan.js    → tampilan aset dan level di Keuangan
-├── js/harga.js       → harga aset dari CoinGecko
-├── js/panel.js       → pindah panel Tugas, Keuangan, Statistik
-├── js/keuangan.js    → logika halaman keuangan
-├── js/uang.js        → hitungan uang (rupiah, saldo, kekurangan modal)
-├── js/sensor.js      → menutupi nominal uang di layar
-├── js/dompet.js      → menyimpan transaksi dan saldo bersamaan
-├── js/umum.js        → login, logout, konfirmasi, dan toast untuk semua halaman
-├── js/asisten.js     → kotak asisten AI
-├── js/obrolan.js     → obrolan dengan asisten AI
-├── api/asisten.js    → server asisten AI (kuncinya hanya ada di server)
-├── js/ulang.js       → hitungan tugas berulang
-├── js/pengingat.js   → tombol lonceng (notifikasi deadline)
-├── js/kunci-notifikasi.js → kunci publik notifikasi
-├── api/pengingat.js  → pengirim pengingat harian (dijadwalkan di vercel.json)
+├── app/              → alamat halaman (Next.js): (masuk) = login dan daftar, (aplikasi) = dashboard
+├── komponen/         → isi halaman sebagai komponen React
+├── komponen/Mesin.jsx → menjalankan modul js/ setelah halaman siap
+├── pages/api/        → server: asisten AI dan pengirim pengingat
+├── server/           → fungsi yang dipakai server
+├── public/           → file yang dikirim apa adanya: css/, js/, gambar/, ikon/, sw.js
+├── public/css/style.css → semua tampilan
+├── public/js/akun.js → pengaturan Firebase dan akun yang login
+├── public/js/sambutan.js → pop-up sambutan untuk pengguna baru
+├── public/js/firebase.js → koneksi ke database
+├── public/js/auth.js → logika login & daftar
+├── public/js/app.js → logika dashboard
+├── public/js/kalender.js → tampilan kalender
+├── public/keuangan.html, statistik.html → alamat lama, dialihkan ke dashboard.html
+├── public/js/aset.js → hitungan aset, kekayaan, dan level
+├── public/js/kekayaan.js → tampilan aset dan level di Keuangan
+├── public/js/harga.js → harga aset dari CoinGecko
+├── public/js/panel.js → pindah panel Tugas, Keuangan, Statistik
+├── public/js/keuangan.js → logika halaman keuangan
+├── public/js/uang.js → hitungan uang (rupiah, saldo, kekurangan modal)
+├── public/js/sensor.js → menutupi nominal uang di layar
+├── public/js/dompet.js → menyimpan transaksi dan saldo bersamaan
+├── public/js/umum.js → login, logout, konfirmasi, dan toast untuk semua halaman
+├── public/js/asisten.js → kotak asisten AI
+├── public/js/obrolan.js → obrolan dengan asisten AI
+├── pages/api/asisten.js    → server asisten AI (kuncinya hanya ada di server)
+├── public/js/ulang.js → hitungan tugas berulang
+├── public/js/pengingat.js → tombol lonceng (notifikasi deadline)
+├── public/js/kunci-notifikasi.js → kunci publik notifikasi
+├── pages/api/pengingat.js  → pengirim pengingat harian (dijadwalkan di vercel.json)
 ├── uji/              → pengujian otomatis (npm test)
-├── js/bantu.js       → fungsi kecil yang dipakai bersama
-├── js/pasang.js      → ajakan memasang aplikasi
-├── js/latar.js       → pemandangan bergerak di latar
-├── js/tema.js        → suasana pagi, siang, sore, malam, dan hiasan musiman (Natal, Tahun Baru, hujan, Galungan, Imlek, Ramadan, Nyepi, Idulfitri, Paskah, Kartini, Iduladha, Waisak, Pancasila, Kemerdekaan, Hari Guru, dan lainnya)
+├── public/js/bantu.js → fungsi kecil yang dipakai bersama
+├── public/js/pasang.js → ajakan memasang aplikasi
+├── public/js/latar.js → pemandangan bergerak di latar
+├── public/js/tema.js → suasana pagi, siang, sore, malam, dan hiasan musiman (Natal, Tahun Baru, hujan, Galungan, Imlek, Ramadan, Nyepi, Idulfitri, Paskah, Kartini, Iduladha, Waisak, Pancasila, Kemerdekaan, Hari Guru, dan lainnya)
 ├── sw.js             → service worker (mode offline)
 ├── manifest.webmanifest → nama, warna, dan ikon aplikasi
 ├── ikon/             → ikon aplikasi
@@ -119,13 +123,13 @@ Keamanan dijaga oleh `firestore.rules`: setiap pengguna hanya bisa membaca dan m
    - Buat project baru.
    - **Authentication** → aktifkan **Email/Password** dan **Google**, lalu tambahkan alamat situsmu di Settings → Authorized domains.
    - **Firestore Database** → buat database, lalu salin isi `firestore.rules` ke tab **Rules** dan klik **Publish**.
-   - **Project settings** → **Your apps** → tambahkan Web app, lalu salin `firebaseConfig` ke `js/akun.js`.
-3. **Jalankan** dengan extension **Live Server** di VS Code: klik kanan `index.html` → *Open with Live Server*.
+   - **Project settings** → **Your apps** → tambahkan Web app, lalu salin `firebaseConfig` ke `public/js/akun.js`.
+3. **Jalankan** dengan `npm install`, lalu `npm run dev`, dan buka http://localhost:3000.
    > Website memakai `<script type="module">`, jadi harus dibuka lewat server lokal, bukan dengan dobel-klik file HTML.
 
 ## Deploy
 
-Website ini di-hosting di Vercel sebagai situs statis. Untuk deploy ulang setelah ada perubahan:
+Website ini di-hosting di Vercel dengan Next.js. Untuk deploy ulang setelah ada perubahan:
 
 ```bash
 npm run tayang

@@ -1,7 +1,7 @@
 // Pengingat menjelang jam tugas: 10 menit sebelumnya dan tepat pada jamnya.
 // Dijalankan tiap menit oleh api/pengingat-jam.js.
-import { formatJam } from "../js/bantu.js";
-import { kirimKePerangkat } from "./_ingatkan.js";
+import { formatJam } from "../public/js/bantu.js";
+import { kirimKePerangkat } from "./ingatkan.js";
 
 const MENIT = 60 * 1000;
 const SEBELUM = 10;     // menit sebelum jam tugas

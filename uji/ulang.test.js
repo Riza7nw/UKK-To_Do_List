@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { berulang, buatPenerus, deadlineBerikutnya, teksUlang } from "../js/ulang.js";
+import { berulang, buatPenerus, deadlineBerikutnya, teksUlang } from "../public/js/ulang.js";
 
 const maju = (ulang, deadline, hariIni, ulangTanggal) => deadlineBerikutnya({ ulang, deadline, ulangTanggal }, hariIni);
 

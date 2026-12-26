@@ -2,7 +2,7 @@
 // _berita.js — mencari berita terbaru dan harga pasar untuk asisten.
 // Yang dikirim ke Bing atau Google News hanya kata kuncinya, tanpa akun, percakapan, atau data pengguna.
 // =========================================================
-import { tanggalWIB } from "./_susun.js";
+import { tanggalWIB } from "./susun.js";
 
 const MAKS_BERITA = 8;
 const UMUR_BERITA = 30;   // hari. Yang lebih lama dipakai hanya jika yang baru kurang dari 3

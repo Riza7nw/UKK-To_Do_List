@@ -3,7 +3,7 @@
 // Nama file diawali "_" agar tidak menjadi alamat publik di Vercel.
 // =========================================================
 
-import { bandingkanWaktu, formatJam } from "../js/bantu.js";
+import { bandingkanWaktu, formatJam } from "../public/js/bantu.js";
 
 // Tanggal di Indonesia (WIB) dalam format field deadline: "2026-12-24"
 export function tanggalWIB(waktu, tambahHari = 0) {

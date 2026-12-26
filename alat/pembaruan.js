@@ -25,6 +25,6 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const log = execFileSync("git", ["log", "--date=short", "--format=%ad%x1f%s%x1f%b%x1e"], { encoding: "utf8" });
   const daftar = susunPembaruan(log);
   if (daftar === "") throw new Error("Tidak ada commit feat: yang ditemukan");
-  writeFileSync(new URL("../api/_pembaruan.txt", import.meta.url), daftar + "\n");
+  writeFileSync(new URL("../server/pembaruan.txt", import.meta.url), daftar + "\n");
   console.log("Asisten tahu " + daftar.split("\n").length + " fitur terbaru");
 }

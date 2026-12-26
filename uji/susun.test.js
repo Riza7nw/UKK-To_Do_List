@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { alamatAman, susunPesan, tanggalWIB } from "../api/_susun.js";
+import { alamatAman, susunPesan, tanggalWIB } from "../server/susun.js";
 
 const PAGI = new Date("2026-12-23T23:10:00Z");   // 24 Des 2026, 06.10 WIB
 const t = (judul, deadline, lain = {}) => ({ judul, deadline, selesai: false, ...lain });

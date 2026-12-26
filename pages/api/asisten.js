@@ -12,11 +12,14 @@ import { getFirestore } from "firebase-admin/firestore";
 import {
   MAKS_PESAN, MAKS_UCAPAN, amankanLampiran, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, balasanSementara, banyakPembaruan, catatPemakaian, obrolanJanggal, pakaiJatah, rapikanPercakapan,
   PURA_PURA, mintaPanduan, mintaSaran, perluLengkap, susunPerintah, susunPerintahObrolan, susunPerintahUang
-} from "./_asisten.js";
-import { cariBerita, kataBerita, susunBahanBerita, susunPerintahBerita, tambahSumber } from "./_berita.js";
-import { bacaLampiran } from "./_lampiran.js";
-import { bacaLogin } from "./_login.js";
-import { tanggalWIB } from "./_susun.js";
+} from "../../server/asisten.js";
+import { cariBerita, kataBerita, susunBahanBerita, susunPerintahBerita, tambahSumber } from "../../server/berita.js";
+import { bacaLampiran } from "../../server/lampiran.js";
+import { bacaLogin } from "../../server/login.js";
+import { tanggalWIB } from "../../server/susun.js";
+
+// Foto dan dokumen ikut dikirim di badan permintaan. Vercel menolak yang di atas 4,5 MB.
+export const config = { api: { bodyParser: { sizeLimit: "4.5mb" } }, maxDuration: 300 };
 
 const BATAS_LAMPIRAN = 100000;   // ms, membaca foto dan mengerjakan soalnya lebih lama
 const BATAS_WAKTU = 45000;   // ms, sedikit lebih singkat dari kesabaran browser (js/asisten.js)

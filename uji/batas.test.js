@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ingatkanBatas, pengingatBatas } from "../api/_batas.js";
-import { belanjaPeriode } from "../js/minggu.js";
-import handler from "../api/pengingat-batas.js";
+import { ingatkanBatas, pengingatBatas } from "../server/batas.js";
+import { belanjaPeriode } from "../public/js/minggu.js";
+import handler from "../pages/api/pengingat-batas.js";
 
 const KAMIS = new Date("2026-12-24T08:00:00Z");
 const PROFIL = { pengingat: true, batasMingguan: 100000, perangkat: { a: { endpoint: "https://web.push.apple.com/1" } } };
