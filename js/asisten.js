@@ -70,7 +70,7 @@ export async function tanyaBisaBatal(tombol, user, isi, saat) {
 // Hasilnya jawaban server, atau { gagal: pesan untuk pengguna }
 async function hubungiAsisten(user, isi, pemutus, saat) {
   if (!navigator.onLine) return { gagal: "Asisten butuh internet" };
-  const batasWaktu = setTimeout(() => pemutus.abort(), 50000);
+  const batasWaktu = setTimeout(() => pemutus.abort(), isi.lampiran?.length > 0 ? 110000 : 50000);
   try {
     const jawaban = await fetch("/api/asisten", {
       method: "POST",

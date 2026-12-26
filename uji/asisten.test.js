@@ -80,7 +80,7 @@ test("obrolan: percakapan dirapikan, aksi diperiksa satu per satu", () => {
   assert.ok(!rapikanPercakapan(banyak).includes("p19\n") && rapikanPercakapan(banyak).includes("p20\n"));
   assert.equal(rapikanPercakapan([{ dari: "aku", teks: "besok les", tanggal: "2026-12-23" }, { dari: "asisten", teks: "ok", tanggal: "2026-12-24" }, { dari: "aku", teks: "a", tanggal: "2026-12-24" }]),
     "PERCAKAPAN SEBELUMNYA:\nPengguna (2026-12-23): besok les\nAsisten: ok\n\nPESAN TERBARU:\na");
-  for (const rusak of [undefined, "x", [], [null], [{ dari: "asisten", teks: "a" }], [{ dari: "aku", teks: "x".repeat(301) }]]) {
+  for (const rusak of [undefined, "x", [], [null], [{ dari: "asisten", teks: "a" }], [{ dari: "aku", teks: "x".repeat(1201) }]]) {
     assert.equal(rapikanPercakapan(rusak), null);
   }
 

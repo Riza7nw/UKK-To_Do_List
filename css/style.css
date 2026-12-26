@@ -1942,7 +1942,16 @@ main[hidden] { display: none; }
 .btn-bulat svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .btn-bulat[aria-pressed="true"] { background-color: var(--merah-muda); color: var(--merah); }
 .btn-kirim { background-color: var(--tinta); color: var(--teks-tombol); }
-.btn-bulat:disabled, .kotak-tulis:has(textarea:placeholder-shown) .btn-kirim:not(.bisa-batal) { opacity: .45; }
+.btn-bulat:disabled, .kotak-tulis:not(.ada-lampiran):has(textarea:placeholder-shown) .btn-kirim:not(.bisa-batal) { opacity: .45; }
+#btnLampirkan + input + textarea { padding-left: 2px; }
+.lampiran-siap, .lampiran-terkirim { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.lampiran-siap:not(:empty) { padding: 10px 6px 2px; }
+.lampiran-terkirim { align-self: flex-end; justify-content: flex-end; max-width: 86%; }
+.lampiran { position: relative; max-width: 180px; padding: 8px 12px; border: 1px solid var(--tinta-garis); border-radius: 14px; color: var(--teks-pudar); font-size: var(--ukuran-sm); overflow-wrap: anywhere; }
+.lampiran:has(img) { padding: 0; border: 0; }
+.lampiran img { display: block; width: 64px; height: 64px; border-radius: 14px; object-fit: cover; }
+.lampiran-terkirim img { width: auto; max-width: 180px; height: auto; max-height: 180px; }
+.buang-lampiran { position: absolute; top: -12px; right: -12px; width: 32px; height: 32px; padding: 0; border: 5px solid transparent; border-radius: 50%; background: var(--tinta) padding-box; color: var(--teks-tombol); font-size: 15px; line-height: 1; cursor: pointer; }
 .bisa-batal svg { display: none; }   /* selama menunggu jawaban: kotak kecil = batalkan */
 .bisa-batal::after { content: ""; width: 13px; height: 13px; border-radius: 3px; background: currentColor; }
 

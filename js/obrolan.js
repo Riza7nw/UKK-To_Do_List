@@ -11,6 +11,7 @@ import { CARA_BATAL, bangunkanAsisten, siapkanMikrofon, tanyaBisaBatal } from ".
 import { buatElemen, formatWaktuDekat, kunciTanggal, pecahTautan, tanyaYakin } from "./bantu.js";
 import { db } from "./firebase.js";
 import { gerakBalasan, gerakBatal, gerakKartu, gerakMenunggu, gerakPotongan, gerakRiwayat, gerakTerkirim, geserHalus } from "./gerak-obrolan.js";
+import { buatLampiran, siapkanLampiran } from "./lampiran.js";
 import { sedangDisensor, siapkanSensor, tutupiNominal } from "./sensor.js";
 import { bacakan, diam, izinkanSuara, siapkanSuara } from "./suara.js";
 import { bukaHalaman } from "./umum.js";
@@ -26,6 +27,17 @@ const kotak  = {
 };
 const btnKirim = document.getElementById("btnKirim");
 const btnHapus = document.getElementById("btnHapusObrolan");
+const lampiran = siapkanLampiran({
+  tombol: document.getElementById("btnLampirkan"),
+  input: document.getElementById("berkasObrolan"),
+  wadah: document.getElementById("lampiranObrolan"),
+  kotak: form.querySelector(".kotak-tulis"),
+  kabari: (pesan) => { kotak.status.textContent = pesan; }
+});
+// "Yang nomor 2 jelasin lagi": lampiran terakhir dikirim lagi, karena AI tidak mengingatnya
+const MERUJUK = /\b(nomor|no\.? ?\d|soal\w*|foto\w*|gambar\w*|dokumen\w*|file\w*|pdf\w*|lampiran\w*|halaman|materi\w*)\b/i;
+const BUKAN_MERUJUK = /\b(tugas|catat|hapus|ubah|ingat\w*|besok|lusa)\b/i;
+let lampiranTerakhir = [];
 
 const MAKS_DIKIRIM = 30;    // pesan terakhir yang dikirim sebagai konteks
 const SISA_DIKABARI = 5;    // sisa jatah ditampilkan mulai angka ini
@@ -96,6 +108,7 @@ function tanyaIzin() {
 daftarkanAksi({
   hapusObrolan: async () => tanyaYakin("Hapus riwayat chat?", "Tugas dan catatan uangmu tidak ikut terhapus.", [], "Ya, hapus", async () => {
     riwayat = [];
+    lampiranTerakhir = [];
     gambarRiwayat();
     return { judul: "Riwayat chat dihapus" };
   })
@@ -174,7 +187,10 @@ function gambarRiwayat() {
       tambahTeks(isi, "p", "tanggal-obrolan", formatWaktuDekat({ deadline: hari }, new Date()));
     }
     if (r.dari === "kartu") gambarKartu(buatWadah(), r);
-    else tambahGelembung(r.dari, r.teks);
+    else {
+      tambahLampiran((r.lampiran || []).map((nama) => ({ nama })));
+      tambahGelembung(r.dari, r.teks);
+    }
   });
   tanyaIzin();
   keBawah();
@@ -191,7 +207,7 @@ function konteks() {
   return riwayat.map((r) => ({ ...r, tanggal: kunciTanggal(new Date(r.waktu)) }))
     .filter((r) => r.tanggal >= mulai).slice(-MAKS_DIKIRIM)
     .map((r) => (r.dari === "kartu" ? { dari: "asisten", teks: "[" + r.keadaan + "] " + r.sebutan, tanggal: r.tanggal }
-      : { dari: r.dari, teks: tanpaAlamat(r.teks), tanggal: r.tanggal }));
+      : { dari: r.dari, teks: (r.lampiran ? "[lampiran: " + r.lampiran.join(", ") + "] " : "") + tanpaAlamat(r.teks), tanggal: r.tanggal }));
 }
 
 // Ketuk dua kali supaya tidak terhapus tanpa sengaja
@@ -250,7 +266,9 @@ kotak.ucapan.addEventListener("keydown", (e) => {
 });
 
 async function kirim() {
-  const teks = kotak.ucapan.value.trim();
+  if (lampiran.sibuk()) return;   // fotonya masih disiapkan
+  const dilampirkan = lampiran.ambil();
+  const teks = kotak.ucapan.value.trim() || (dilampirkan.length > 0 ? "Tolong bantu yang ini" : "");
   if (teks === "" || sibuk || btnKirim.disabled) return;
 
   sibuk = true;
@@ -258,18 +276,21 @@ async function kirim() {
   buangPilihanCepat();
   kotak.status.textContent = CARA_BATAL;
   aturPilihan(() => false);   // jangan dipilih selagi menunggu, supaya tidak tercatat dua kali
-  let pesanku;
+  let pesanku, lampiranku;
   geserHalus(isi, () => {
     if (riwayat.length === 0) isi.replaceChildren();   // sapaannya diganti percakapan
     kotak.ucapan.value = "";
+    lampiran.ganti([]);
+    lampiranku = tambahLampiran(dilampirkan);
     pesanku = tambahGelembung("aku", teks);
     menunggu = tambahMenunggu();
   });
   gerakTerkirim(pesanku, btnKirim);
   gerakMenunggu(menunggu);
-  const entriku = catat({ dari: "aku", teks: teks });
+  const entriku = catat({ dari: "aku", teks: teks, ...(dilampirkan.length > 0 && { lampiran: dilampirkan.map((l) => l.nama.slice(-40)) }) });
+  const dikirim = dilampirkan.length > 0 ? dilampirkan : MERUJUK.test(teks) && !BUKAN_MERUJUK.test(teks) ? lampiranTerakhir : [];
 
-  const jawaban = await tanyaBisaBatal(btnKirim, user, { jenis: "obrolan", pesan: konteks(), data: dataUntukAsisten(), alir: true }, {
+  const jawaban = await tanyaBisaBatal(btnKirim, user, { jenis: "obrolan", pesan: konteks(), data: dataUntukAsisten(), alir: true, lampiran: dikirim.map(({ pratinjau, ...l }) => l) }, {
     potong: tambahPotongan,
     ulang: (mencari) => {
       mengalir?.remove();
@@ -286,15 +307,18 @@ async function kirim() {
     riwayat.splice(riwayat.indexOf(entriku), 1);   // belum terjawab: kembalikan ke kotak supaya bisa dikirim lagi
     gerakBatal(pesanku, () => geserHalus(isi, () => {
       pesanku.remove();
+      lampiranku?.remove();
       mengalir?.remove();
       mengalir = null;
       buangMenunggu();
     }));
     if (kotak.ucapan.value === "") kotak.ucapan.value = teks;
+    if (dilampirkan.length > 0 && lampiran.ambil().length === 0) lampiran.ganti(dilampirkan);
     kotak.status.textContent = jawaban.gagal;
     sibuk = false;
     return;
   }
+  if (dilampirkan.length > 0) lampiranTerakhir = dilampirkan;
   btnKirim.disabled = true;   // hasilnya sedang disimpan. Mulai di sini dibatalkan lewat tombol di kartunya.
   if ([CARA_BATAL, MENCARI].includes(kotak.status.textContent)) kotak.status.textContent = "";
 
@@ -506,6 +530,14 @@ function tambahGelembung(kelas, teks) {
   const gelembung = tambahTeks(isi, "p", "gelembung " + kelas, teks);
   keBawah();
   return gelembung;
+}
+
+function tambahLampiran(daftar) {
+  if (daftar.length === 0) return null;
+  const baris = buatElemen("div", "lampiran-terkirim", "");
+  baris.append(...daftar.map(buatLampiran));
+  isi.appendChild(baris);
+  return baris;
 }
 
 // Tiga titik yang bernapas, tetap terbaca "Sebentar" oleh pembaca layar
