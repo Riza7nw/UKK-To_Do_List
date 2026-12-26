@@ -1,6 +1,6 @@
 // =========================================================
 // _lampiran.js — memeriksa foto dan dokumen yang dikirim ke obrolan asisten.
-// Lampiran hanya diteruskan ke AI, tidak disimpan di mana pun.
+// Di server lampiran hanya diteruskan ke AI, tidak disimpan. Salinannya ada di perangkat pengirim (public/js/simpan-lampiran.js).
 // =========================================================
 import { inflateSync } from "node:zlib";
 

@@ -1903,7 +1903,18 @@ main[hidden] { display: none; }
 .obrolan[open] { display: flex; flex-direction: column; }
 .isi-obrolan { flex: 1; scrollbar-width: thin; display: flex; flex-direction: column; gap: 10px; min-height: 0; margin: 12px 0; overflow-y: auto; overscroll-behavior: contain; }
 .gelembung, .kartu-obrolan { max-width: 86%; padding: 10px 14px; border-radius: var(--radius); font-size: var(--ukuran-dasar); line-height: 1.5; overflow-wrap: anywhere; }
-.gelembung { white-space: pre-line; }
+.gelembung { position: relative; white-space: pre-line; }
+.btn-salin { position: absolute; bottom: 0; left: 100%; display: grid; place-items: center; width: 38px; height: 40px; padding: 0; border: 0; background: none; color: var(--teks-pudar); cursor: pointer; }
+.gelembung.aku .btn-salin { left: auto; right: 100%; }
+.btn-salin svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lihat-lampiran { width: min(1000px, 100%); }
+#judulLampiran { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#isiLampiran { display: grid; max-height: calc(100dvh - 180px); overflow: auto; overscroll-behavior: contain; border-radius: 14px; }
+#isiLampiran img { max-width: 100%; max-height: calc(100dvh - 180px); margin: auto; border-radius: 14px; cursor: zoom-in; }
+#isiLampiran.besar { display: block; }
+#isiLampiran.besar img { width: 250%; max-width: none; max-height: none; cursor: zoom-out; }
+#isiLampiran iframe { width: 100%; height: calc(100dvh - 180px); border: 0; }
+.teks-lampiran { white-space: pre-wrap; overflow-wrap: anywhere; }
 .tanggal-obrolan { align-self: center; color: var(--teks-pudar); font-size: var(--ukuran-xs); }
 #btnHapusObrolan { margin-left: auto; }
 .gelembung.asisten { align-self: flex-start; transform-origin: left bottom; border-bottom-left-radius: 6px; background: var(--tinta-muda); }
@@ -1952,6 +1963,8 @@ main[hidden] { display: none; }
 .lampiran { position: relative; max-width: 180px; padding: 8px 12px; border: 1px solid var(--tinta-garis); border-radius: 14px; color: var(--teks-pudar); font-size: var(--ukuran-sm); overflow-wrap: anywhere; }
 .lampiran:has(img) { padding: 0; border: 0; }
 .lampiran img { display: block; width: 64px; height: 64px; border-radius: 14px; object-fit: cover; }
+.buka-lampiran { display: block; max-width: 100%; padding: 0; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.buka-lampiran::after { content: ""; position: absolute; inset: 0; }   /* seluruh kotaknya bisa diketuk */
 .lampiran-terkirim img { width: auto; max-width: 180px; height: auto; max-height: 180px; }
 .buang-lampiran { position: absolute; top: -12px; right: -12px; width: 32px; height: 32px; padding: 0; border: 5px solid transparent; border-radius: 50%; background: var(--tinta) padding-box; color: var(--teks-tombol); font-size: 15px; line-height: 1; cursor: pointer; }
 .bisa-batal svg { display: none; }   /* selama menunggu jawaban: kotak kecil = batalkan */

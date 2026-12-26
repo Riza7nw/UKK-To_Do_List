@@ -28,7 +28,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 - **Statistik mingguan** — tugas selesai, terlambat, uang masuk dan keluar selama 6 minggu terakhir.
 - **Mode fokus** — hitung mundur untuk satu tugas dengan lama yang bebas diatur, nada dering dan getaran, serta notifikasi saat waktunya habis walau layar dikunci.
 - **Asisten AI** — tulis atau ucapkan satu kalimat, form tugas atau catatan uangnya terisi otomatis untuk diperiksa sebelum disimpan.
-- **Obrolan asisten** — tombol bintang di semua menu: cukup cerita, lalu tugas dan uangnya langsung tercatat dan bisa dibatalkan. Bisa juga menandai tugas selesai dan menanyakan tugas atau saldo. Jika pengguna mengizinkan, ringkasan tugas dan uangnya ikut dikirim ke AI supaya asisten bisa memberi saran; tanpa izin, datanya tidak dikirim. Jawabannya muncul bertahap, bisa dibatalkan, dan bisa dibacakan. Riwayat chat 100 pesan terakhir tersimpan di akun dan bisa dihapus. Asisten dibatasi 50 pesan sehari per akun.
+- **Obrolan asisten** — tombol bintang di semua menu: cukup cerita, lalu tugas dan uangnya langsung tercatat dan bisa dibatalkan. Bisa juga menandai tugas selesai dan menanyakan tugas atau saldo. Jika pengguna mengizinkan, ringkasan tugas dan uangnya ikut dikirim ke AI supaya asisten bisa memberi saran; tanpa izin, datanya tidak dikirim. Jawabannya muncul bertahap, bisa dibatalkan, dan bisa dibacakan. Setiap pesan bisa disalin. Foto dan dokumen yang dikirim bisa dibuka besar, dan salinannya hanya tersimpan di perangkat pengirimnya. Riwayat chat 100 pesan terakhir tersimpan di akun dan bisa dihapus. Asisten dibatasi 50 pesan sehari per akun.
 - **Jam pada jadwal** — tugas bisa diberi jam; urutan, kalender, tanda terlambat, dan pengingat ikut menyesuaikan.
 - **Keuangan** — kantong uang, catatan masuk / keluar / pindah, dan modal per tugas yang otomatis tercatat saat tugas selesai.
 - **Aset dan level** — kripto, emas, dan mata uang asing dengan harga otomatis, total kekayaan gabungan, untung rugi, level, dan rekor.
@@ -63,6 +63,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── komponen/         → isi halaman sebagai komponen React
 ├── komponen/Lama.jsx → bagian yang belum memakai React di browser, dikirim sebagai HTML jadi
 ├── komponen/PanelStatistik.jsx → panel Statistik (React), datanya dari public/js/data-statistik.js
+├── komponen/PanelKeuangan.jsx, DialogKeuangan.jsx → panel dan formulir Keuangan (React), datanya dari public/js/keuangan.js
 ├── pages/api/        → server: asisten AI dan pengirim pengingat
 ├── server/           → fungsi yang dipakai server
 ├── public/           → file yang dikirim apa adanya: css/, js/, gambar/, ikon/, sw.js
@@ -75,16 +76,17 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── public/js/kalender.js → tampilan kalender
 ├── public/keuangan.html, statistik.html → alamat lama, dialihkan ke dashboard.html
 ├── public/js/aset.js → hitungan aset, kekayaan, dan level
-├── public/js/kekayaan.js → tampilan aset dan level di Keuangan
+├── public/js/kekayaan.js → hitungan aset dan level di Keuangan
 ├── public/js/harga.js → harga aset dari CoinGecko
 ├── public/js/panel.js → pindah panel Tugas, Keuangan, Statistik
-├── public/js/keuangan.js → logika halaman keuangan
+├── public/js/keuangan.js → data dan aturan Keuangan, tanpa tampilan
 ├── public/js/uang.js → hitungan uang (rupiah, saldo, kekurangan modal)
 ├── public/js/sensor.js → menutupi nominal uang di layar
 ├── public/js/dompet.js → menyimpan transaksi dan saldo bersamaan
 ├── public/js/umum.js → login, logout, konfirmasi, dan toast untuk semua halaman
 ├── public/js/asisten.js → kotak asisten AI
 ├── public/js/obrolan.js → obrolan dengan asisten AI
+├── public/js/simpan-lampiran.js → salinan foto dan dokumen chat di perangkat ini
 ├── pages/api/asisten.js    → server asisten AI (kuncinya hanya ada di server)
 ├── public/js/ulang.js → hitungan tugas berulang
 ├── public/js/pengingat.js → tombol lonceng (notifikasi deadline)

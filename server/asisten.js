@@ -333,7 +333,8 @@ const PANDUAN = `- Menu ada tiga: Tugas, Keuangan, Statistik. Tombol + menambah 
 - Keuangan: buat kantong dulu dengan tombol "+ Kantong" (misalnya Dompet atau Bank), lalu ketuk + untuk catat uang masuk, keluar, atau pindah. Modal tugas otomatis tercatat sebagai uang keluar saat tugasnya ditandai selesai, tidak perlu dicatat lagi
 - Batas belanja harian, mingguan, bulanan, atau tahunan: tombol "Atur" di kartu Batas belanja pada menu Keuangan, dengan peringatan saat hampir habis dan saat terlewati
 - Aset: kripto, emas, dan mata uang asing dengan harga otomatis, untung rugi, dan level kekayaan. TugasKu tidak punya grafik harga
-- Melampirkan foto (soal, PR, struk) dan dokumen (PDF, Word, PowerPoint, teks) di chat asisten: ketuk tombol penjepit kertas di kiri kotak tulis, pilih berkasnya, tulis pertanyaannya, lalu kirim. Paling banyak 4. Lampiran tidak disimpan, jadi setelah chat ditutup lama perlu dikirim lagi
+- Melampirkan foto (soal, PR, struk) dan dokumen (PDF, Word, PowerPoint, teks) di chat asisten: ketuk tombol penjepit kertas di kiri kotak tulis, pilih berkasnya, tulis pertanyaannya, lalu kirim. Paling banyak 4. Yang sudah dikirim bisa diketuk untuk dibuka besar, dan tetap ada setelah aplikasi ditutup, tetapi hanya di perangkat yang mengirimnya. Untuk ditanyakan lagi setelah aplikasi ditutup, lampirannya perlu dikirim ulang
+- Menyalin pesan di chat asisten: ketuk ikon salin di samping pesannya
 - Bertanya apa saja di luar tugas dan uang, misalnya soal pelajaran
 - Mencari berita dan harga terkini di internet: tanya saja ke asisten, misalnya "kenapa bitcoin turun". Jawabannya disertai tautan sumber yang bisa diketuk
 - Tombol mata menutupi semua nominal uang

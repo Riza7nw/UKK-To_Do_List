@@ -4,7 +4,7 @@
 // Kartu hasil selalu ditulis dari data yang benar-benar tersimpan, bukan dari kata-kata AI.
 // Ringkasan tugas dan uang ikut dikirim ke AI hanya jika pengguna mengizinkannya (users/{uid}.asistenLihatData).
 // Riwayatnya ada di profil pengguna, users/{uid}.riwayatObrolan, berisi pesan-pesan terakhir:
-//   { waktu, dari: "aku" | "asisten", teks }
+//   { waktu, dari: "aku" | "asisten", teks, lampiran: [nama] }   (isi lampirannya di simpan-lampiran.js)
 //   { waktu, dari: "kartu", judul, rincian, gagal, daftar, keadaan, sebutan }
 // =========================================================
 import { CARA_BATAL, bangunkanAsisten, siapkanMikrofon, tanyaBisaBatal } from "./asisten.js";
@@ -13,6 +13,7 @@ import { db } from "./firebase.js";
 import { gerakBalasan, gerakBatal, gerakKartu, gerakMenunggu, gerakPotongan, gerakRiwayat, gerakTerkirim, geserHalus } from "./gerak-obrolan.js";
 import { buatLampiran, siapkanLampiran } from "./lampiran.js";
 import { sedangDisensor, siapkanSensor, tutupiNominal } from "./sensor.js";
+import { ambilLampiran, simpanLampiran, sisakanLampiran } from "./simpan-lampiran.js";
 import { bacakan, diam, izinkanSuara, siapkanSuara } from "./suara.js";
 import { bukaHalaman } from "./umum.js";
 import { doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -158,9 +159,12 @@ function catat(entri) {
   return entri;
 }
 
+const kunciLampiran = (entri) => user.uid + "/" + entri.waktu;
+
 function simpanRiwayat() {
   btnHapus.classList.toggle("tersembunyi", riwayat.length === 0);
   if (!termuat) return;   // disimpan nanti, saat riwayat lama sudah datang
+  sisakanLampiran(user.uid, riwayat.filter((r) => r.lampiran).map(kunciLampiran));
   // Saat offline janjinya baru selesai setelah tersambung, jadi tidak ditunggu
   setDoc(doc(db, "users", user.uid), { riwayatObrolan: JSON.parse(JSON.stringify(riwayat)) }, { merge: true })
     .catch((err) => {
@@ -188,7 +192,7 @@ function gambarRiwayat() {
     }
     if (r.dari === "kartu") gambarKartu(buatWadah(), r);
     else {
-      tambahLampiran((r.lampiran || []).map((nama) => ({ nama })));
+      if (r.lampiran) lengkapiLampiran(tambahLampiran(r.lampiran.map((nama) => ({ nama }))), kunciLampiran(r));
       tambahGelembung(r.dari, r.teks);
     }
   });
@@ -318,7 +322,10 @@ async function kirim() {
     sibuk = false;
     return;
   }
-  if (dilampirkan.length > 0) lampiranTerakhir = dilampirkan;
+  if (dilampirkan.length > 0) {
+    lampiranTerakhir = dilampirkan;
+    simpanLampiran(kunciLampiran(entriku), dilampirkan);
+  }
   btnKirim.disabled = true;   // hasilnya sedang disimpan. Mulai di sini dibatalkan lewat tombol di kartunya.
   if ([CARA_BATAL, MENCARI].includes(kotak.status.textContent)) kotak.status.textContent = "";
 
@@ -334,6 +341,7 @@ async function kirim() {
       tulis(mengalir);
       isi.appendChild(mengalir);
     }
+    pasangSalin(mengalir);
     mengalir = null;
     catat({ dari: "asisten", teks: balasan });
   } else if (balasan !== "") {
@@ -540,6 +548,17 @@ function tambahLampiran(daftar) {
   return baris;
 }
 
+// Riwayat hanya menyimpan namanya. Isinya diambil dari perangkat ini, jika pesannya dikirim dari sini.
+async function lengkapiLampiran(baris, kunci) {
+  const daftar = await ambilLampiran(kunci);
+  if (!daftar) return;
+  const butir = daftar.map(buatLampiran);
+  await Promise.all(butir.map((b) => b.querySelector("img")?.decode().catch(() => {})));   // supaya tingginya langsung pas
+  const diBawah = isi.scrollHeight - isi.scrollTop - isi.clientHeight < 60;
+  baris.replaceChildren(...butir);
+  if (diBawah) keBawah();
+}
+
 // Tiga titik yang bernapas, tetap terbaca "Sebentar" oleh pembaca layar
 function tambahMenunggu() {
   const gelembung = buatElemen("p", "gelembung asisten menunggu", "");
@@ -565,7 +584,42 @@ function tulis(elemen) {
     tautan.rel = "noopener noreferrer";
     return tautan;
   }));
+  if (elemen.classList.contains("gelembung") && elemen.dataset.asli !== "") pasangSalin(elemen);
 }
+
+// ---------------- Salin teks ----------------
+const IKON_SALIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5" /><path d="M5.5 15A1.5 1.5 0 0 1 4 13.5v-8A1.5 1.5 0 0 1 5.5 4h8A1.5 1.5 0 0 1 15 5.5" /></svg>';
+const IKON_TERSALIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>';
+
+function pasangSalin(gelembung) {
+  if (gelembung.querySelector(".btn-salin")) return;
+  const tombol = buatElemen("button", "btn-salin", "");
+  tombol.type = "button";
+  tombol.title = "Salin teks";
+  tombol.setAttribute("aria-label", "Salin teks");
+  tombol.innerHTML = IKON_SALIN;
+  tombol.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(teksSalinan(gelembung.dataset.asli));
+      tombol.innerHTML = IKON_TERSALIN;
+      kotak.status.textContent = "Teks disalin";
+      setTimeout(() => {
+        tombol.innerHTML = IKON_SALIN;
+        if (kotak.status.textContent === "Teks disalin") kotak.status.textContent = "";
+      }, 1600);
+    } catch (err) {
+      console.warn("Salin:", err);
+      kotak.status.textContent = "Belum bisa disalin. Coba lagi";
+    }
+  });
+  gelembung.appendChild(tombol);
+}
+
+// Sama seperti yang terlihat, dan alamat tautannya ikut ditulis
+const teksSalinan = (teks) => pecahTautan(teks).map((b) => {
+  if (typeof b === "string") return tutupiNominal(b);
+  return teks.includes("[" + b.teks + "](") ? b.teks + " (" + b.url + ")" : b.url;
+}).join("");
 
 function tambahTeks(induk, tag, kelas, teks) {
   const elemen = buatElemen(tag, kelas, "");

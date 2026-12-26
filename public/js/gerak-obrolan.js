@@ -41,15 +41,17 @@ export function gerakBalasan(gelembung) {
   if (tenang.matches) return;
   gerakkan(gelembung, { clipPath: ["inset(0 calc(100% - 62px) calc(100% - 44px) 0 round 20px)", "inset(0 0 0 0 round 20px)"] }, { duration: 560 });
 
-  const kata = gelembung.textContent.match(/\s*\S+\s*/g) || [];
-  const isiPotong = Math.ceil(kata.length / POTONGAN);
-  const potongan = [];
-  for (let i = 0; i < kata.length; i += isiPotong) {
-    const potong = document.createElement("span");
-    potong.textContent = kata.slice(i, i + isiPotong).join("");
-    potongan.push(potong);
-  }
-  if (potongan.length === 0) return;
+  // Hanya tulisannya yang dipotong. Tautan dan tombol salin tetap elemen yang sama supaya masih bisa diketuk.
+  const isiPotong = Math.ceil(gelembung.textContent.split(/\s+/).length / POTONGAN);
+  const potongan = [...gelembung.childNodes].flatMap((bagian) => {
+    if (bagian.nodeType !== Node.TEXT_NODE) return bagian;
+    const kata = bagian.data.match(/\s*\S+\s*/g) || [bagian.data];
+    return Array.from({ length: Math.ceil(kata.length / isiPotong) }, (_, i) => {
+      const potong = document.createElement("span");
+      potong.textContent = kata.slice(i * isiPotong, (i + 1) * isiPotong).join("");
+      return potong;
+    });
+  });
   gelembung.replaceChildren(...potongan);
   potongan.forEach((potong, i) => gerakkan(potong, { opacity: [0, 1] }, { duration: 360, delay: 90 + i * 28, easing: "ease-out" }));
 }

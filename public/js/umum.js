@@ -3,6 +3,7 @@
 // cek login, logout, jendela konfirmasi, toast, dan pita offline
 // =========================================================
 import { auth, hapusSalinanLokal } from "./firebase.js";
+import { hapusSemuaLampiran } from "./simpan-lampiran.js";
 import { perluVerifikasi } from "./bantu.js";
 import { matikanPengingat, siapkanPengingat } from "./pengingat.js";
 import {
@@ -41,6 +42,7 @@ export async function keluar() {
   } catch (err) {
     console.warn("Pengingat belum terhapus dari server:", err);
   }
+  await hapusSemuaLampiran();
   await hapusSalinanLokal();   // sebelum signOut, karena setelah itu halaman langsung berpindah
   await signOut(auth);
   window.location.href = "index.html";

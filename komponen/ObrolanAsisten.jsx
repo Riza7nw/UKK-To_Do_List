@@ -23,6 +23,13 @@ export default function ObrolanAsisten() {
           </div>
         </form>
       </dialog>
+      <dialog id="dialogLampiran" className="lembar lihat-lampiran" aria-labelledby="judulLampiran">
+        <div className="list-header">
+          <h2 id="judulLampiran">Lampiran</h2>
+          <button type="button" id="btnTutupLampiran" className="btn-kecil btn-edit">Tutup</button>
+        </div>
+        <div id="isiLampiran" tabIndex={0} />
+      </dialog>
     </>
   );
 }
