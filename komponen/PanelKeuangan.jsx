@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { formatTanggal } from "../public/js/bantu.js";
 import { bacaPersen, bacaRupiah, butuhModal, formatRupiah } from "../public/js/uang.js";
 import { PERIODE } from "../public/js/minggu.js";
-import { bisaDibuka, saatKetikUang, tulisAngka, useKeuangan } from "./useKeuangan";
+import { bisaDibuka, saatKetikUang, tulisAngka, useKeuangan } from "./useData";
 
 const PER_HALAMAN = 5;   // jumlah catatan per halaman riwayat
 

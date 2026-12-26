@@ -1,17 +1,18 @@
 // =========================================================
-// app.js — logika panel Tugas (dashboard.html)
-// Fitur: tambah/lihat/edit/hapus tugas,
-//        status tugas, subtugas, sampah, cari, filter, urutkan, statistik,
-//        paginasi, papan Kanban, kalender,
-//        tugas berulang, modal dari kantong uang, animasi
+// app.js — data dan aturan panel Tugas (dashboard.html)
+// Fitur: tambah / edit / hapus tugas, status, subtugas, sampah, tugas berulang, modal dari kantong uang
+// Tampilannya komponen React: komponen/PanelTugas.jsx, KartuTugas.jsx, KalenderTugas.jsx, dan DialogTugas.jsx.
+// Semuanya memakai fungsi yang diekspor di sini, dan digambar ulang setiap umumkan() dipanggil.
 // =========================================================
 import { db, tungguTerkirim } from "./firebase.js";
 import {
-  bandingkanWaktu, buatElemen, cocokKata, cocokkanKantong, formatJam, formatTanggal, formatWaktuDekat, isiPilihanKantong, kunciTanggal, rapikanKolomUang, sudahLewat, tanyaYakin } from "./bantu.js";
-import { gambarKalender, jumlahDiBulan } from "./kalender.js";
+  bandingkanWaktu, cekTerlambat, cocokKata, cocokkanKantong, diSampah, formatJam, formatTanggal, formatWaktuDekat, kunciTanggal,
+  sedangDikerjakan, sudahLewat, tanyaYakin
+} from "./bantu.js";
+import { buatPenghubung } from "./penghubung.js";
 import { berulang, buatPenerus, teksUlang } from "./ulang.js";
 import { aturLencana } from "./pengingat.js";
-import { bacaRupiah, formatRupiah, hitungKekurangan } from "./uang.js";
+import { formatRupiah, hitungKekurangan } from "./uang.js";
 import { rupiahLayar, siapkanSensor } from "./sensor.js";
 import { siapkanAsisten } from "./asisten.js";
 import { daftarkanAksi, daftarkanData } from "./obrolan.js";
@@ -23,49 +24,70 @@ import {
   setDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-// ---------------- Ambil elemen HTML ----------------
-const formTugas      = document.getElementById("formTugas");
-const inputJudul     = document.getElementById("judul");
-const inputDeskripsi = document.getElementById("deskripsi");
-const inputPrioritas = document.getElementById("prioritas");
-const inputKategori  = document.getElementById("kategori");
-const inputDeadline  = document.getElementById("deadline");
-const inputJam       = document.getElementById("jam");
-const inputUlang     = document.getElementById("ulang");
-const inputModal     = document.getElementById("modalUang");
-const inputKantong   = document.getElementById("modalKantong");
-const judulForm      = document.getElementById("judulForm");
-const btnSimpan      = document.getElementById("btnSimpan");
-const btnBatal       = document.getElementById("btnBatal");
-const dialogTugas    = document.getElementById("dialogTugas");
-const detailLain     = document.getElementById("detailLain");
-
-const inputCari      = document.getElementById("inputCari");
-const filterStatus   = document.getElementById("filterStatus");
-const filterKategori = document.getElementById("filterKategori");
-const urutkan        = document.getElementById("urutkan");
-const daftarTugas    = document.getElementById("daftarTugas");
-const infoJumlah     = document.getElementById("infoJumlah");
-const paginasi       = document.getElementById("paginasi");
-
-// ---------------- Pengaturan ----------------
-const PER_HALAMAN = 10;                                   // jumlah tugas per halaman
-const NILAI_PRIORITAS = { tinggi: 1, sedang: 2, rendah: 3 }; // angka kecil = lebih penting
+// Untuk mengurutkan: angka kecil = lebih penting
+export const NILAI_PRIORITAS = { tinggi: 1, sedang: 2, rendah: 3 };
 
 // ---------------- Variabel global ----------------
-let hariIni = kunciTanggal(new Date());   // tanggal hari ini, format YYYY-MM-DD
 let user = null;        // user yang sedang login
+let sapaan = "Halo!";
 let semuaTugas = [];    // semua tugas milik user (dari Firestore)
 let kantong = [];       // kantong uang dari halaman Keuangan
 let kekurangan = {};    // kekurangan modal tiap tugas, contoh: { "0003": 50000 }
-let editId = null;      // null = mode tambah, berisi id = mode edit
 let halaman = 1;        // halaman daftar yang sedang dibuka
-let tampilan = "daftar"; // "daftar", "papan" (Kanban), atau "kalender"
-let pertamaMuat = true; // true sampai data pertama datang (belum perlu animasi)
+let siap = false;       // menjadi true setelah tugasnya termuat (yang pertama datang tidak perlu animasi)
 let kartuTerbuka = null; // id tugas yang rinciannya sedang dibuka
 let langkahTerbuka = {}; // tugas yang daftar langkahnya dibuka, contoh: { "0003": true }
-let ketikanLangkah = {}; // tulisan yang belum disimpan di kolom "Tambah langkah"
 let animasiAktif = {};  // animasi yang sedang berjalan, contoh: { "0003": { kelas: "baru", mulai: 1730000000000 } }
+let sedangKeluar = {};  // kartu yang sedang menghilang, contoh: { "0003": true }
+
+// ---------------- Hubungan dengan tampilan ----------------
+// Form yang bisa dibuka: "tugas" dan "langkah"
+const penghubung = buatPenghubung();
+export const { pantau, bukaFormulir, formulirDiminta } = penghubung;
+
+export const sudahSiap = () => siap;
+export const teksSapaan = () => sapaan;
+export const daftarTugas = () => semuaTugas;
+export const semuaKantong = () => kantong;
+export const cariKantong = (id) => kantong.find((k) => k.id === id);
+export const cariTugas = (id) => semuaTugas.find((t) => t.id === id);
+export const kurangModal = (id) => kekurangan[id];
+export const kartuDibuka = () => kartuTerbuka;
+export const langkahDibuka = (id) => langkahTerbuka[id] === true;
+export const halamanDaftar = () => halaman;
+export { bukaFokus, rupiahLayar, tampilkanToast };
+
+export function bukaHalamanDaftar(nomor) {
+  halaman = nomor;
+  penghubung.umumkan();
+}
+
+export function bukaTutupKartu(id) {
+  kartuTerbuka = kartuTerbuka === id ? null : id;
+  penghubung.umumkan();
+}
+
+export function bukaTutupLangkah(id) {
+  langkahTerbuka[id] = !langkahTerbuka[id];
+  penghubung.umumkan();
+}
+
+// Dijalankan setiap datanya berubah
+let jumlahTerlambat = 0;
+const hitungTerlambat = () => semuaTugas.filter((t) => cekTerlambat(t) && !diSampah(t)).length;
+
+function perbarui() {
+  const hariIni = kunciTanggal(new Date());
+  jumlahTerlambat = hitungTerlambat();
+  kekurangan = hitungKekurangan(semuaTugas, kantong);
+  aturLencana(tugasAktif().filter((t) => t.deadline && t.deadline <= hariIni).length);
+  penghubung.umumkan();
+}
+
+// Tugas yang punya jam bisa menjadi terlambat selagi halaman terbuka → periksa tiap menit
+setInterval(() => {
+  if (!document.hidden && hitungTerlambat() !== jumlahTerlambat) perbarui();
+}, 60 * 1000);
 
 function ubahDokumen(ref, data) {
   return tungguJikaOnline(updateDoc(ref, data));
@@ -95,7 +117,7 @@ bukaHalaman((u) => {
   tampilkanNama();
   muatTugas();
   muatKantong();
-  siapkanAsisten(u, "tugas", "Tambah Tugas", isiDariAsisten);
+  siapkanAsisten(u, "tugas", "Tambah Tugas", (t) => isiFormTugas(t));
   siapkanFokus(u, aksiFokus);
 });
 
@@ -110,7 +132,8 @@ async function tampilkanNama() {
     // offline dan profil belum pernah tersimpan di perangkat → pakai email
   }
 
-  document.getElementById("sapaan").textContent = salamWaktu() + ", " + nama;
+  sapaan = salamWaktu() + ", " + nama;
+  penghubung.umumkan();
 }
 
 // Login pertama: simpan nama dari akun Google atau form Daftar. Tidak ditunggu, dan dicoba lagi
@@ -125,9 +148,8 @@ function lengkapiProfil(profil) {
 // Aplikasi di HP bisa terbuka berhari-hari, jadi "hari ini" diperiksa saat dibuka lagi
 document.addEventListener("visibilitychange", () => {
   if (document.hidden || user === null) return;
-  hariIni = kunciTanggal(new Date());
   tampilkanNama();
-  render();
+  perbarui();
 });
 
 // Salam sesuai jam sekarang (waktuHari ada di tema.js)
@@ -158,12 +180,13 @@ function muatTugas() {
       semuaTugas.push(tugas);
     });
 
-    if (!pertamaMuat) {
+    if (siap) {
       catatAnimasi(tugasLama);
     }
-    pertamaMuat = false;
+    siap = true;
+    sedangKeluar = {};   // yang jadi pindah atau dihapus sudah tidak ada di daftarnya
 
-    render();
+    perbarui();
     lanjutkanTugasBerulang();
   }, (err) => {
     tampilkanToast("Gagal memuat data: " + err.message, true);
@@ -174,95 +197,45 @@ function muatTugas() {
 function muatKantong() {
   onSnapshot(koleksiUang(user.uid, "kantong"), (snapshot) => {
     kantong = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));
-    isiPilihanKantong(inputKantong, kantong, "Pilih kantong");
-    document.getElementById("barisModal").classList.toggle("tersembunyi", kantong.length === 0);
-    render();
+    perbarui();
   }, (err) => {
     console.warn("Kantong uang tidak termuat:", err);   // tugas tetap bisa dipakai tanpa kantong
   });
 }
 
-const cariKantong = (id) => kantong.find((k) => k.id === id);
-
 // =========================================================
-// 4. CREATE & UPDATE — satu form untuk tambah dan edit
+// 4. CREATE & UPDATE — satu form untuk tambah dan edit (DialogTugas.jsx)
 // =========================================================
-formTugas.addEventListener("submit", async (e) => {
-  e.preventDefault();   // cegah halaman reload
+document.getElementById("btnTambah").addEventListener("click", () => bukaFormulir("tugas"));
 
-  const judul = inputJudul.value.trim();
-  if (judul === "") {
-    tampilkanToast("Judul tugas wajib diisi", true);
-    return;
+// data = isi form yang sudah diperiksa, idLama = tugas yang diedit atau null, tutup() dijalankan setelah tersimpan
+export async function simpanTugas(data, idLama, tutup) {
+  const lama = cariTugas(idLama);
+  if (data.deadline !== null && (!lama || lama.deadline !== data.deadline)) {
+    data.ulangTanggal = Number(data.deadline.slice(8));   // "2027-01-31" → 31
   }
-
-  // Nomor tugas baru (0001, 0002, ...) harus dibaca dari server
-  if (editId === null && !navigator.onLine) {
-    tampilkanToast("Butuh internet untuk menambah tugas baru", true);
-    return;
-  }
-
-  let deadline = inputDeadline.value;
-  if (deadline === "") {
-    deadline = null;    // deadline kosong disimpan sebagai null
-  }
-  if (inputUlang.value !== "tidak" && deadline === null) {
-    tampilkanToast("Isi deadline pertama untuk tugas berulang", true);
-    inputDeadline.focus();
-    return;
-  }
-
-  if (inputJam.value !== "" && deadline === null) {
-    tampilkanToast("Isi tanggal deadline untuk jam ini", true);
-    inputDeadline.focus();
-    return;
-  }
-
-  const modal = bacaRupiah(inputModal.value);
-  if (modal > 0 && inputKantong.value === "") {
-    tampilkanToast("Pilih kantong untuk modalnya", true);
-    detailLain.open = true;
-    inputKantong.focus();
-    return;
-  }
-
-  const data = {
-    judul: judul,
-    deskripsi: inputDeskripsi.value.trim(),
-    prioritas: inputPrioritas.value,
-    kategori: inputKategori.value,
-    deadline: deadline,
-    jam: inputJam.value || null,
-    ulang: inputUlang.value,
-    modal: modal,
-    modalKantong: modal > 0 ? inputKantong.value : null
-  };
-  const lama = semuaTugas.find((t) => t.id === editId);
-  if (deadline !== null && (!lama || lama.deadline !== deadline)) {
-    data.ulangTanggal = Number(deadline.slice(8));   // "2027-01-31" → 31
-  }
-
-  btnSimpan.disabled = true;
-  let pesan = "";
   try {
-    if (editId !== null) {
-      // UPDATE
+    if (idLama !== null) {
       data.updatedAt = serverTimestamp();
-      await ubahDokumen(dokumenTugas(editId), data);
-      pesan = "Tugas diperbarui ✅";
+      await ubahDokumen(dokumenTugas(idLama), data);
     } else {
-      // CREATE
       await tambahTugasBernomor(data);
-      halaman = 1;   // kembali ke halaman 1 agar tugas baru terlihat
-      pesan = "Tugas ditambahkan ✅";
+      bukaHalamanDaftar(1);   // agar tugas baru terlihat
     }
-    tutupForm();
-    tampilkanToast(pesan);   // setelah form ditutup, supaya toast-nya tidak ikut tertutup
+    tutup();
+    // setelah form ditutup, supaya toast-nya tidak ikut tertutup
+    tampilkanToast(idLama !== null ? "Tugas diperbarui ✅" : "Tugas ditambahkan ✅");
   } catch (err) {
     tampilkanToast("Gagal menyimpan: " + err.message, true);
   }
-  btnSimpan.disabled = false;
-});
+}
+
+// Isi form dari hasil asisten AI. Belum disimpan, pengguna memeriksanya dulu.
+// Hasilnya catatan untuk pengguna, atau "" jika tidak ada yang perlu dilengkapi.
+let isiFormTugas = () => "";   // dari DialogTugas
+export function saatAsistenMengisi(aksi) {
+  isiFormTugas = aksi;
+}
 
 // Menambah tugas dengan ID berurutan 0001, 0002, ... (mirip AUTO_INCREMENT).
 // runTransaction = baca + tulis dalam satu paket, jadi nomor tidak bisa dobel.
@@ -319,76 +292,6 @@ async function tambahTugasBernomor(data, idAsal) {
     if (!cariTugas(idBaru)) semuaTugas = [...semuaTugas, { ...data, id: idBaru, dibuat: Date.now() }];
   }
   return idBaru;
-}
-
-// Ubah tampilan form: mode Tambah atau mode Edit
-function aturModeForm(modeEdit) {
-  judulForm.textContent = modeEdit ? "Edit Tugas" : "Tambah Tugas";
-  btnSimpan.textContent = modeEdit ? "Simpan Perubahan" : "+ Tambah Tugas";
-  document.getElementById("formAsisten").classList.toggle("tersembunyi", modeEdit);
-}
-
-function bukaForm() {
-  if (!dialogTugas.open) dialogTugas.showModal();
-  // "Detail lainnya" langsung terbuka jika ada isinya
-  detailLain.open = inputDeskripsi.value !== "" || inputUlang.value !== "tidak" || inputModal.value !== "";
-  dialogTugas.scrollTop = 0;
-}
-
-function tutupForm() {
-  resetForm();
-  dialogTugas.close();
-}
-
-document.getElementById("btnTambah").addEventListener("click", bukaForm);
-// Ditutup dengan Esc: ketikan tugas baru disimpan, tapi mode edit dibatalkan
-dialogTugas.addEventListener("close", () => { if (editId !== null) resetForm(); });
-
-// Isi form dengan data tugas yang mau diedit
-function mulaiEdit(id) {
-  const t = semuaTugas.find((tugas) => tugas.id === id);
-  if (!t) return;
-
-  inputJudul.value     = t.judul;
-  inputDeskripsi.value = t.deskripsi;
-  inputPrioritas.value = t.prioritas;
-  inputKategori.value  = t.kategori;
-
-  if (t.deadline) {
-    inputDeadline.value = t.deadline;
-  } else {
-    inputDeadline.value = "";
-  }
-
-  inputJam.value = t.jam || "";
-  inputUlang.value = t.ulang || "tidak";
-  inputModal.value = t.modal ? t.modal.toLocaleString("id-ID") : "";
-  inputKantong.value = cariKantong(t.modalKantong) ? t.modalKantong : "";
-
-  editId = id;
-  aturModeForm(true);
-  bukaForm();
-}
-
-// Isi form dari hasil asisten AI. Belum disimpan, pengguna memeriksanya dulu.
-// Hasilnya catatan untuk pengguna, atau "" jika tidak ada yang perlu dilengkapi.
-function isiDariAsisten(t) {
-  resetForm();
-  inputJudul.value     = t.judul;
-  inputDeskripsi.value = t.deskripsi;
-  inputPrioritas.value = t.prioritas;
-  inputKategori.value  = t.kategori;
-  inputDeadline.value  = t.deadline || "";
-  inputJam.value       = t.jam || "";
-  inputUlang.value     = t.ulang;
-  bukaForm();   // sekaligus membuka "Detail lainnya" jika terisi
-  if (!t.modal) return "";
-  if (kantong.length === 0) return "Modalnya belum terisi karena kamu belum punya kantong di Keuangan.";
-
-  detailLain.open = true;
-  inputModal.value = t.modal.toLocaleString("id-ID");
-  inputKantong.value = cocokkanKantong(t.kantong, kantong);
-  return inputKantong.value === "" ? "Pilih juga kantong untuk modalnya." : "";
 }
 
 // ---------------- Lewat obrolan asisten (kartunya digambar obrolan.js) ----------------
@@ -469,7 +372,6 @@ function pilihTugas(judul, daftar, tanya, kerja) {
 }
 
 const tugasAktif = () => semuaTugas.filter((t) => !t.selesai && !diSampah(t));
-const cariTugas = (id) => semuaTugas.find((t) => t.id === id);
 const TIDAK_ADA = { gagal: true, judul: "Tugas ini sudah berubah atau dihapus" };
 
 // Yang disebut bukan tugas, melainkan langkah di dalam tugas → tugas pemiliknya. null = bukan langkah.
@@ -867,16 +769,6 @@ async function lihatTugas({ tentang }) {
   };
 }
 
-// Kosongkan form dan kembali ke mode Tambah
-function resetForm() {
-  formTugas.reset();
-  editId = null;
-  aturModeForm(false);
-}
-
-btnBatal.addEventListener("click", tutupForm);
-rapikanKolomUang(inputModal);
-
 // =========================================================
 // 5. DELETE — dengan Sampah (soft delete)
 // Tombol "Hapus"           → hanya ditandai dihapus: true, data MASIH ADA di Firestore
@@ -894,7 +786,7 @@ function ambilJudul(id) {
 
 // ---------------- Hapus → pindah ke sampah ----------------
 // Tombol "Hapus": tampilkan konfirmasi dulu
-function hapusTugas(id) {
+export function hapusTugas(id) {
   tampilkanKonfirmasi(
     "Hapus tugas?",
     "Yakin ingin menghapus tugas " + ambilJudul(id) + "? Tugas akan dipindahkan ke Sampah dan masih bisa dipulihkan.",
@@ -910,17 +802,14 @@ async function pindahkanKeSampah(id) {
       dihapus: true,
       dihapusPada: serverTimestamp()
     });
-    if (editId === id) {
-      resetForm();   // tugas yang sedang diedit ikut pindah ke sampah
-    }
     tampilkanToast("Tugas dipindahkan ke Sampah 🗑️ (bisa dipulihkan)");
   } catch (err) {
-    render();   // gagal → munculkan lagi tugas yang tadi menghilang
+    munculkanLagi(id);
     tampilkanToast("Gagal menghapus: " + err.message, true);
   }
 }
 
-async function pulihkanTugas(id) {
+export async function pulihkanTugas(id) {
   await animasiKeluar(id);
   try {
     await ubahDokumen(dokumenTugas(id), {
@@ -929,14 +818,14 @@ async function pulihkanTugas(id) {
     });
     tampilkanToast("Tugas berhasil dipulihkan ♻️");
   } catch (err) {
-    render();
+    munculkanLagi(id);
     tampilkanToast("Gagal memulihkan: " + err.message, true);
   }
 }
 
 // ---------------- Hapus permanen (dari sampah) ----------------
 // Tombol "Hapus Permanen": tampilkan konfirmasi dulu
-function hapusPermanen(id) {
+export function hapusPermanen(id) {
   tampilkanKonfirmasi(
     "Hapus permanen?",
     "Yakin ingin menghapus tugas " + ambilJudul(id) + " secara permanen? Tugas ini akan hilang dari database dan TIDAK BISA dikembalikan.",
@@ -951,14 +840,9 @@ async function hapusPermanenSekarang(id) {
     await hapusDokumen(dokumenTugas(id));
     tampilkanToast("Tugas dihapus permanen");
   } catch (err) {
-    render();
+    munculkanLagi(id);
     tampilkanToast("Gagal menghapus: " + err.message, true);
   }
-}
-
-// Cek apakah tugas ada di sampah (tugas lama yang belum punya field "dihapus" dianggap tidak)
-function diSampah(t) {
-  return t.dihapus === true;
 }
 
 // =========================================================
@@ -966,7 +850,7 @@ function diSampah(t) {
 // =========================================================
 
 // Tombol "Batal selesai": tugas kembali menjadi belum selesai
-async function batalSelesai(id) {
+export async function batalSelesai(id) {
   try {
     await bukaLagi(id, false);
   } catch (err) {
@@ -975,7 +859,7 @@ async function batalSelesai(id) {
 }
 
 // Klik tugas: mulai dikerjakan / batal dikerjakan
-async function toggleDikerjakan(id, statusSekarang) {
+export async function toggleDikerjakan(id, statusSekarang) {
   try {
     await ubahDokumen(dokumenTugas(id), {
       dikerjakan: !statusSekarang,
@@ -1004,7 +888,7 @@ const aksiFokus = {
 };
 
 // Tombol "Selesai" pada tugas yang sedang dikerjakan
-async function tandaiSelesai(id) {
+export async function tandaiSelesai(id) {
   const titikAwal = ambilTitikTugas(id);   // dicatat sekarang, sebelum kartunya pindah tempat
   const t = semuaTugas.find((tugas) => tugas.id === id);
   if (t.selesai) return;   // misal tombolnya diketuk dua kali
@@ -1013,7 +897,7 @@ async function tandaiSelesai(id) {
     tampilkanToast("Selesaikan dulu " + sisa + " langkah lagi", true);
     kartuTerbuka = id;   // langkahnya ditunjukkan
     langkahTerbuka[id] = true;
-    render();
+    penghubung.umumkan();
     return;
   }
 
@@ -1104,11 +988,6 @@ async function bukaLagi(id, dikerjakan) {
   await tungguJikaOnline(batch.commit());
 }
 
-// Cek apakah tugas sedang dikerjakan (tugas lama tanpa field "dikerjakan" dianggap tidak)
-function sedangDikerjakan(t) {
-  return t.dikerjakan === true && t.selesai === false;
-}
-
 // =========================================================
 // 6b. SUBTUGAS — langkah kecil di dalam satu tugas
 // Disimpan di field "subtugas" pada dokumen tugas, berupa array:
@@ -1117,7 +996,7 @@ function sedangDikerjakan(t) {
 // =========================================================
 
 // Ambil salinan daftar langkah (tugas lama belum punya field ini → array kosong)
-function ambilSubtugas(id) {
+export function ambilSubtugas(id) {
   const t = semuaTugas.find((tugas) => tugas.id === id);
   if (!t || !t.subtugas) return [];
   return t.subtugas.map((s) => ({ ...s }));
@@ -1127,7 +1006,7 @@ function ambilSubtugas(id) {
 const sisaLangkah = (t) => (t.subtugas || []).filter((s) => !s.selesai);
 
 // Simpan seluruh daftar langkah. Hasilnya true jika berhasil.
-async function simpanSubtugas(id, daftar) {
+export async function simpanSubtugas(id, daftar) {
   try {
     await ubahDokumen(dokumenTugas(id), {
       subtugas: daftar,
@@ -1140,618 +1019,41 @@ async function simpanSubtugas(id, daftar) {
   }
 }
 
-async function tambahSubtugas(id) {
-  const teks = (ketikanLangkah[id] || "").trim();
-  if (teks === "") return;
-
-  const daftar = ambilSubtugas(id);
-  daftar.push({ teks: teks, selesai: false });
-
-  ketikanLangkah[id] = "";              // kosongkan kolomnya
-  const berhasil = await simpanSubtugas(id, daftar);
-  if (!berhasil) {
-    ketikanLangkah[id] = teks;          // gagal → tulisannya dikembalikan
-    render();
-  }
+// Hasilnya true jika berhasil
+export function tambahSubtugas(id, teks) {
+  return simpanSubtugas(id, [...ambilSubtugas(id), { teks: teks, selesai: false }]);
 }
 
 // nomor = urutan langkah di dalam array (mulai dari 0)
-async function centangSubtugas(id, nomor) {
+export async function centangSubtugas(id, nomor) {
   const daftar = ambilSubtugas(id);
   daftar[nomor].selesai = !daftar[nomor].selesai;
 
   const berhasil = await simpanSubtugas(id, daftar);
-  if (!berhasil) {
-    render();                           // kembalikan centang ke keadaan semula
-  } else if (daftar.every((s) => s.selesai)) {
+  if (berhasil && daftar.every((s) => s.selesai)) {
     tampilkanToast("Semua langkah selesai 🎉 Tugasnya bisa diselesaikan");
   }
+  return berhasil;
 }
 
-async function hapusSubtugas(id, nomor) {
+export async function hapusSubtugas(id, nomor) {
   const daftar = ambilSubtugas(id);
   daftar.splice(nomor, 1);              // buang 1 langkah pada urutan ini
   return simpanSubtugas(id, daftar);
 }
 
-// ---------------- Kartu detail satu langkah ----------------
-const dialogLangkah = document.getElementById("dialogLangkah");
-const formLangkah = document.getElementById("formLangkah");
-const isianLangkah = { teks: document.getElementById("namaLangkah"), jam: document.getElementById("jamLangkah"), catatan: document.getElementById("catatanLangkah") };
-const beresLangkah = document.getElementById("beresLangkah");
-let langkahDibuka = null;   // { id, nomor, teks }
-
-function bukaLangkah(id, nomor) {
-  const t = cariTugas(id);
-  const s = ambilSubtugas(id)[nomor];
-  if (!t || !s) return;
-  langkahDibuka = { id, nomor, teks: s.teks };
-  document.getElementById("tugasLangkah").textContent = "Langkah dari \"" + t.judul + "\"";
-  isianLangkah.teks.value = s.teks;
-  isianLangkah.jam.value = s.jam || "";
-  isianLangkah.catatan.value = s.catatan || "";
-  beresLangkah.checked = s.selesai;
-  document.getElementById("isiLangkah").disabled = t.selesai || diSampah(t);   // hanya bisa dilihat
-  dialogLangkah.showModal();
-  dialogLangkah.scrollTop = 0;
-}
-
-// Selagi kartunya dibuka, daftarnya bisa berubah dari perangkat lain
-function langkahMasihAda() {
-  const { id, nomor, teks } = langkahDibuka;
-  if (ambilSubtugas(id)[nomor]?.teks === teks) return true;
-  dialogLangkah.close();
-  tampilkanToast("Langkah ini sudah berubah atau dihapus", true);
-  return false;
-}
-
-formLangkah.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!langkahMasihAda()) return;
-  const { id, nomor } = langkahDibuka;
-  const daftar = ambilSubtugas(id);
-  const baru = { teks: isianLangkah.teks.value.trim(), selesai: beresLangkah.checked };
-  if (baru.teks === "") return isianLangkah.teks.focus();
-  if (isianLangkah.jam.value !== "") baru.jam = isianLangkah.jam.value;
-  if (isianLangkah.catatan.value.trim() !== "") baru.catatan = isianLangkah.catatan.value.trim();
-  daftar[nomor] = baru;
-  if (await simpanSubtugas(id, daftar)) dialogLangkah.close();
-});
-
-document.getElementById("btnHapusLangkah").addEventListener("click", async () => {
-  if (langkahMasihAda() && await hapusSubtugas(langkahDibuka.id, langkahDibuka.nomor)) dialogLangkah.close();
-});
-document.getElementById("btnTutupLangkah").addEventListener("click", () => dialogLangkah.close());
-
-// Membuat bagian "Langkah" di bawah kartu tugas
-function buatBagianSubtugas(t) {
-  const daftar = ambilSubtugas(t.id);
-  const bisaDiubah = !t.selesai && !diSampah(t);
-  const terbuka = langkahTerbuka[t.id] === true;
-  const jumlahSelesai = daftar.filter((s) => s.selesai).length;
-
-  const bagian = buatElemen("div", "subtugas", "");
-  if (daftar.length === 0 && !bisaDiubah) return bagian;   // tidak ada yang perlu ditampilkan
-
-  // Tombol buka / tutup
-  let teksTombol = "+ Langkah";
-  if (daftar.length > 0) {
-    teksTombol = "Langkah " + jumlahSelesai + "/" + daftar.length;
-  }
-  const tombol = buatElemen("button", "subtugas-tombol", teksTombol);
-  tombol.type = "button";
-  tombol.dataset.fokus = "tombol-" + t.id;
-  tombol.setAttribute("aria-expanded", terbuka);
-  tombol.addEventListener("click", () => {
-    langkahTerbuka[t.id] = !terbuka;
-    render();
-  });
-  bagian.appendChild(tombol);
-
-  // Garis progres kecil
-  if (daftar.length > 0) {
-    const garis = buatElemen("span", "subtugas-garis", "");
-    const isiGaris = buatElemen("span", "", "");
-    isiGaris.style.width = (jumlahSelesai / daftar.length * 100) + "%";
-    garis.appendChild(isiGaris);
-    bagian.appendChild(garis);
-  }
-
-  if (!terbuka) return bagian;
-
-  // Daftar langkah
-  const ul = buatElemen("ul", "", "");
-  daftar.forEach((s, nomor) => {
-    const li = buatElemen("li", s.selesai ? "beres" : "", "");
-
-    const centang = document.createElement("input");
-    centang.type = "checkbox";
-    centang.checked = s.selesai;
-    centang.disabled = !bisaDiubah;
-    centang.dataset.fokus = "centang-" + t.id + "-" + nomor;
-    centang.setAttribute("aria-label", s.teks);
-    centang.addEventListener("change", () => centangSubtugas(t.id, nomor));
-    li.appendChild(centang);
-
-    // Nama langkah: ketuk untuk membuka kartu detailnya
-    const detail = buatElemen("button", "subtugas-detail", "");
-    detail.type = "button";
-    detail.dataset.fokus = "langkah-" + t.id + "-" + nomor;
-    detail.appendChild(buatElemen("span", "", s.teks));
-    const keterangan = [s.jam ? formatJam(s.jam) : "", s.catatan || ""].filter(Boolean).join(" · ");
-    if (keterangan !== "") detail.appendChild(buatElemen("small", "", keterangan));
-    detail.addEventListener("click", () => bukaLangkah(t.id, nomor));
-    li.appendChild(detail);
-
-    if (bisaDiubah) {
-      const btnBuang = buatElemen("button", "subtugas-hapus", "✕");
-      btnBuang.type = "button";
-      btnBuang.setAttribute("aria-label", "Hapus langkah " + s.teks);
-      btnBuang.addEventListener("click", () => hapusSubtugas(t.id, nomor));
-      li.appendChild(btnBuang);
-    }
-    ul.appendChild(li);
-  });
-  bagian.appendChild(ul);
-
-  // Form tambah langkah
-  if (bisaDiubah) {
-    const form = buatElemen("form", "subtugas-form", "");
-    const input = document.createElement("input");
-    input.type = "text";
-    input.maxLength = 100;
-    input.placeholder = "Tambah langkah, lalu Enter";
-    input.setAttribute("aria-label", "Langkah baru untuk " + t.judul);
-    input.value = ketikanLangkah[t.id] || "";
-    input.dataset.fokus = "input-" + t.id;
-    input.addEventListener("input", () => { ketikanLangkah[t.id] = input.value; });
-
-    form.appendChild(input);
-    form.appendChild(buatElemen("button", "btn-kecil btn-edit", "Tambah"));
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      input.focus();                    // siap mengetik langkah berikutnya
-      tambahSubtugas(t.id);
-    });
-    bagian.appendChild(form);
-  }
-  return bagian;
-}
-
-// Daftar digambar ulang setiap data berubah, jadi kursor perlu dikembalikan
-// ke elemen yang sama (ditandai dengan data-fokus) agar bisa terus mengetik.
-function kembalikanFokus(kunci) {
-  if (!kunci) return;
-  const elemen = daftarTugas.querySelector("[data-fokus=\"" + kunci + "\"]");
-  if (elemen !== null) {
-    elemen.focus({ preventScroll: true });
-  }
-}
-
 // =========================================================
-// 7. CARI + FILTER + URUTKAN
+// 7. PINDAH TEMPAT — kartu yang diseret di papan dan kalender
 // =========================================================
-function ambilTugasTerfilter() {
-  const hasil = semuaTugas.filter(lolosFilter);
-  hasil.sort((a, b) => (dikelompokkan() ? kelompok(a) - kelompok(b) : 0) || bandingkan(a, b));
-  return hasil;
-}
-
-// Daftar yang diurutkan menurut deadline dibagi menjadi kelompok ini
-const KELOMPOK = ["Terlambat", "Hari ini", "Berikutnya", "Tanpa deadline", "Selesai"];
-
-function dikelompokkan() {
-  return tampilan === "daftar" && urutkan.value === "deadline" && filterStatus.value !== "sampah";
-}
-
-function kelompok(t) {
-  if (t.selesai) return 4;
-  if (cekTerlambat(t)) return 0;
-  if (!t.deadline) return 3;
-  return t.deadline === hariIni ? 1 : 2;
-}
-
-// Di daftar biasa, tugas selesai disimpan di balik tombol "Lihat tugas selesai"
-function sembunyikanSelesai() {
-  return tampilan === "daftar" && filterStatus.value === "semua" && inputCari.value.trim() === "";
-}
-
-// Mengembalikan true jika tugas boleh ditampilkan
-function lolosFilter(t) {
-  // 1. Cari berdasarkan judul
-  const kataCari = inputCari.value.toLowerCase().trim();
-  if (!t.judul.toLowerCase().includes(kataCari)) {
-    return false;
-  }
-
-  // 2. Sampah: jika memilih "Sampah" tampilkan HANYA tugas di sampah,
-  //    selain itu tugas di sampah disembunyikan
-  if (filterStatus.value === "sampah") {
-    return diSampah(t);
-  }
-  if (diSampah(t)) {
-    return false;
-  }
-
-  // 3. Filter status
-  if (t.selesai && sembunyikanSelesai()) {
-    return false;
-  }
-  if (filterStatus.value === "selesai" && t.selesai === false) {
-    return false;
-  }
-  if (filterStatus.value === "belum" && t.selesai === true) {
-    return false;
-  }
-  if (filterStatus.value === "dikerjakan" && !sedangDikerjakan(t)) {
-    return false;
-  }
-
-  // 4. Filter kategori
-  if (filterKategori.value !== "semua" && t.kategori !== filterKategori.value) {
-    return false;
-  }
-
-  return true;
-}
-
-// Aturan urutan. Hasil negatif = a di atas b, positif = b di atas a.
-function bandingkan(a, b) {
-  // 1. Tugas belum selesai selalu di atas tugas selesai
-  if (a.selesai !== b.selesai) {
-    if (a.selesai) {
-      return 1;
-    } else {
-      return -1;
-    }
-  }
-
-  // 2. Tugas yang sedang dikerjakan di atas tugas lain yang belum selesai
-  if (sedangDikerjakan(a) !== sedangDikerjakan(b)) {
-    if (sedangDikerjakan(a)) {
-      return -1;
-    } else {
-      return 1;
-    }
-  }
-
-  // 3. Sesuai pilihan "Urutkan"
-  let selisih = 0;
-  if (urutkan.value === "terbaru") {
-    selisih = b.dibuat - a.dibuat;
-  } else if (urutkan.value === "terlama") {
-    selisih = a.dibuat - b.dibuat;
-  } else if (urutkan.value === "prioritas") {
-    selisih = NILAI_PRIORITAS[a.prioritas] - NILAI_PRIORITAS[b.prioritas];
-  } else {
-    selisih = bandingkanWaktu(a, b);   // deadline terdekat di atas
-  }
-
-  if (selisih !== 0) {
-    return selisih;
-  }
-
-  // 4. Jika masih seri → yang dibuat duluan di atas
-  return a.dibuat - b.dibuat;
-}
-
-// Setiap cari/filter/urutkan berubah → kembali ke halaman 1 lalu tampilkan ulang
-function gantiFilter() {
-  halaman = 1;
-  render();
-}
-
-inputCari.addEventListener("input", gantiFilter);
-filterStatus.addEventListener("change", gantiFilter);
-filterKategori.addEventListener("change", gantiFilter);
-urutkan.addEventListener("change", gantiFilter);
-
-// Tombol "Cari": membuka baris cari & saring. Ditutup lagi = pencarian dan saringan dihapus.
-const btnCari = document.getElementById("btnCari");
-
-function aturToolbar(buka) {
-  document.getElementById("toolbar").classList.toggle("tersembunyi", !buka);
-  btnCari.setAttribute("aria-expanded", buka);
-  btnCari.textContent = buka ? "Tutup" : "Cari";
-}
-
-btnCari.addEventListener("click", () => {
-  const buka = btnCari.getAttribute("aria-expanded") === "false";
-  aturToolbar(buka);
-  if (buka) {
-    inputCari.focus();
-  } else {
-    hapusFilter();
-  }
-});
-
-// =========================================================
-// 8. STATISTIK
-// =========================================================
-function hitungStatistik() {
-  // Tugas di sampah tidak dihitung
-  const tugasAktif = semuaTugas.filter((t) => !diSampah(t));
-  const jumlahSampah = semuaTugas.length - tugasAktif.length;
-
-  const total     = tugasAktif.length;
-  const selesai   = tugasAktif.filter((t) => t.selesai).length;
-  const belum     = total - selesai;
-  const terlambat = tugasAktif.filter(cekTerlambat).length;
-
-  // Tampilkan jumlah isi sampah di dropdown, contoh: "🗑 Sampah (3)"
-  document.getElementById("opsiSampah").textContent = "🗑 Sampah (" + jumlahSampah + ")";
-
-  jumlahTerlambat = terlambat;
-
-  let persen = 0;
-  if (total > 0) {
-    persen = Math.round((selesai / total) * 100);
-  }
-
-  ubahAngka("persenText", persen, "%");
-
-  aturMatahari(persen);
-  aturLencana(tugasAktif.filter((t) => !t.selesai && t.deadline && t.deadline <= hariIni).length);
-  document.getElementById("ringkasTeks").textContent = buatRingkasan(total, belum, terlambat);
-}
-
-// Kalimat di bawah sapaan
-function buatRingkasan(total, belum, terlambat) {
-  if (total === 0) return "Belum ada tugas. Tambahkan satu untuk memulai hari.";
-  if (belum === 0) return "Semua tugas selesai. Waktunya istirahat.";
-  if (terlambat > 0) {
-    return belum + " tugas belum selesai, " + terlambat + " di antaranya terlambat.";
-  }
-  return belum + " tugas belum selesai, tidak ada yang terlambat.";
-}
-
-// Letakkan matahari di jalurnya: 0% = kaki bukit, 100% = puncak langit.
-// Jalurnya seperempat lingkaran, jadi letaknya dihitung dengan cos dan sin.
-function aturMatahari(persen) {
-  const sudut = (persen / 100) * (Math.PI / 2);   // 0 sampai 90 derajat
-  const jalur = document.getElementById("jalur");
-  jalur.style.setProperty("--naik-x", 1 - Math.cos(sudut));
-  jalur.style.setProperty("--naik-y", Math.sin(sudut));
-  jalur.setAttribute("aria-valuenow", persen);
-}
-
-// Angka berjalan dari nilai lama ke nilai baru, contoh: 25% → 50%
-function ubahAngka(id, nilaiBaru, akhiran) {
-  const elemen = document.getElementById(id);
-  const nilaiLama = Number(elemen.dataset.nilai || 0);
-  if (elemen.dataset.nilai === String(nilaiBaru)) return;   // tidak berubah
-  elemen.dataset.nilai = nilaiBaru;
-
-  // tab tidak terlihat atau animasi dimatikan → langsung tulis angkanya
-  if (document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    elemen.textContent = nilaiBaru + akhiran;
-    return;
-  }
-
-  const LAMA = 700;   // milidetik
-  const mulai = performance.now();
-
-  function langkah(sekarang) {
-    if (elemen.dataset.nilai !== String(nilaiBaru)) return;   // sudah ada nilai yang lebih baru
-    const bagian = Math.min((sekarang - mulai) / LAMA, 1);    // 0 = mulai, 1 = selesai
-    elemen.textContent = Math.round(nilaiLama + (nilaiBaru - nilaiLama) * bagian) + akhiran;
-    if (bagian < 1) {
-      requestAnimationFrame(langkah);
-    }
-  }
-  requestAnimationFrame(langkah);
-}
-
-// Terlambat = belum selesai, punya deadline, dan deadline (beserta jamnya) sudah lewat
-function cekTerlambat(t) {
-  if (t.selesai) return false;
-  return sudahLewat(t, new Date());
-}
-
-// Tugas yang punya jam bisa menjadi terlambat selagi halaman terbuka → periksa tiap menit
-let jumlahTerlambat = 0;
-setInterval(() => {
-  const jumlah = semuaTugas.filter((t) => cekTerlambat(t) && !diSampah(t)).length;
-  if (!document.hidden && jumlah !== jumlahTerlambat) render();
-}, 60 * 1000);
-
-// =========================================================
-// 9. TAMPILKAN DAFTAR TUGAS + PAGINASI
-// =========================================================
-function render() {
-  hitungStatistik();
-  kekurangan = hitungKekurangan(semuaTugas, kantong);
-
-  const list = ambilTugasTerfilter();
-  const fokusLama = document.activeElement.dataset.fokus;   // elemen yang sedang dipakai
-  const posisiLama = catatPosisi();   // letak kartu sebelum daftar digambar ulang
-  const diSampahSekarang = filterStatus.value === "sampah";   // Sampah selalu memakai tampilan daftar
-  const pakaiPapan = tampilan === "papan" && !diSampahSekarang && list.length > 0;
-  const pakaiKalender = tampilan === "kalender" && !diSampahSekarang;
-  daftarTugas.innerHTML = "";
-  daftarTugas.classList.toggle("papan", pakaiPapan);
-  paginasi.innerHTML = "";
-
-  // Tampilan kalender (tetap digambar walau kosong, supaya bisa menambah tugas dari tanggal)
-  if (pakaiKalender) {
-    infoJumlah.textContent = jumlahDiBulan(list) + " deadline bulan ini";
-    gambarKalender(daftarTugas, list, aksiKalender);
-    geserDariPosisiLama(posisiLama);
-    kembalikanFokus(fokusLama);
-    return;
-  }
-
-  // Jika tidak ada tugas yang bisa ditampilkan
-  if (list.length === 0) {
-    infoJumlah.textContent = "0 tugas";
-    daftarTugas.appendChild(pilihTampilanKosong());
-    tambahTombolSelesai();
-    return;
-  }
-
-  // Tampilan papan
-  if (pakaiPapan) {
-    infoJumlah.textContent = list.length + " tugas";
-    gambarPapan(list);
-    geserDariPosisiLama(posisiLama);
-    kembalikanFokus(fokusLama);
-    return;
-  }
-
-  // Paginasi: hitung jumlah halaman
-  const totalHalaman = Math.ceil(list.length / PER_HALAMAN);   // 12 tugas → 3 halaman
-  if (halaman > totalHalaman) {
-    halaman = totalHalaman;   // misal setelah tugas terakhir di halaman dihapus
-  }
-
-  // Ambil tugas untuk halaman ini saja
-  const awal = (halaman - 1) * PER_HALAMAN;                // hal 1 → 0, hal 2 → 5, hal 3 → 10
-  const potongan = list.slice(awal, awal + PER_HALAMAN);
-
-  infoJumlah.textContent = list.length + " tugas";
-
-  let kelompokTerakhir = null;
-  potongan.forEach((t) => {
-    if (dikelompokkan() && kelompok(t) !== kelompokTerakhir) {
-      kelompokTerakhir = kelompok(t);
-      daftarTugas.appendChild(buatElemen("h3", "kelompok kelompok-" + kelompokTerakhir, KELOMPOK[kelompokTerakhir]));
-    }
-    daftarTugas.appendChild(buatItemTugas(t));
-  });
-  tambahTombolSelesai();
-  geserDariPosisiLama(posisiLama);
-  kembalikanFokus(fokusLama);
-
-  if (totalHalaman > 1) {
-    buatPaginasi(totalHalaman);
-  }
-}
-
-function tambahTombolSelesai() {
-  const jumlah = semuaTugas.filter((t) => t.selesai && !diSampah(t)).length;
-  if (jumlah === 0 || !sembunyikanSelesai()) return;
-  const tombol = buatElemen("button", "btn-kecil btn-edit lihat-selesai", "Lihat " + jumlah + " tugas selesai");
-  tombol.addEventListener("click", () => {
-    filterStatus.value = "selesai";
-    aturToolbar(true);
-    gantiFilter();
-  });
-  daftarTugas.appendChild(tombol);
-}
-
-// ---------------- 9a. Tampilan daftar kosong ----------------
-// Ada empat keadaan: sampah kosong, belum punya tugas, semua selesai, dan filter tidak cocok
-function pilihTampilanKosong() {
-  const jumlahSampah = semuaTugas.filter(diSampah).length;
-  const jumlahAktif  = semuaTugas.length - jumlahSampah;
-
-  if (filterStatus.value === "sampah" && jumlahSampah === 0) {
-    return buatTampilanKosong("gambarSampahKosong", "Sampah kosong",
-      "Tugas yang kamu hapus akan tersimpan di sini dan bisa dipulihkan.", "", null);
-  }
-
-  if (filterStatus.value !== "sampah" && jumlahAktif === 0) {
-    return buatTampilanKosong("gambarBelumAda", "Belum ada tugas",
-      "Catat satu tugas dulu, sekecil apa pun. Sisanya akan menyusul.",
-      "Tulis tugas pertama", bukaForm);
-  }
-
-  if (sembunyikanSelesai() && filterKategori.value === "semua") {
-    return buatTampilanKosong("gambarBelumAda", "Semua tugas selesai",
-      "Tidak ada yang perlu dikerjakan sekarang.", "", null);
-  }
-
-  return buatTampilanKosong("gambarTidakCocok", "Tidak ada yang cocok",
-    "Coba kata lain, atau hapus pencarian dan filter yang sedang dipakai.",
-    "Hapus filter", hapusFilter);
-}
-
-// Menyusun ilustrasi + judul + pesan + tombol (tombol dilewati jika aksi = null)
-function buatTampilanKosong(idGambar, judul, pesan, teksTombol, aksi) {
-  const kotak = buatElemen("div", "kosong", "");
-  const gambar = document.getElementById(idGambar);
-  kotak.appendChild(gambar.content.cloneNode(true));   // salin isi <template>
-  kotak.appendChild(buatElemen("h3", "", judul));
-  kotak.appendChild(buatElemen("p", "", pesan));
-
-  if (aksi !== null) {
-    const tombol = buatElemen("button", "btn btn-ghost", teksTombol);
-    tombol.addEventListener("click", aksi);
-    kotak.appendChild(tombol);
-  }
-  return kotak;
-}
-
-// Kembalikan pencarian dan filter ke keadaan awal
-function hapusFilter() {
-  inputCari.value = "";
-  filterStatus.value = "semua";
-  filterKategori.value = "semua";
-  gantiFilter();
-}
-
-// ---------------- 9c. Papan Kanban ----------------
-const KOLOM = [
-  { status: "belum",      judul: "Belum" },
-  { status: "dikerjakan", judul: "Dikerjakan" },
-  { status: "selesai",    judul: "Selesai" }
-];
-
-// Status tugas dalam satu kata, sesuai nama kolom
-function statusTugas(t) {
+// Status tugas dalam satu kata, sesuai nama kolom di papan
+export function statusTugas(t) {
   if (t.selesai) return "selesai";
   if (sedangDikerjakan(t)) return "dikerjakan";
   return "belum";
 }
 
-function gambarPapan(list) {
-  KOLOM.forEach((k) => {
-    const isiKolom = list.filter((t) => statusTugas(t) === k.status);
-
-    const kolom = buatElemen("section", "kolom kolom-" + k.status, "");
-    kolom.setAttribute("aria-label", k.judul);
-    const kepala = buatElemen("div", "kolom-judul", k.judul);
-    kepala.appendChild(buatElemen("span", "", isiKolom.length));
-    kolom.appendChild(kepala);
-
-    isiKolom.forEach((t) => {
-      const kartu = buatItemTugas(t);
-      kartu.draggable = true;
-      kartu.addEventListener("dragstart", (e) => {
-        e.dataTransfer.setData("text/plain", t.id);   // titipkan ID tugas yang diseret
-        e.dataTransfer.effectAllowed = "move";
-        kartu.classList.add("diseret");
-      });
-      kartu.addEventListener("dragend", () => kartu.classList.remove("diseret"));
-      kolom.appendChild(kartu);
-    });
-
-    if (isiKolom.length === 0) {
-      kolom.appendChild(buatElemen("p", "kolom-kosong", "Seret tugas ke sini"));
-    }
-
-    // preventDefault = memberi tahu browser bahwa kolom ini boleh menerima kartu
-    kolom.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      kolom.classList.add("sasaran");
-    });
-    kolom.addEventListener("dragleave", (e) => {
-      if (!kolom.contains(e.relatedTarget)) {
-        kolom.classList.remove("sasaran");
-      }
-    });
-    kolom.addEventListener("drop", (e) => {
-      e.preventDefault();
-      kolom.classList.remove("sasaran");
-      pindahStatus(e.dataTransfer.getData("text/plain"), k.status);
-    });
-
-    daftarTugas.appendChild(kolom);
-  });
-}
-
 // Kartu dijatuhkan ke kolom → simpan status barunya
-async function pindahStatus(id, statusBaru) {
+export async function pindahStatus(id, statusBaru) {
   const t = semuaTugas.find((tugas) => tugas.id === id);
   if (!t || statusTugas(t) === statusBaru) return;   // bukan tugas, atau kolomnya sama
 
@@ -1767,17 +1069,8 @@ async function pindahStatus(id, statusBaru) {
   }
 }
 
-// ---------------- 9d. Kalender (digambar oleh kalender.js) ----------------
-const aksiKalender = {
-  buatKartu: buatItemTugas,
-  edit: mulaiEdit,
-  gambarUlang: render,
-  pindahDeadline: pindahDeadline,
-  tambahDiTanggal: tambahDiTanggal
-};
-
 // Tugas dijatuhkan ke tanggal lain. tanggal = null → deadline dihapus
-async function pindahDeadline(id, tanggal) {
+export async function pindahDeadline(id, tanggal) {
   const t = semuaTugas.find((tugas) => tugas.id === id);
   if (!t || (t.deadline || null) === tanggal) return;   // bukan tugas, atau tanggalnya sama
   if (tanggal === null && berulang(t)) {
@@ -1803,49 +1096,9 @@ async function pindahDeadline(id, tanggal) {
   }
 }
 
-function tambahDiTanggal(tanggal) {
-  resetForm();
-  inputDeadline.value = tanggal;
-  bukaForm();
-}
-
-// ---------------- 9e. Pilihan tampilan: Daftar | Papan | Kalender ----------------
-const TOMBOL_TAMPILAN = {
-  daftar: document.getElementById("btnDaftar"),
-  papan: document.getElementById("btnPapan"),
-  kalender: document.getElementById("btnKalender")
-};
-
-// Ganti tampilan dan ingat pilihannya di browser
-function pasangTampilan(pilihan) {
-  tampilan = pilihan;
-  for (const nama in TOMBOL_TAMPILAN) {
-    TOMBOL_TAMPILAN[nama].setAttribute("aria-pressed", nama === pilihan);
-  }
-  document.querySelector(".pilih-tampilan").style.setProperty("--pilihan", Object.keys(TOMBOL_TAMPILAN).indexOf(pilihan));
-  try {
-    localStorage.setItem("tampilan", pilihan);
-  } catch (err) {
-    // tidak bisa disimpan → tetap berganti untuk kunjungan ini
-  }
-}
-
-for (const nama in TOMBOL_TAMPILAN) {
-  TOMBOL_TAMPILAN[nama].addEventListener("click", () => {
-    pasangTampilan(nama);
-    render();
-  });
-}
-
-let tampilanTersimpan = null;
-try {
-  tampilanTersimpan = localStorage.getItem("tampilan");
-} catch (err) {
-  // penyimpanan browser diblokir → pakai tampilan daftar
-}
-pasangTampilan(tampilanTersimpan in TOMBOL_TAMPILAN ? tampilanTersimpan : "daftar");
-
-// ---------------- 9b. Animasi ----------------
+// =========================================================
+// 8. ANIMASI (dipasang ke kartunya oleh KartuTugas.jsx)
+// =========================================================
 const LAMA_ANIMASI = 700;   // milidetik, sama dengan animasi terlama di style.css bagian 10
 
 // Bandingkan data lama dan baru untuk tahu tugas mana yang perlu dianimasikan
@@ -1868,30 +1121,24 @@ function catatAnimasi(tugasLama) {
   });
 }
 
-// Pasang animasi ke kartu. Jika daftar digambar ulang saat animasi masih berjalan,
-// --mundur membuat animasi lanjut dari posisi terakhir, bukan mulai dari awal.
-function pasangAnimasi(item, id) {
+// Animasi yang sedang berjalan di satu kartu, atau null
+export function animasiKartu(id) {
   const animasi = animasiAktif[id];
-  if (!animasi) return;
-
-  const berjalan = Date.now() - animasi.mulai;
-  if (berjalan >= LAMA_ANIMASI) {
-    delete animasiAktif[id];   // sudah selesai
-    return;
-  }
-  item.classList.add(animasi.kelas);
-  item.style.setProperty("--mundur", "-" + berjalan + "ms");
+  return animasi && Date.now() - animasi.mulai < LAMA_ANIMASI ? animasi : null;
 }
 
 // Kartu menyusut dan menghilang. Data baru diubah setelah animasinya selesai.
-function animasiKeluar(id) {
-  const kartu = daftarTugas.querySelector("[data-id=\"" + id + "\"]");
-  if (kartu === null) return Promise.resolve();
+export const kartuKeluar = (id) => sedangKeluar[id] === true;
 
-  kartu.style.height = kartu.offsetHeight + "px";   // tinggi awal, supaya bisa menyusut ke 0
-  kartu.getBoundingClientRect();                    // paksa browser memakai tinggi awal dulu
-  kartu.classList.add("keluar");
+function animasiKeluar(id) {
+  sedangKeluar[id] = true;
+  penghubung.umumkan();
   return new Promise((lanjut) => setTimeout(lanjut, 300));
+}
+
+function munculkanLagi(id) {
+  delete sedangKeluar[id];
+  penghubung.umumkan();
 }
 
 // Titik tengah sebuah elemen di layar
@@ -1902,7 +1149,7 @@ function titikTengah(elemen) {
 
 // Titik kotak status pada kartu tugas (tempat pesawat kertas lepas landas)
 function ambilTitikTugas(id) {
-  const kotakStatus = daftarTugas.querySelector("[data-id=\"" + id + "\"] .cek");
+  const kotakStatus = document.querySelector("#daftarTugas [data-id=\"" + id + "\"] .cek");
   if (kotakStatus === null) return null;
   return titikTengah(kotakStatus);
 }
@@ -1918,212 +1165,4 @@ function kirimPesawat(titikAwal) {
   });
 }
 
-// Catat letak setiap kartu (dihitung dari pojok kiri atas daftar)
-function catatPosisi() {
-  const posisi = {};
-  const wadah = daftarTugas.getBoundingClientRect();
-  daftarTugas.querySelectorAll(".tugas").forEach((kartu) => {
-    const kotak = kartu.getBoundingClientRect();
-    posisi[kartu.dataset.id] = { x: kotak.left - wadah.left, y: kotak.top - wadah.top };
-  });
-  return posisi;
-}
-
-// Kartu yang berpindah urutan bergeser halus dari letak lama ke letak baru
-function geserDariPosisiLama(posisiLama) {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-  const posisiBaru = catatPosisi();
-  daftarTugas.querySelectorAll(".tugas").forEach((kartu) => {
-    const id = kartu.dataset.id;
-    if (posisiLama[id] === undefined || kartu.classList.contains("baru")) return;
-
-    const x = posisiLama[id].x - posisiBaru[id].x;
-    const y = posisiLama[id].y - posisiBaru[id].y;
-    if (Math.abs(x) < 1 && Math.abs(y) < 1) return;   // tidak berpindah
-
-    kartu.animate(
-      [{ transform: "translate(" + x + "px, " + y + "px)" }, { transform: "none" }],
-      { duration: 350, easing: "cubic-bezier(.2, .8, .3, 1)" }
-    );
-  });
-}
-
-// Tombol: « Sebelumnya | 1 2 3 | Berikutnya »
-function buatPaginasi(totalHalaman) {
-  // tombol Sebelumnya (nonaktif di halaman 1)
-  paginasi.appendChild(buatTombolHalaman("« Sebelumnya", halaman - 1, halaman === 1));
-
-  // tombol nomor halaman
-  for (let i = 1; i <= totalHalaman; i++) {
-    const tombol = buatTombolHalaman(i, i, false);
-    if (i === halaman) {
-      tombol.classList.add("aktif");
-    }
-    paginasi.appendChild(tombol);
-  }
-
-  // tombol Berikutnya (nonaktif di halaman terakhir)
-  paginasi.appendChild(buatTombolHalaman("Berikutnya »", halaman + 1, halaman === totalHalaman));
-}
-
-function buatTombolHalaman(teks, tujuan, nonaktif) {
-  const tombol = buatElemen("button", "btn-halaman", teks);
-  tombol.disabled = nonaktif;
-  tombol.addEventListener("click", () => {
-    halaman = tujuan;
-    render();
-    daftarTugas.scrollIntoView({ behavior: "smooth", block: "start" });
-  });
-  return tombol;
-}
-
-// Membuat satu kartu tugas
-function buatItemTugas(t) {
-  // Kartu
-  let kelasKartu = "tugas prioritas-" + t.prioritas;
-  if (t.selesai) {
-    kelasKartu = kelasKartu + " selesai";
-  }
-  if (diSampah(t)) {
-    kelasKartu = kelasKartu + " dihapus";
-  }
-  if (sedangDikerjakan(t)) {
-    kelasKartu = kelasKartu + " dikerjakan";
-  }
-  const item = buatElemen("div", kelasKartu, "");
-  item.dataset.id = t.id;        // dipakai untuk mencari kartu ini saat animasi
-  pasangAnimasi(item, t.id);
-
-  // Kotak centang: ketuk untuk menyelesaikan, ketuk lagi untuk membatalkan
-  const cek = buatElemen("button", "cek", t.selesai ? "✓" : "");
-  cek.type = "button";
-  cek.dataset.fokus = "cek-" + t.id;
-  cek.setAttribute("aria-label", (t.selesai ? "Batal selesai: " : "Tandai selesai: ") + t.judul);
-  cek.addEventListener("click", () => (t.selesai ? batalSelesai(t.id) : tandaiSelesai(t.id)));
-
-  // Isi: judul dan keterangan singkat. Ketuk untuk membuka rinciannya.
-  const terbuka = kartuTerbuka === t.id || diSampah(t);
-  const isi = buatElemen("div", "tugas-isi", "");
-  isi.appendChild(buatElemen("h3", "", t.judul));
-  if (!diSampah(t)) {
-    const bukaTutup = () => {
-      kartuTerbuka = terbuka ? null : t.id;
-      render();
-    };
-    isi.classList.add("bisa-diklik");
-    isi.tabIndex = 0;                         // bisa dipilih dengan tombol Tab
-    isi.dataset.fokus = "kartu-" + t.id;
-    isi.setAttribute("role", "button");
-    isi.setAttribute("aria-expanded", terbuka);
-    isi.addEventListener("click", bukaTutup);
-    isi.addEventListener("keydown", (e) => {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      e.preventDefault();
-      bukaTutup();
-    });
-  }
-  if (terbuka && t.deskripsi) {
-    isi.appendChild(buatElemen("p", "desk", t.deskripsi));
-  }
-
-  // Keterangan yang selalu terlihat: hanya yang penting
-  const badges = buatElemen("div", "badges", "");
-  const terlambat = cekTerlambat(t);
-  if (sedangDikerjakan(t)) {
-    badges.appendChild(buatBadge("Sedang dikerjakan", "progres"));
-  }
-  if (t.deadline) {
-    const waktu = formatWaktuDekat(t, new Date());
-    // di daftar berkelompok, "Terlambat" sudah tertulis di judul kelompoknya
-    badges.appendChild(buatBadge((terlambat && !dikelompokkan() ? "Terlambat: " : "") + waktu, terlambat ? "lewat" : ""));
-  }
-  if (t.prioritas === "tinggi" && !t.selesai) {
-    badges.appendChild(buatBadge("Prioritas tinggi", "tinggi"));
-  }
-  if (kekurangan[t.id]) {
-    badges.appendChild(buatBadge("Modal kurang " + rupiahLayar(kekurangan[t.id]), "merah"));
-  }
-  const langkah = ambilSubtugas(t.id);
-  if (langkah.length > 0 && !terbuka) {
-    badges.appendChild(buatBadge("Langkah " + langkah.filter((l) => l.selesai).length + "/" + langkah.length, ""));
-  }
-
-  // Sisanya hanya saat kartunya dibuka
-  if (terbuka) {
-    if (t.prioritas !== "tinggi" || t.selesai) {
-      badges.appendChild(buatBadge("Prioritas " + t.prioritas, t.prioritas));
-    }
-    badges.appendChild(buatBadge(t.kategori, ""));
-    // tanggal lengkap, jika di atas baru tertulis "Besok" atau nama hari
-    if (t.deadline && !formatWaktuDekat(t, new Date()).startsWith(formatTanggal(t.deadline))) {
-      badges.appendChild(buatBadge("📅 " + formatTanggal(t.deadline), ""));
-    }
-    if (t.modal > 0) {
-      const k = cariKantong(t.modalKantong);
-      badges.appendChild(buatBadge("💰 " + rupiahLayar(t.modal) + (k ? " dari " + k.nama : ""), ""));
-    }
-    if (berulang(t) && t.deadline) {
-      badges.appendChild(buatBadge("🔁 " + teksUlang(t), ""));
-    }
-  }
-  if (badges.children.length > 0) isi.appendChild(badges);
-
-  item.appendChild(cek);
-  item.appendChild(isi);
-  if (!terbuka) return item;
-  item.classList.add("terbuka");
-
-  // Tombol aksi
-  const aksi = buatElemen("div", "aksi", "");
-
-  if (diSampah(t)) {
-    // Di sampah: Pulihkan & Hapus Permanen
-    const btnPulihkan = buatElemen("button", "btn-kecil btn-pulihkan", "Pulihkan");
-    btnPulihkan.addEventListener("click", () => pulihkanTugas(t.id));
-
-    const btnPermanen = buatElemen("button", "btn-kecil btn-hapus", "Hapus Permanen");
-    btnPermanen.addEventListener("click", () => hapusPermanen(t.id));
-
-    aksi.appendChild(btnPulihkan);
-    aksi.appendChild(btnPermanen);
-  } else {
-    if (!t.selesai) {
-      const btnMulai = buatElemen("button", "btn-kecil btn-edit", sedangDikerjakan(t) ? "Berhenti" : "Mulai");
-      btnMulai.addEventListener("click", () => toggleDikerjakan(t.id, sedangDikerjakan(t)));
-      aksi.appendChild(btnMulai);
-
-      const btnFokus = buatElemen("button", "btn-kecil btn-edit", "Fokus");
-      btnFokus.setAttribute("aria-label", "Mode fokus untuk " + t.judul);
-      btnFokus.addEventListener("click", () => bukaFokus(t));
-      aksi.appendChild(btnFokus);
-    }
-
-    // Tugas yang sudah selesai: bisa dibatalkan jika salah tandai
-    if (t.selesai) {
-      const btnBatalSelesai = buatElemen("button", "btn-kecil btn-batal-selesai", "Batal selesai");
-      btnBatalSelesai.addEventListener("click", () => batalSelesai(t.id));
-      aksi.appendChild(btnBatalSelesai);
-    }
-
-    // Tugas biasa: Edit & Hapus (pindah ke sampah)
-    const btnEdit = buatElemen("button", "btn-kecil btn-edit", "Edit");
-    btnEdit.addEventListener("click", () => mulaiEdit(t.id));
-
-    const btnHapus = buatElemen("button", "btn-kecil btn-hapus", "Hapus");
-    btnHapus.addEventListener("click", () => hapusTugas(t.id));
-
-    aksi.appendChild(btnEdit);
-    aksi.appendChild(btnHapus);
-  }
-
-  item.appendChild(buatBagianSubtugas(t));
-  item.appendChild(aksi);
-  return item;
-}
-
-function buatBadge(teks, kelas) {
-  return buatElemen("span", "badge " + kelas, teks);
-}
-
-siapkanSensor(render);
+siapkanSensor(penghubung.umumkan);

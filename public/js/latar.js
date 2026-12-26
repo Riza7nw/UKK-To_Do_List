@@ -499,6 +499,8 @@ function gambarLatar() {
       `<i style="left:${kiri}%; width:${besar}px; height:${besar}px; animation-duration:${lama}s; animation-delay:-${jeda.toFixed(1)}s"></i>`)}</div>`;
 
   document.body.prepend(latar);
+  // Gambar awan baru diunduh setelah semua kode halaman selesai, supaya tidak memperlambat munculnya daftar tugas
+  document.addEventListener("DOMContentLoaded", () => latar.classList.add("awan-siap"));
 
   // Halaman login & daftar: matahari hiasan yang terbit saat halaman dibuka
   if (document.body.classList.contains("auth-page")) {

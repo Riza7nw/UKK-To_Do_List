@@ -8,6 +8,7 @@ import { adaDokumen, db } from "./firebase.js";
 import { cocokKata, cocokkanKantong, formatTanggal, kunciTanggal, tanyaYakin, waktuCatat } from "./bantu.js";
 import { bacaFilePindahan, bacaPersen, formatRupiah, pengaruh, periksaBatas, ringkasBulan } from "./uang.js";
 import { siapkanAsisten } from "./asisten.js";
+import { buatPenghubung } from "./penghubung.js";
 import { daftarkanAksi, daftarkanData } from "./obrolan.js";
 import { rupiahLayar, sedangDisensor, siapkanSensor } from "./sensor.js";
 import { PERIODE, bacaPeriode, belanjaPeriode } from "./minggu.js";
@@ -38,28 +39,11 @@ let berhentiRiwayat = null;      // penghenti onSnapshot riwayat yang lama
 // =========================================================
 // 0. HUBUNGAN DENGAN TAMPILAN
 // =========================================================
-const pendengar = new Set();
 let siap = false;                // sudah ada data yang termuat
-let formulir = { nama: null, isi: null, nomor: 0 };   // form yang terakhir diminta dibuka
-
-// aksi() dijalankan setiap ada yang berubah. Hasilnya fungsi untuk berhenti.
-export function pantau(aksi) {
-  pendengar.add(aksi);
-  return () => pendengar.delete(aksi);
-}
-
-function umumkan() {
-  pendengar.forEach((aksi) => aksi());
-}
-
-// nama = "uang", "kantong", "aset", "catatan", atau "level". Diingat di sini, jadi ketukan sebelum React siap tidak hilang.
-export function bukaFormulir(nama, isi = null) {
-  formulir = { nama, isi, nomor: formulir.nomor + 1 };
-  umumkan();
-}
+// Form yang bisa dibuka: "uang", "kantong", "aset", "catatan", atau "level"
+export const { pantau, umumkan, bukaFormulir, formulirDiminta } = buatPenghubung();
 
 export const sudahSiap = () => siap;
-export const formulirDiminta = () => formulir;
 export const semuaKantong = () => kantong;
 export const semuaTransaksi = () => transaksi;
 export const semuaTugas = () => tugas;

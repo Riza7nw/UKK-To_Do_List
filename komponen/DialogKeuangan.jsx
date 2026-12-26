@@ -5,7 +5,8 @@ import { DAFTAR_ASET, LEVEL, bacaUnit, formatUnit, nilaiUnit } from "../public/j
 import { formatTanggal, kunciTanggal } from "../public/js/bantu.js";
 import { bacaRupiah, formatRupiah } from "../public/js/uang.js";
 import Lama from "./Lama";
-import { saatKetikUang, tampilkanDialog, tulisAngka, useDiminta, useKeuangan } from "./useKeuangan";
+import PilihanKantong from "./PilihanKantong";
+import { saatKetikUang, tampilkanDialog, tulisAngka, useDiminta, useKeuangan } from "./useData";
 
 const hariIni = () => kunciTanggal(new Date());
 
@@ -20,11 +21,6 @@ export default function DialogKeuangan() {
       <DialogKantong uang={uang} />
     </>
   );
-}
-
-function PilihanKantong({ uang, kosong }) {
-  if (uang === null) return null;
-  return [<option key="" value="">{kosong}</option>, ...uang.semuaKantong().map((k) => <option key={k.id} value={k.id}>{k.ikon + " " + k.nama}</option>)];
 }
 
 // ---------------- Uang masuk, keluar, dan pindah ----------------
@@ -106,10 +102,10 @@ function DialogUang({ uang }) {
         <label htmlFor="jumlah">Jumlah (Rp)</label>{" "}
         <input type="text" id="jumlah" className="kolom-jumlah" inputMode="numeric" placeholder="0" autoComplete="off" onInput={saatKetikUang} />{" "}
         <label htmlFor="dariKantong" id="labelDari">{LABEL_DARI[jenis]}</label>{" "}
-        <select id="dariKantong"><PilihanKantong uang={uang} kosong="Pilih kantong" /></select>
+        <select id="dariKantong"><PilihanKantong modul={uang} kosong="Pilih kantong" /></select>
         <div id="barisKe" className={jenis === "pindah" ? undefined : "tersembunyi"}>
           <label htmlFor="keKantong">Ke kantong</label>{" "}
-          <select id="keKantong"><PilihanKantong uang={uang} kosong="Pilih kantong" /></select>
+          <select id="keKantong"><PilihanKantong modul={uang} kosong="Pilih kantong" /></select>
         </div>
         <label htmlFor="catatan">Catatan</label>{" "}
         <input type="text" id="catatan" maxLength={100} placeholder="Contoh: Makan siang" />{" "}
@@ -228,7 +224,7 @@ function FormAset({ uang, tanggal, jenis, setJenis, kode, setKode, tutup }) {
       <button type="button" id="btnSemuaAset" className={jual && punya > 0 ? "btn-kecil btn-edit" : "btn-kecil btn-edit tersembunyi"} onClick={jualSemua}>Jual semua</button>
       <p className="asisten-info">Isi salah satu, yang lain dihitung dari harga sekarang dan bisa kamu ubah.</p>
       <label htmlFor="kantongAset" id="labelKantongAset">{jual ? "Uangnya masuk ke" : "Dibayar dari"}</label>{" "}
-      <select id="kantongAset"><PilihanKantong uang={uang} kosong={jual ? "Tidak dicatat di kantong" : "Sudah punya, tidak mengurangi kantong"} /></select>{" "}
+      <select id="kantongAset"><PilihanKantong modul={uang} kosong={jual ? "Tidak dicatat di kantong" : "Sudah punya, tidak mengurangi kantong"} /></select>{" "}
       <label htmlFor="tanggalAset">Tanggal</label>{" "}
       <input type="date" id="tanggalAset" defaultValue={tanggal} />{" "}
       <button type="submit" id="btnSimpanAset" className="btn btn-primary btn-block" disabled={sibuk}>{jual ? "Jual" : "Simpan Aset"}</button>

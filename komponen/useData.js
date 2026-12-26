@@ -1,14 +1,17 @@
-// Penghubung komponen React dengan public/js/keuangan.js
+// Penghubung komponen React dengan data di public/js (app.js dan keuangan.js)
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { rapikanIsiUang } from "../public/js/bantu.js";
 
-// Isi modul keuangan.js, atau null selama belum termuat. Komponennya digambar ulang setiap datanya berubah.
-export function useKeuangan() {
+export const useTugas = () => useModul("/js/app.js");
+export const useKeuangan = () => useModul("/js/keuangan.js");
+
+// Isi modulnya, atau null selama belum termuat. Komponennya digambar ulang setiap datanya berubah.
+function useModul(alamat) {
   const [keadaan, setKeadaan] = useState({ modul: null });
   useEffect(() => {
     let berhenti = null;
     let dilepas = false;
-    import(/* turbopackIgnore: true */ "/js/keuangan.js").then((modul) => {
+    import(/* turbopackIgnore: true */ alamat).then((modul) => {
       if (dilepas) return;
       const perbarui = () => setKeadaan({ modul });
       berhenti = modul.pantau(perbarui);
@@ -18,7 +21,7 @@ export function useKeuangan() {
       dilepas = true;
       berhenti?.();
     };
-  }, []);
+  }, [alamat]);
   return keadaan.modul;
 }
 

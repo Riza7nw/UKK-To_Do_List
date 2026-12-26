@@ -405,6 +405,7 @@ option {
 [data-waktu="malam"] :is(.awan, .barisan-awan) { background-image: var(--malam); }
 [data-musim="hujan"] :is(.awan, .barisan-awan) { filter: grayscale(.6) brightness(.86); }
 .awan { opacity: 0; animation: awan-lewat 120s linear infinite; }
+.pemandangan:not(.awan-siap) :is(.awan, .barisan-awan) { background-image: none !important; }   /* lihat latar.js */
 .barisan-awan { --siang: url("../gambar/barisan-siang.webp"); --sore: url("../gambar/barisan-sore.webp"); --malam: url("../gambar/barisan-malam.webp");
   position: fixed; top: calc(var(--horison) - 142px); width: calc(100% + 600px); height: 110px; pointer-events: none;
   background-position: 0 0; background-repeat: repeat-x; background-size: 600px 110px; opacity: .8; animation: barisan-lewat 200s linear infinite; }
@@ -1518,7 +1519,7 @@ body.memuat .app {
 }
 
 /* Jalur matahari: seperempat lingkaran dari kaki bukit sampai puncak langit.
-   --naik-x dan --naik-y (0 sampai 1) diisi app.js sesuai persen tugas selesai. */
+   --naik-x dan --naik-y (0 sampai 1) diisi PanelTugas.jsx sesuai persen tugas selesai. */
 .jalur {
   position: absolute;
   z-index: -2;               /* di depan langit, di belakang bukit */
@@ -2157,7 +2158,7 @@ main[hidden] { display: none; }
   border-color: var(--tinta);
 }
 
-/* --- animasi (class-nya dipasang oleh app.js, bagian 9b) ---
+/* --- animasi (class-nya dipasang oleh KartuTugas.jsx) ---
    --mundur = berapa lama animasi sudah berjalan. Daftar digambar ulang setiap
    data berubah, jadi animasi perlu dilanjutkan, bukan diulang dari awal. */
 
@@ -2235,7 +2236,7 @@ main[hidden] { display: none; }
   background: var(--panel-fokus);
 }
 
-/* kapsul yang bergeser ke pilihan aktif (--pilihan diisi app.js: 0, 1, atau 2) */
+/* kapsul yang bergeser ke pilihan aktif (--pilihan diisi PanelTugas.jsx: 0, 1, atau 2) */
 .pilih-tampilan::before {
   content: "";
   position: absolute;

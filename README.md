@@ -62,6 +62,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── pages/           → halaman (Next.js): index = login, register = daftar, dashboard = halaman utama
 ├── komponen/         → isi halaman sebagai komponen React
 ├── komponen/Lama.jsx → bagian yang belum memakai React di browser, dikirim sebagai HTML jadi
+├── komponen/PanelTugas.jsx, KartuTugas.jsx, KalenderTugas.jsx, DialogTugas.jsx → panel dan formulir Tugas (React), datanya dari public/js/app.js
 ├── komponen/PanelStatistik.jsx → panel Statistik (React), datanya dari public/js/data-statistik.js
 ├── komponen/PanelKeuangan.jsx, DialogKeuangan.jsx → panel dan formulir Keuangan (React), datanya dari public/js/keuangan.js
 ├── pages/api/        → server: asisten AI dan pengirim pengingat
@@ -72,8 +73,8 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── public/js/sambutan.js → pop-up sambutan untuk pengguna baru
 ├── public/js/firebase.js → koneksi ke database
 ├── public/js/auth.js → logika login & daftar
-├── public/js/app.js → logika dashboard
-├── public/js/kalender.js → tampilan kalender
+├── public/js/app.js → data dan aturan Tugas, tanpa tampilan
+├── public/js/penghubung.js → penghubung data Tugas dan Keuangan dengan komponen React
 ├── public/keuangan.html, statistik.html → alamat lama, dialihkan ke dashboard.html
 ├── public/js/aset.js → hitungan aset, kekayaan, dan level
 ├── public/js/kekayaan.js → hitungan aset dan level di Keuangan

@@ -55,12 +55,8 @@
       try { localStorage.setItem("pasang-ditutup", "ya"); } catch (err) { /* tidak bisa disimpan */ }
     });
 
-    const dashboard = document.querySelector(".grid-utama, .grid-statistik");
-    if (dashboard) {
-      dashboard.before(kotak);
-    } else {
-      document.querySelector(".auth-card").appendChild(kotak);
-    }
+    // tempatPasang disediakan PanelTugas.jsx, karena React tidak boleh menemukan elemen asing di bagiannya
+    (document.getElementById("tempatPasang") || document.querySelector(".auth-card")).appendChild(kotak);
     return kotak;
   }
 

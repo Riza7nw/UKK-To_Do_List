@@ -9,7 +9,7 @@ const HALAMAN = ["index.html", "register.html", "dashboard.html"];
 const FILE_APLIKASI = [
   ...HALAMAN, "keuangan.html", "statistik.html", "css/style.css",
   "js/tema.js", "js/latar.js", "js/pasang.js", "js/akun.js", "js/firebase.js", "js/auth.js", "js/sambutan.js",
-  "js/panel.js", "js/app.js", "js/bantu.js", "js/kalender.js", "js/libur.js", "js/ulang.js", "js/pengingat.js", "js/kunci-notifikasi.js",
+  "js/panel.js", "js/app.js", "js/penghubung.js", "js/bantu.js", "js/libur.js", "js/ulang.js", "js/pengingat.js", "js/kunci-notifikasi.js",
   "js/umum.js", "js/uang.js", "js/sensor.js", "js/dompet.js", "js/keuangan.js", "js/kekayaan.js", "js/aset.js", "js/harga.js", "js/asisten.js", "js/obrolan.js", "js/lampiran.js", "js/simpan-lampiran.js", "js/suara.js", "js/gerak-obrolan.js", "js/pengaturan-obrolan.js", "js/minggu.js", "js/fokus.js", "js/dering.js", "js/data-statistik.js",
   "manifest.webmanifest", "ikon/ikon.svg", "ikon/ikon-180.png", "ikon/ikon-192.png"
 ];

@@ -1,5 +1,5 @@
 // =========================================================
-// bantu.js — fungsi kecil yang dipakai app.js dan kalender.js
+// bantu.js — fungsi kecil yang dipakai bersama
 // =========================================================
 
 // Akun yang dibuat sejak waktu ini harus memverifikasi email. Akun sebelumnya tetap bisa dipakai seperti biasa.
@@ -58,15 +58,6 @@ export function kunciTanggal(tanggal) {
   return tanggal.toLocaleDateString("en-CA");
 }
 
-// Isi dropdown dengan daftar kantong, tanpa menghilangkan pilihan yang sedang dipakai
-export function isiPilihanKantong(select, kantong, teksKosong) {
-  const dipilih = select.value;
-  select.innerHTML = "";
-  select.appendChild(new Option(teksKosong, ""));
-  kantong.forEach((k) => select.appendChild(new Option(k.ikon + " " + k.nama, k.id)));
-  if (kantong.some((k) => k.id === dipilih)) select.value = dipilih;
-}
-
 // Id kantong dari nama yang disebut ke asisten. Dicocokkan di sini supaya daftar kantong tidak
 // perlu dikirim ke AI. Tidak disebut dan kantongnya cuma satu → kantong itu. "" = harus dipilih sendiri.
 export function cocokkanKantong(nama, kantong) {
@@ -83,33 +74,9 @@ export function cocokKata(dicari, isi) {
 }
 
 // Kolom uang: beri titik ribuan selagi mengetik, "150000" → "150.000"
-export function rapikanKolomUang(input) {
-  input.addEventListener("input", () => rapikanIsiUang(input));
-}
-
 export function rapikanIsiUang(input) {
   const angka = input.value.replace(/\D/g, "").slice(0, 13);
   input.value = angka === "" ? "" : Number(angka).toLocaleString("id-ID");
-}
-
-// Kartu atau baris yang diketuk untuk menampilkan tombolnya. kunci dipakai untuk mengembalikan fokus.
-export function bisaDibuka(elemen, kunci, terbuka, aksi) {
-  elemen.classList.add("bisa-dibuka");
-  elemen.tabIndex = 0;
-  elemen.dataset.fokus = kunci;
-  elemen.setAttribute("role", "button");
-  elemen.setAttribute("aria-expanded", terbuka);
-  const jalankan = () => {
-    aksi();
-    const baru = document.querySelector("[data-fokus=\"" + kunci + "\"]");   // sudah digambar ulang
-    if (baru !== null) baru.focus({ preventScroll: true });
-  };
-  elemen.addEventListener("click", jalankan);
-  elemen.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    e.preventDefault();
-    jalankan();
-  });
 }
 
 // ---------------- Waktu tugas: field deadline "2026-11-20" dan jam "15:00" (boleh kosong) ----------------
@@ -132,6 +99,11 @@ export function sudahLewat(t, sekarang) {
   if (t.deadline !== hariIni || !t.jam) return t.deadline < hariIni;
   return t.jam < sekarang.toTimeString().slice(0, 5);   // "14:30"
 }
+
+// Status tugas. Tugas lama belum punya field "dihapus" dan "dikerjakan".
+export const diSampah = (t) => t.dihapus === true;
+export const sedangDikerjakan = (t) => t.dikerjakan === true && t.selesai === false;
+export const cekTerlambat = (t) => !t.selesai && sudahLewat(t, new Date());
 
 // Tanggal dekat dalam kata sehari-hari: "Kemarin", "Hari ini", "Besok", "Sabtu", atau "2 Jan 2027"
 export function formatWaktuDekat(t, sekarang) {
