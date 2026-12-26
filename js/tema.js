@@ -151,6 +151,12 @@ document.addEventListener("visibilitychange", periksaWaktu);
 
 pasangTema();
 
+// Garis fokus hanya tampil selama berpindah dengan tombol Tab, tidak saat mengetuk
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Tab") document.documentElement.classList.add("pakai-keyboard");
+});
+document.addEventListener("pointerdown", () => document.documentElement.classList.remove("pakai-keyboard"), true);
+
 document.addEventListener("DOMContentLoaded", () => {
   pasangTema();
   document.getElementById("btnTema").addEventListener("click", gantiTema);

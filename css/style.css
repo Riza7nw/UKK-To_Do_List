@@ -312,8 +312,10 @@ a {
   text-underline-offset: 3px;
 }
 
-/* Garis fokus saat memakai keyboard (tombol Tab) */
-:focus-visible {
+/* Garis fokus hanya untuk yang berpindah dengan tombol Tab (kelasnya dipasang tema.js). Ketukan dan klik tanpa garis. */
+html { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: none; }
+.pakai-keyboard :focus-visible {
   outline: 3px solid var(--tinta);
   outline-offset: 2px;
 }
@@ -1237,13 +1239,12 @@ input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--tinta);
   background: var(--panel);
 }
 
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
+.pakai-keyboard input:focus-visible,
+.pakai-keyboard select:focus-visible,
+.pakai-keyboard textarea:focus-visible {
   outline: 3px solid var(--tinta-muda);
   outline-offset: 0;
 }
@@ -1933,8 +1934,8 @@ main[hidden] { display: none; }
 
 /* satu kotak berisi tulisan, tombol bicara, dan tombol kirim: di obrolan, Tambah Tugas, dan Catat Uang */
 .kotak-tulis { display: flex; align-items: flex-end; margin-top: 8px; padding: 3px; border: 1px solid var(--tepi-input); border-radius: 26px; background: var(--panel-tipis); }
-.kotak-tulis:focus-within { border-color: var(--tinta); box-shadow: 0 0 0 1px var(--tinta); }
-.kotak-tulis textarea, .kotak-tulis textarea:focus { flex: 1; min-width: 0; min-height: 44px; max-height: 120px; margin: 0; padding: 10px 6px 10px 14px; border: 0; outline: 0; box-shadow: none; background: none; line-height: 24px; resize: none; field-sizing: content; scrollbar-width: none; }
+.pakai-keyboard .kotak-tulis:focus-within { border-color: var(--tinta); box-shadow: 0 0 0 1px var(--tinta); }
+.kotak-tulis textarea, .kotak-tulis textarea:focus, .pakai-keyboard .kotak-tulis textarea:focus-visible { flex: 1; min-width: 0; min-height: 44px; max-height: 120px; margin: 0; padding: 10px 6px 10px 14px; border: 0; outline: 0; box-shadow: none; background: none; line-height: 24px; resize: none; field-sizing: content; scrollbar-width: none; }
 .btn-bulat { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 4px solid transparent; border-radius: 50%; background: none; background-clip: padding-box; color: var(--teks-pudar); cursor: pointer; transition: background-color .2s ease, color .2s ease, opacity .2s ease; }
 .btn-bulat svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .btn-bulat[aria-pressed="true"] { background-color: var(--merah-muda); color: var(--merah); }
@@ -2875,7 +2876,7 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
 }
 
 .pilihan-jenis input:checked + span       { background: var(--tinta); color: var(--teks-tombol); }
-.pilihan-jenis input:focus-visible + span { outline: 3px solid var(--tinta-garis); outline-offset: 2px; }
+.pakai-keyboard .pilihan-jenis input:focus-visible + span { outline: 3px solid var(--tinta-garis); outline-offset: 2px; }
 
 #formUang .kolom-jumlah {
   font-size: 1.5rem !important;
