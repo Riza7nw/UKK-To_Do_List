@@ -117,8 +117,8 @@ test("obrolan: percakapan dirapikan, aksi diperiksa satu per satu", () => {
 
   for (const rusak of ["", '{"balasan": "terpot', "{}"]) assert.equal(bacaObrolan(rusak, KAMIS), null);
   const [penuh, ringkas] = [susunPerintahObrolan(KAMIS), susunPerintahObrolan(KAMIS, false)];
-  assert.ok(/Cara pakai TugasKu:/.test(penuh) && /"aksi": "aset"/.test(penuh) && !/perluPanduan/.test(penuh));
-  assert.ok(!/Cara pakai TugasKu:|"aksi": "aset"/.test(ringkas) && /"perluPanduan"/.test(ringkas) && ringkas.length < penuh.length * 0.85);
+  assert.ok(/CARA PAKAI:/.test(penuh) && /"aksi": "aset"/.test(penuh) && !/perluPanduan/.test(penuh));
+  assert.ok(!/CARA PAKAI:|"aksi": "aset"/.test(ringkas) && /"perluPanduan"/.test(ringkas) && ringkas.length < penuh.length * 0.85);
   for (const teks of ["gimana cara bikin kantong", "jual semua emasku", "beli bitcoin 100 ribu", "beli logam mulia 2 gram"]) assert.ok(perluLengkap("PESAN TERBARU:\n" + teks), teks);
   for (const teks of ["besok les jam 4", "tadi beli bensin 20 ribu", "hapus semua tugas yang selesai"]) assert.ok(!perluLengkap("PESAN TERBARU:\n" + teks), teks);
   assert.ok(mintaPanduan('{"aksi":[{"aksi":"perluPanduan"}]}') && mintaPanduan('{"balasan":"TugasKu belum bisa mencatat aset itu","aksi":[]}'));

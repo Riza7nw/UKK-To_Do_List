@@ -1,4 +1,4 @@
 {
   "crons": [{ "path": "/api/pengingat", "schedule": "0 23 * * *" }],
-  "functions": { "api/asisten.js": { "supportsCancellation": true } }
+  "functions": { "api/asisten.js": { "supportsCancellation": true, "includeFiles": "api/_pembaruan.txt" } }
 }

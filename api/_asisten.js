@@ -1,4 +1,5 @@
 // Bagian asisten AI yang tidak butuh internet, supaya bisa diuji (uji/asisten.test.js)
+import { readFileSync } from "node:fs";
 import { tanggalWIB } from "./_susun.js";
 
 export const MAKS_UCAPAN = 300;   // huruf
@@ -314,7 +315,7 @@ function periksaPengaturan(a) {
 const MAKS_BALASAN = 6000;   // huruf, cukup untuk panduan lengkap
 const PANJANG = 300;         // balasan di atas ini pasti penjelasan, bukan laporan "sudah dicatat"
 
-// Bahan untuk menjelaskan cara pakai. Perbarui jika fiturnya berubah, supaya AI tidak mengarang.
+// Bahan untuk menjelaskan cara pakai. Fitur baru masuk sendiri lewat PEMBARUAN; yang di sini diperbarui jika caranya perlu dijelaskan lebih rinci.
 const PANDUAN = `- Menu ada tiga: Tugas, Keuangan, Statistik. Tombol + menambah tugas, atau mencatat uang di menu Keuangan
 - Menambah tugas: isi judul, deadline, dan jam. "Detail lainnya" berisi pilihan tambahan seperti prioritas, kategori, modal, dan pengulangan. Bisa juga menulis atau mengucapkan satu kalimat di bagian atas form, lalu ketuk tombol panah untuk mengisi form
 - Tugas bisa dilihat sebagai daftar, papan (belum, dikerjakan, selesai), atau kalender. Di papan dan kalender, tugas bisa diseret. Kalender juga menampilkan tanggal merah, cuti bersama, dan hari peringatan. Tugas bisa dicari, disaring, diurutkan, dan dipecah menjadi langkah (subtugas). Tugas yang punya langkah baru bisa selesai setelah semua langkahnya dicentang. Ketuk nama langkah untuk melihat detailnya dan mengisi jam atau catatan
@@ -327,6 +328,7 @@ const PANDUAN = `- Menu ada tiga: Tugas, Keuangan, Statistik. Tombol + menambah 
 - Batas belanja harian, mingguan, bulanan, atau tahunan: tombol "Atur" di kartu Batas belanja pada menu Keuangan, dengan peringatan saat hampir habis dan saat terlewati
 - Aset: kripto, emas, dan mata uang asing dengan harga otomatis, untung rugi, dan level kekayaan
 - Tombol mata menutupi semua nominal uang
+- Tema terang, gelap, atau otomatis: tombol tema di pojok kanan atas, atau bilang ke asisten
 - Statistik: tugas selesai, uang masuk dan keluar, serta kekayaan per minggu
 - Asisten (tombol bintang): cerita atau bicara lewat 🎤, lalu langsung dikerjakan dan bisa dibatalkan. Asisten bisa mencatat, mengedit, dan menghapus tugas atau catatan uang, mengatur kantong, mencatat beli dan jual aset, mengatur batas belanja, tema, penutup nominal, pengingat, mode fokus, membuka halaman, dan keluar dari akun. Banyak data sekaligus juga bisa, misalnya "hapus semua tugas yang sudah selesai" atau "kosongkan sampah". Batasnya ${BATAS_PENGGUNA} pesan sehari
 - Membatalkan respons asisten: selama asisten berpikir atau menulis jawaban, tombol kirim berubah menjadi kotak ■. Ketuk untuk menghentikannya, lalu pesannya kembali ke kotak tulis supaya bisa diperbaiki. Berlaku juga saat mengisi form dari satu kalimat
@@ -334,9 +336,20 @@ const PANDUAN = `- Menu ada tiga: Tugas, Keuangan, Statistik. Tombol + menambah 
 - Asisten bisa menjawab dan memberi saran dari isi tugas dan catatan uang jika diizinkan. Izinnya bisa diubah dengan bilang "jangan lihat dataku" atau "boleh lihat dataku"
 - TugasKu bisa dipasang di HP sebagai aplikasi dan tetap terbuka tanpa internet, kecuali asisten`;
 
+// Dibuat otomatis dari catatan commit setiap kali web ditayangkan (alat/pembaruan.js)
+function bacaPembaruan() {
+  try {
+    return readFileSync(new URL("./_pembaruan.txt", import.meta.url), "utf8").trim();
+  } catch (err) {
+    return "";   // belum pernah dibuat, misalnya saat dijalankan di komputer
+  }
+}
+const PEMBARUAN = bacaPembaruan();
+export const banyakPembaruan = () => PEMBARUAN.split("\n").filter(Boolean).length;
+
 // Panduan dan aturan aset jarang dipakai, jadi hanya dikirim jika disinggung. Tiap kata yang dikirim ke AI dibayar.
 // Jika tebakan ini meleset, AI menjawab "perluPanduan" atau bilang belum bisa, dan pesannya ditanyakan ulang dengan perintah lengkap.
-const PERLU_LENGKAP = new RegExp("\\b(cara|gimana|gmn|bagaimana|fitur|panduan|tutorial|jelas|fungsi|kenapa|mengapa|bantu|menu|tombol|aplikasi|pakai|bisa apa|apa itu|apa aja|apa saja|respons?|jawaban(mu| kamu| ai)|stop|berhenti|suara|ngomong|sudah ada|udah ada|belum ada"
+const PERLU_LENGKAP = new RegExp("\\b(cara|gimana|gmn|bagaimana|fitur|panduan|tutorial|jelas|fungsi|kenapa|mengapa|bantu|menu|tombol|aplikasi|pakai|bisa apa|apa itu|apa aja|apa saja|respons?|jawaban(mu| kamu| ai)|stop|berhenti|suara|ngomong|sudah ada|udah ada|belum ada|update|pembaruan|versi"
   + "|aset|emas|logam mulia|gram\\b|antam|mata uang|kripto|crypto|koin|coin|bitcoin|btc|eth|valas|invest|dolar|dollar|usd|euro?\\b|yen|jpy|ringgit|myr|sgd|aud\\b|pound|gbp)", "i");
 export const mintaPanduan = (jawaban) => /"aksi"\s*:\s*"perluPanduan"/.test(jawaban) || TIDAK_BISA.test(jawaban);
 
@@ -358,7 +371,7 @@ const ATURAN_DATA = `- DATA PENGGUNA di awal pesan adalah isi aplikasi saat ini.
 - Untuk mengubah atau menghapus, pakai judul persis seperti di DATA. Jika tidak ada di DATA, tetap buat aksinya, aplikasi yang memeriksa.
 - Minta prioritas tugasnya diatur = satu ubahTugas untuk tiap tugas yang prioritasnya perlu berubah, menurut penilaianmu.`;
 
-export function susunPerintahObrolan(waktu, lengkap = true, adaData = false) {
+export function susunPerintahObrolan(waktu, lengkap = true, adaData = false, pembaruan = PEMBARUAN) {
   const jikaLengkap = (teks) => (lengkap ? teks : "");
   const aksiLain = lengkap ? AKSI_UBAH : AKSI_UBAH.replace(/^14\. .*$/m,
     `14. {"aksi": "perluPanduan"} = pesannya tentang membeli, menjual, atau memiliki kripto, emas, logam mulia, atau mata uang asing, atau menanyakan fitur dan cara pakai TugasKu. Cukup aksi ini saja, nanti kamu diberi petunjuknya`);
@@ -385,9 +398,14 @@ Rencana membeli sesuatu nanti adalah tugas (dengan modal jika harganya disebut),
 
 ${aksiLain}
 ${jikaLengkap(`
-Cara pakai TugasKu:
+${pembaruan && "FITUR TERBARU, semuanya sudah ada di TugasKu:\n" + pembaruan + "\n\n"}CARA PAKAI:
 ${PANDUAN}
-Petunjuk ini yang terbaru. Jika jawabanmu sebelumnya di percakapan berbeda, misalnya bilang fiturnya belum ada, ralat dan ikuti petunjuk ini. Ditanya apakah suatu fitur ada = jawab ada atau tidak, lalu langsung sebutkan caranya. Jangan menyuruh membaca petunjuk.
+
+Ditanya soal fitur ("ada ... ga", "bisa ... ga", "caranya gimana"):
+1. Cari dulu di FITUR TERBARU, lalu di CARA PAKAI dan daftar aksi. Cocokkan maksudnya, bukan katanya ("kirim ke teman" = "dibagikan"). Jika keduanya berbeda, FITUR TERBARU yang benar.
+2. Ketemu = jawab "ada", lalu sebutkan caranya persis seperti tertulis. Caranya tidak tertulis = bilang fiturnya ada, tetapi kamu belum tahu letak tombolnya.
+3. Tidak ketemu di mana pun = bilang belum ada.
+Jangan mengarang nama menu, tombol, langkah, atau syarat. Tidak ada menu "Pengaturan". Jangan menyuruh membaca petunjuk. Jika jawabanmu sebelumnya di percakapan berbeda dengan daftar ini, ralat.
 `)}
 Aturan:
 - Pahami MAKSUDNYA, bukan kata persisnya. Pesannya sering berupa bahasa gaul, singkatan, salah ketik, atau hasil rekaman suara yang berbelit dan mengulang. Baca juga percakapan sebelumnya, lalu pikirkan hasil akhir yang diinginkan sebelum menentukan aksinya.

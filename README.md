@@ -128,7 +128,7 @@ Keamanan dijaga oleh `firestore.rules`: setiap pengguna hanya bisa membaca dan m
 Website ini di-hosting di Vercel sebagai situs statis. Untuk deploy ulang setelah ada perubahan:
 
 ```bash
-npx vercel deploy --prod
+npm run tayang
 ```
 
 File yang tidak perlu ikut ke website publik (catatan belajar, planning, rules) didaftarkan di `.vercelignore`.

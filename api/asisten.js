@@ -10,7 +10,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import {
-  MAKS_UCAPAN, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, balasanSementara, catatPemakaian, obrolanJanggal, pakaiJatah, rapikanPercakapan,
+  MAKS_UCAPAN, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, balasanSementara, banyakPembaruan, catatPemakaian, obrolanJanggal, pakaiJatah, rapikanPercakapan,
   mintaPanduan, mintaSaran, perluLengkap, susunPerintah, susunPerintahObrolan, susunPerintahUang
 } from "./_asisten.js";
 import { bacaLogin } from "./_login.js";
@@ -26,7 +26,8 @@ const KEMAMPUAN = {
 
 export default async function handler(req, res) {
   // Dipanggil saat chat dibuka, supaya server sudah bangun ketika pesan pertama dikirim
-  if (req.method === "GET") return res.status(204).end();
+  // X-Fitur = jumlah fitur terbaru yang diketahui asisten, untuk memeriksa hasil tayang
+  if (req.method === "GET") return res.status(204).setHeader("X-Fitur", banyakPembaruan()).end();
   if (req.method !== "POST") return res.status(405).json({ pesan: "Metode tidak didukung" });
 
   const akunServer = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
@@ -137,8 +138,8 @@ export async function tanyaAI(kunci, ucapan, waktu, jenis = "tugas", lengkap = j
   const aliran = ai.messages.stream({
     model: "claude-sonnet-5-6",
     max_tokens: jenis === "obrolan" ? 4000 : 1500,
-    // Kalimatnya pendek, jadi tidak perlu berpikir lama. Menimbang dari data pengguna butuh lebih teliti.
-    output_config: { effort: data !== "" && mintaSaran(ucapan) ? "medium" : "low" },
+    // Kalimatnya pendek, jadi tidak perlu berpikir lama. Menimbang dari data pengguna atau mencari di petunjuk butuh lebih teliti.
+    output_config: { effort: (data !== "" && mintaSaran(ucapan)) || (lengkap && jenis === "obrolan") ? "medium" : "low" },
     system: perintah,
     messages: [{ role: "user", content: isi }]
   }, { signal: sinyal });
