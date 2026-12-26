@@ -59,7 +59,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ## Struktur Folder
 
 ```
-├── app/              → alamat halaman (Next.js): (masuk) = login dan daftar, (aplikasi) = dashboard
+├── pages/           → halaman (Next.js): index = login, register = daftar, dashboard = halaman utama
 ├── komponen/         → isi halaman sebagai komponen React
 ├── komponen/Mesin.jsx → menjalankan modul js/ setelah halaman siap
 ├── pages/api/        → server: asisten AI dan pengirim pengingat

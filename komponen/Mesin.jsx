@@ -1,25 +1,27 @@
-"use client";
-// Menjalankan modul lama di public/js setelah React selesai memasang halaman.
-// Modul itu mengubah halaman langsung, jadi React tidak boleh masih mencocokkan isinya.
-// Setiap panel yang sudah menjadi komponen React dihapus dari daftar modulnya.
+// Menjalankan modul di public/js, yang mengubah halaman langsung tanpa React.
+// Di situs yang tayang, halamannya dikirim sebagai HTML jadi (lihat "unstable_runtimeJS" di pages/),
+// jadi modulnya cukup ditulis sebagai <script> dan tombol langsung hidup tanpa menunggu React diunduh.
+// Saat "npm run dev" React tetap ikut, jadi modulnya menunggu React selesai mencocokkan halaman.
 import { useEffect } from "react";
 
-let sudahJalan = false;   // mode pengembangan menjalankan useEffect dua kali
+const PENGEMBANGAN = process.env.NODE_ENV === "development";
+let sudahJalan = false;
 
 export default function Mesin({ modul }) {
   useEffect(() => {
     if (sudahJalan) return;
     sudahJalan = true;
-    const muat = (nama, type = "") => {
-      const skrip = document.createElement("script");
-      skrip.type = type;
-      skrip.src = "/js/" + nama + ".js";
-      skrip.async = false;   // tetap berurutan
-      document.body.appendChild(skrip);
-    };
-    muat("latar");
-    muat("pasang");
+    const muat = (nama, type) => document.body.appendChild(Object.assign(document.createElement("script"), { type, src: "/js/" + nama + ".js", async: false }));
+    ["latar", "pasang"].forEach((nama) => muat(nama, ""));
     modul.forEach((nama) => muat(nama, "module"));
   }, [modul]);
-  return null;
+
+  if (PENGEMBANGAN) return null;
+  return (
+    <>
+      <script src="/js/latar.js" defer />
+      <script src="/js/pasang.js" defer />
+      {modul.map((nama) => <script key={nama} type="module" src={"/js/" + nama + ".js"} />)}
+    </>
+  );
 }

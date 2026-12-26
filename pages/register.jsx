@@ -1,10 +1,14 @@
-import Mesin from "../../../komponen/Mesin";
+import Judul from "../komponen/Judul";
+import Mesin from "../komponen/Mesin";
 
-export const metadata = { title: "Daftar — TugasKu" };
+// Belum ada panel yang memakai React di browser, jadi berkas React tidak perlu dikirim.
+// Hapus baris ini di halaman yang panelnya sudah menjadi komponen React.
+export const config = { unstable_runtimeJS: false };
 
 export default function Daftar() {
   return (
     <>
+      <Judul>Daftar</Judul>
       <button type="button" id="btnTema" className="btn-tema" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />
       <main className="auth-card">
         <div className="brand"><span className="brand-icon">✓</span> TugasKu</div>
