@@ -33,10 +33,10 @@ const RINGKAS = `Tulis JSON dalam satu baris tanpa spasi tambahan, dan JANGAN tu
 const ISI_TUGAS = `"judul": string singkat tanpa tanggal, jam, dan jumlah uang
 "deskripsi": string, keterangan tambahan dari pengguna atau ""
 "deadline": "YYYY-MM-DD", atau null jika tidak ada hari, tanggal, jam, atau pengulangan yang disebut. Nama hari berarti hari itu yang terdekat berikutnya. Ada jam tanpa tanggal = hari ini. Hanya untuk tugas berulang: isi tanggal terdekatnya ("tiap Senin" = Senin terdekat, "tiap hari" = hari ini)
-"jam": "HH:MM" format 24 jam atau null
+"jam": "HH:MM" format 24 jam atau null. "Setengah 9" = 08:30, "jam 7 kurang seperempat" = 06:45
 "modal": uang yang dibutuhkan, bilangan bulat rupiah, atau null ("150 ribu" = 150000)
 "kantong": nama kantong atau dompet asal uang jika disebut, atau null
-"prioritas": "rendah", "sedang", atau "tinggi" ("sedang" jika tidak disebut)
+"prioritas": jika tidak disebut, nilai sendiri dari isi dan waktunya. "tinggi" = akibatnya besar jika terlewat (ujian, PR atau tugas yang dikumpulkan, pekerjaan, membayar tagihan, kesehatan, janji penting, keadaan darurat). "rendah" = santai dan bisa kapan saja (main, menonton, jajan, jalan-jalan). Selain itu, termasuk kegiatan harian seperti mandi, "sedang"
 "kategori": "Sekolah", "Pribadi", "Kerja", atau "Lainnya"
 "ulang": "tidak", "harian", "harikerja", "mingguan", atau "bulanan" ("tidak" jika tidak disebut)
 "hari": nama hari jika disebut tanpa tanggal ("Senin" atau "tiap Senin" = "Senin"). null jika ada tanggal, tanggal mulai, atau kata "depan"
@@ -148,9 +148,9 @@ function periksaUang(data, waktu) {
 }
 
 // ---------------- Obrolan ----------------
-const TENTANG = ["tugas_hari_ini", "tugas_besok", "tugas_minggu_ini", "tugas_terlambat", "tugas_semua", "tugas_tanpa_tanggal", "tugas_selesai", "tugas_sampah",
+const TENTANG = ["tugas_hari_ini", "tugas_besok", "tugas_minggu_ini", "tugas_terlambat", "tugas_semua", "tugas_tanpa_tanggal", "tugas_selesai", "tugas_sampah", "tugas_prioritas",
   "saldo", "aset", "uang_hari_ini", "uang_minggu_ini", "uang_bulan_ini", "batas_belanja"];
-const MAKS_AKSI = 5;
+const MAKS_AKSI = 10;
 const PENGAKUAN = /(?<!\b(?:kalau|jika|setelah|yang) )\b(sudah|udah|telah|berhasil)\s+(ku|di|ter|aku |saya )\s?(catat|simpan|hapus|sembunyi|tambah|pindah|ubah|tandai|ganti|buat|jual|beli|pulih|atur|aktif|nyala|mati)/i;
 
 // ---------------- Mengubah dan menghapus lewat obrolan ----------------
@@ -176,7 +176,7 @@ const AKSI_UBAH = `5. {"aksi": "ubahTugas", "judul": kata kunci judul tugas yang
 
 7. {"aksi": "statusTugas", "judul": kata kunci judulnya, "status": "dikerjakan" (mulai dikerjakan), "belum" (batal selesai atau batal dikerjakan), atau "pulihkan" (kembalikan dari Sampah)}
 
-8. {"aksi": "langkah", "judul": kata kunci judulnya, "langkah": [string, ...], "lakukan": "tambah", "selesai" (dicentang), "belum", atau "hapus"} = subtugas atau langkah di tugas yang sudah ada
+8. {"aksi": "langkah", "judul": kata kunci judulnya, "langkah": [{"teks": string, "jam": "HH:MM" jika ada}, ...], "lakukan": "tambah", "selesai" (dicentang), "belum", atau "hapus"} = mengubah langkah di tugas yang SUDAH ada. Mengganti jam langkah = "tambah" dengan nama yang sama dan jam barunya
 
 9. {"aksi": "ubahUang", "cari": kata kunci catatannya, "jumlah": jumlahnya yang lama jika disebut, ...} = mengedit catatan uang yang sudah ada. Isian baru, HANYA yang berubah: "jumlahBaru", "catatanBaru", "jenis", "kantong", "keKantong", "tanggal"
 
@@ -194,8 +194,9 @@ const AKSI_UBAH = `5. {"aksi": "ubahTugas", "judul": kata kunci judul tugas yang
 
 16. {"aksi": "pengaturan", "tema": "terang", "gelap", atau "otomatis" (mengikuti waktu), "sensor": true untuk menyembunyikan semua nominal uang dan false untuk menampilkannya, "pengingat": true atau false untuk notifikasi} = tulis hanya yang diminta
 
-17. {"aksi": "banyakTugas", "lakukan": ${LAKUKAN.map((x) => '"' + x + '"').join(", ")}, "yang": ${YANG.map((x) => '"' + x + '"').join(", ")}, "kategori": jika disebut} = mengubah BANYAK tugas sekaligus
-"hapus" = ke Sampah, "buang" = hapus permanen, "belum" = batal selesai. "Kosongkan sampah" = buang yang sampah
+17. {"aksi": "banyakTugas", "lakukan": ${LAKUKAN.map((x) => '"' + x + '"').join(", ")}, "yang": ${YANG.map((x) => '"' + x + '"').join(", ")}, "kategori": hanya jika pengguna menyebut nama kategorinya} = mengubah BANYAK tugas sekaligus
+Untuk beberapa tugas tertentu ("jadwal yang baru kita buat", "dua-duanya"), ganti "yang" dengan "judul": [semua judulnya dari percakapan]
+"hapus" = ke Sampah, "buang" = hapus permanen dan hanya jika diminta permanen, "belum" = batal selesai. "Kosongkan sampah" = buang yang sampah. "Hapus ke sampah lalu permanen" untuk tugas yang dibahas = buang dengan "judul"
 "geser" = pindah tanggal, dengan "geserHari" atau "deadline"/"hari" seperti pada ubahTugas
 
 18. {"aksi": "banyakUang", "rentang": ${RENTANG.map((x) => '"' + x + '"').join(", ")}, "jenis": "keluar", "masuk", atau "pindah" jika disebut, "cari": kata kunci jika disebut} = menghapus BANYAK catatan uang sekaligus
@@ -208,6 +209,7 @@ const AKSI_UBAH = `5. {"aksi": "ubahTugas", "judul": kata kunci judul tugas yang
 
 22. {"aksi": "keluar"} = logout dari akun`;
 
+const JAM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const berisi = (isi) => (Object.keys(isi).length > 0 ? isi : null);
 
 function periksaUbahTugas(a, waktu) {
@@ -239,10 +241,19 @@ function periksaUbahUang(a, waktu) {
   return berisi(ubah) === null ? null : { ...cariUang(a), ubah };
 }
 
+// Langkah boleh ditulis AI sebagai kalimat atau { teks, jam }. Jamnya di daftar terpisah: ["08:00", null]
+function periksaLangkah(daftar) {
+  const rapi = (Array.isArray(daftar) ? daftar : [])
+    .map((x) => ({ teks: kata(typeof x === "string" ? x : x?.teks, 100), jam: JAM.test(x?.jam) ? x.jam : null }))
+    .filter((x) => x.teks !== "").slice(0, 20);
+  return { langkah: rapi.map((x) => x.teks), ...(rapi.some((x) => x.jam) && { jamLangkah: rapi.map((x) => x.jam) }) };
+}
+
 function periksaBanyakTugas(a, waktu) {
-  if (!LAKUKAN.includes(a.lakukan) || !YANG.includes(a.yang)) return null;   // tidak jelas yang mana = jangan ditebak
-  const isi = { lakukan: a.lakukan, yang: a.yang };
-  if (PILIHAN.kategori.includes(a.kategori)) isi.kategori = a.kategori;
+  const judul = (Array.isArray(a.judul) ? a.judul : []).map((x) => kata(x, 100)).filter(Boolean).slice(0, 30);
+  if (!LAKUKAN.includes(a.lakukan) || (judul.length === 0 && !YANG.includes(a.yang))) return null;   // tidak jelas yang mana = jangan ditebak
+  const isi = judul.length > 0 ? { lakukan: a.lakukan, judul } : { lakukan: a.lakukan, yang: a.yang };
+  if (judul.length === 0 && PILIHAN.kategori.includes(a.kategori)) isi.kategori = a.kategori;
   if (a.lakukan !== "geser") return isi;
   const { deadline, geserHari } = periksaUbahTugas({ ...a, judul: "x", judulBaru: "x" }, waktu).ubah;
   if (deadline) return { ...isi, deadline };
@@ -303,7 +314,7 @@ const PANJANG = 300;         // balasan di atas ini pasti penjelasan, bukan lapo
 // Bahan untuk menjelaskan cara pakai. Perbarui jika fiturnya berubah, supaya AI tidak mengarang.
 const PANDUAN = `- Menu ada tiga: Tugas, Keuangan, Statistik. Tombol + menambah tugas, atau mencatat uang di menu Keuangan
 - Menambah tugas: isi judul, deadline, dan jam. "Detail lainnya" berisi pilihan tambahan seperti prioritas, kategori, modal, dan pengulangan. Bisa juga menulis atau mengucapkan satu kalimat di bagian atas form, lalu ketuk tombol panah untuk mengisi form
-- Tugas bisa dilihat sebagai daftar, papan (belum, dikerjakan, selesai), atau kalender. Di papan dan kalender, tugas bisa diseret. Kalender juga menampilkan tanggal merah, cuti bersama, dan hari peringatan. Tugas bisa dicari, disaring, diurutkan, dan dipecah menjadi subtugas
+- Tugas bisa dilihat sebagai daftar, papan (belum, dikerjakan, selesai), atau kalender. Di papan dan kalender, tugas bisa diseret. Kalender juga menampilkan tanggal merah, cuti bersama, dan hari peringatan. Tugas bisa dicari, disaring, diurutkan, dan dipecah menjadi langkah (subtugas). Tugas yang punya langkah baru bisa selesai setelah semua langkahnya dicentang. Ketuk nama langkah untuk melihat detailnya dan mengisi jam atau catatan
 - Mengedit atau menghapus tugas: ketuk tugasnya, lalu tombol Edit atau Hapus muncul. Kantong, aset, dan catatan di Riwayat juga diketuk dulu. Semua itu juga bisa lewat asisten, misalnya "hapus tugas les"
 - Tugas yang dihapus masuk Sampah dan bisa dipulihkan: ketuk "Cari", lalu pilih Sampah di pilihan status
 - Tugas berulang: setelah selesai, tugas berikutnya dibuat otomatis
@@ -341,6 +352,7 @@ Balas HANYA satu objek JSON tanpa teks lain: {"balasan": string, "aksi": [ ... ]
 
 1. {"aksi": "tugas", ...} = mencatat tugas, janji, atau pengingat baru, dengan isi:
 ${ISI_TUGAS}
+"langkah": [{"teks": string, "jam": "HH:MM" jika ada}, ...] jika tugasnya punya isi, subtugas, atau langkah
 
 2. {"aksi": "uang", ...} = mencatat uang yang SUDAH keluar, masuk, atau pindah, dengan isi:
 ${ISI_UANG}
@@ -356,13 +368,21 @@ Cara pakai TugasKu:
 ${PANDUAN}
 `)}
 Aturan:
+- Pahami MAKSUDNYA, bukan kata persisnya. Pesannya sering berupa bahasa gaul, singkatan, salah ketik, atau hasil rekaman suara yang berbelit dan mengulang. Baca juga percakapan sebelumnya, lalu pikirkan hasil akhir yang diinginkan sebelum menentukan aksinya.
+- "Jadwal", "agenda", "kegiatan", "acara", "target", "rencana", "to-do", "list" = tugas. "Subtugas", "sub tugas", "anak tugas", "isi", "isinya", "poin", "rincian", "checklist", "tahapan" = langkah. Kata seperti "jadwal" bukan judul, kecuali memang itu namanya.
+- Nama yang tercatat sebagai langkah diubah lewat aksi "langkah", bukan sebagai tugas.
+- Tugas baru yang punya isi = SATU aksi tugas dengan "langkah". Aksi "langkah" hanya untuk tugas yang masih ada.
+- "Bikin ulang" atau "buat lagi" = aksi tugas BARU yang lengkap, dengan langkah dan jam yang diambil dari percakapan. Tugas yang sudah dihapus tidak bisa diubah.
+- Judul yang memuat hari ("target hari Minggu") = "deadline" hari itu.
+- "Bukan begitu" atau "kok tidak ada ..." = hasil terakhir keliru. Perbaiki hanya yang kurang, jangan mengulang yang sudah benar.
+- Menanyakan mana yang penting, mana yang didahulukan, atau minta saran urutan = lihat "tugas_prioritas". Minta prioritas tugas yang baru dibahas diatur = ubahTugas dengan prioritas menurut penilaianmu.
 - ${RINGKAS}
 - "balasan" paling banyak 3 kalimat, kecuali pengguna minta penjelasan atau cara pakai. Untuk itu jelaskan selengkap yang diminta, paling banyak 2000 huruf dan selesai dengan utuh: beberapa bagian pendek, tiap butir diawali "• ", baris baru ditulis \\n, tanpa tanda ** atau #. ${jikaLengkap('Pakai hanya fitur di "Cara pakai TugasKu". ')}Jika ada aksi, isi "" karena aplikasi menampilkan hasilnya sendiri. Jangan pernah menulis bahwa sesuatu sudah dicatat.
 - Judul tugas atau jumlah uang belum jelas = jangan buat aksinya, tanyakan lewat "balasan". Yang lain tidak perlu ditanyakan.
 - Pesan terbaru bisa melengkapi pesan sebelumnya. Gabungkan keduanya menjadi satu aksi lengkap.
 - Lanjutan rencana atau cerita tanpa menyebut hari ("terus siangnya jam 1 ...", "habis itu ...", "malamnya ...", "jam 1 ... juga") = hari yang SAMA dengan yang terakhir dibahas, yaitu tanggal di dalam kurung, bukan hari ini. "Besoknya" = sehari setelah tanggal itu, dan "lusanya" = dua hari setelahnya.
 - Pesan lama yang diawali tanggal dikirim pada hari itu, jadi "besok" di dalamnya dihitung dari tanggal itu.
-- "Itu", "yang tadi", atau "jamnya" merujuk hal terakhir yang dibahas. Pakai judulnya. "Dua-duanya" atau "semua yang tadi" = satu aksi untuk tiap hal yang baru dibahas, bukan banyakTugas.
+- "Itu", "yang tadi", atau "jamnya" merujuk hal terakhir yang dibahas. Pakai judulnya. "Dua-duanya", "semua yang tadi", atau "yang baru kita buat" = banyakTugas dengan "judul" berisi semua yang dibahas.
 - Yang bertanda [sudah dicatat] jangan dibuat lagi, kecuali pengguna memintanya lagi.
 - Kantong tidak disebut = tetap buat aksinya tanpa "kantong", dan jangan ditanyakan. Aplikasi menampilkan tombol pilihannya. Ini berlaku untuk uang, modal, dan aset.
 - Memindahkan uang antar kantong bisa, dengan aksi uang jenis "pindah".
@@ -391,7 +411,10 @@ ${jikaLengkap(`"jual semua emasku ke dompet" → {"balasan": "", "aksi": [{"aksi
 
 Contoh lanjutan, jika yang terakhir dibahas adalah "[sudah dicatat] tugas: Renang (${tanggalWIB(waktu, 3)} jam 08:00)":
 "jam 1 siang beli bakso juga" → {"balasan": "", "aksi": [{"aksi": "tugas", "judul": "Beli bakso", "deadline": "${tanggalWIB(waktu, 3)}", "jam": "13:00"}]}
-"besoknya jam 7 upacara" → {"balasan": "", "aksi": [{"aksi": "tugas", "judul": "Upacara", "deadline": "${tanggalWIB(waktu, 4)}", "jam": "07:00"}]}`;
+"besoknya jam 7 upacara" → {"balasan": "", "aksi": [{"aksi": "tugas", "judul": "Upacara", "deadline": "${tanggalWIB(waktu, 4)}", "jam": "07:00"}]}
+
+Jika sebelumnya dicatat Renang jam 08:00 dan Beli bakso jam 13:00:
+"jadwal yg barusan hapus aja trus bikin satu jadwal namanya target liburan isinya ya yang tadi itu" → {"balasan": "", "aksi": [{"aksi": "banyakTugas", "lakukan": "hapus", "judul": ["Renang", "Beli bakso"]}, {"aksi": "tugas", "judul": "Target liburan", "deadline": "${tanggalWIB(waktu, 3)}", "langkah": [{"teks": "Renang", "jam": "08:00"}, {"teks": "Beli bakso", "jam": "13:00"}]}]}`;
 }
 
 // pesan dari browser: [{ dari: "aku" | "asisten", teks, tanggal }]. null = tidak bisa dipakai.
@@ -417,7 +440,11 @@ export function bacaObrolan(teks, waktu, percakapan = "") {
 
   const data = bacaObjek(teks);
   const periksa = {
-    tugas: (a) => periksaTugas(a, waktu),
+    tugas: (a) => {
+      const isi = periksaTugas(a, waktu);
+      const langkah = periksaLangkah(a.langkah);
+      return isi !== null && langkah.langkah.length > 0 ? { ...isi, ...langkah } : isi;
+    },
     uang: (a) => periksaUang(a, waktu),
     selesai: (a) => (kata(a.judul, 100) === "" ? null : { judul: kata(a.judul, 100) }),
     lihat: (a) => (TENTANG.includes(a.tentang) ? { tentang: a.tentang } : null),
@@ -432,9 +459,9 @@ export function bacaObrolan(teks, waktu, percakapan = "") {
     statusTugas: (a) => (kata(a.judul, 100) === "" || !["dikerjakan", "belum", "pulihkan"].includes(a.status) ? null
       : { judul: kata(a.judul, 100), status: a.status }),
     langkah: (a) => {
-      const langkah = (Array.isArray(a.langkah) ? a.langkah : []).map((x) => kata(x, 100)).filter(Boolean).slice(0, 20);
-      return kata(a.judul, 100) === "" || langkah.length === 0 ? null
-        : { judul: kata(a.judul, 100), langkah, lakukan: ["selesai", "belum", "hapus"].includes(a.lakukan) ? a.lakukan : "tambah" };
+      const isi = periksaLangkah(a.langkah);
+      return kata(a.judul, 100) === "" || isi.langkah.length === 0 ? null
+        : { judul: kata(a.judul, 100), ...isi, lakukan: ["selesai", "belum", "hapus"].includes(a.lakukan) ? a.lakukan : "tambah" };
     },
     ubahUang: (a) => periksaUbahUang(a, waktu),
     hapusUang: cariUang,
@@ -446,6 +473,8 @@ export function bacaObrolan(teks, waktu, percakapan = "") {
     pengaturan: periksaPengaturan
   };
   const aksi = [];
+  satukanLangkah(data);
+  luruskanBanyak(data.aksi, percakapan);
   luruskanHari(data.aksi, waktu, percakapan);
   (Array.isArray(data.aksi) ? data.aksi : []).slice(0, MAKS_AKSI).forEach((a) => {
     if (!a || !Object.hasOwn(periksa, a.aksi)) return;
@@ -457,6 +486,29 @@ export function bacaObrolan(teks, waktu, percakapan = "") {
   if (!/\p{L}/u.test(balasan) || (aksi.length > 0 && (!balasan.includes("?") || aksi.every((a) => ["lihat", "aset"].includes(a.aksi))))) balasan = "";
   if (aksi.length === 0 && balasan.length <= PANJANG && PENGAKUAN.test(balasan)) return null;   // mengaku melakukan sesuatu, padahal tidak
   return balasan === "" && aksi.length === 0 ? null : { balasan: balasan, aksi: aksi };
+}
+
+// Tugas baru dan langkahnya kadang ditulis sebagai dua aksi. Disatukan, supaya langkahnya pasti masuk ke tugas yang baru.
+function satukanLangkah(data) {
+  if (!Array.isArray(data.aksi)) return;
+  const nama = (a) => kata(a?.judul, 100).toLowerCase();
+  data.aksi = data.aksi.filter((a) => {
+    if (a?.aksi !== "langkah" || !["tambah", undefined].includes(a.lakukan) || !Array.isArray(a.langkah)) return true;
+    const tugas = data.aksi.find((t) => t?.aksi === "tugas" && nama(t) === nama(a));
+    if (!tugas) return true;
+    tugas.langkah = [...(Array.isArray(tugas.langkah) ? tugas.langkah : []), ...a.langkah];
+    return false;
+  });
+}
+
+// AI kadang menambah kategori yang tidak disebut, sehingga sebagian tugas terlewat, atau menghapus permanen tanpa diminta
+function luruskanBanyak(aksi, percakapan) {
+  if (percakapan === "") return;
+  const terbaru = percakapan.split("PESAN TERBARU:\n").pop().toLowerCase();
+  (Array.isArray(aksi) ? aksi : []).filter((a) => a?.aksi === "banyakTugas").forEach((a) => {
+    if (a.kategori && !terbaru.includes(String(a.kategori).toLowerCase())) delete a.kategori;
+    if (a.lakukan === "buang" && a.yang !== "sampah" && !/permanen|selama|sampah|musnah/.test(terbaru)) a.lakukan = "hapus";
+  });
 }
 
 // AI sesekali salah menulis tanggal "besok" atau melewatkan nama harinya. Jika pengguna hanya menyebut
@@ -510,6 +562,7 @@ export function obrolanJanggal(hasil, percakapan) {
   const terbaru = percakapan.split("PESAN TERBARU:\n").pop().toLowerCase();
   const adaWaktu = /\b(besok|lusa|hari ini|nanti|jam \d|tanggal \d|senin|selasa|rabu|kamis|jumat|sabtu|minggu)\b/.test(terbaru);
   if (hasil.aksi.length === 0 && TIDAK_BISA.test(hasil.balasan)) return true;   // menolak, padahal hampir semuanya bisa
+  if (/\b(sub ?tugas|langkah|isinya)/.test(terbaru) && hasil.aksi.some((a) => a.aksi === "tugas") && !hasil.aksi.some((a) => a.langkah)) return true;
   if (hasil.aksi.length === 0) return /\d|\b(ribu|juta|kelar|beres|selesai|saldo|uangku|tugasku)\b/.test(terbaru);
   return adaWaktu && hasil.aksi.some((a) => a.aksi === "tugas" && a.deadline === null);
 }

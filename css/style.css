@@ -1999,31 +1999,61 @@ main[hidden] { display: none; }
 .subtugas li {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 10px;
 }
 
-.subtugas li label {
-  display: flex;
+/* nama langkah: ketuk untuk membuka detailnya */
+.subtugas-detail {
   flex: 1;
-  gap: 10px;
   min-width: 0;
-  margin: 0;
-  padding: 5px 0;
+  padding: 6px 0;
+  border: none;
+  background: none;
   color: var(--teks);
+  font: inherit;
   font-size: var(--ukuran-md);
-  font-weight: 400;
+  text-align: left;
   cursor: pointer;
 }
 
-.subtugas li label span { min-width: 0; overflow-wrap: anywhere; }
+.subtugas-detail span { overflow-wrap: anywhere; }
 
-.subtugas li input {
-  flex: none;
-  width: 17px;
-  height: 17px;
-  margin: 3px 0 0;
-  accent-color: var(--tinta);
+.subtugas-detail small {
+  display: block;
+  overflow: hidden;
+  color: var(--teks-pudar);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+
+/* kotak centang digambar sendiri, karena bawaan iPhone menjadi hitam di tema gelap */
+.subtugas li input, .kotak-centang {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 7px 0 0;
+  padding: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  border: 2px solid var(--tinta-garis);
+  border-radius: 8px;
+  background: var(--panel-tipis);
+  color: var(--teks-tombol);
+  cursor: pointer;
+}
+
+.subtugas li input::before { content: ""; position: absolute; inset: -8px; }   /* area ketuk lebih luas */
+.subtugas li input:checked, .kotak-centang:checked { border-color: var(--tinta); background: var(--tinta); }
+.subtugas li input:checked::after, .kotak-centang:checked::after { content: "✓"; font-size: 12px; font-weight: var(--tebal-sekali); line-height: 1; }
+
+#isiLangkah { min-width: 0; margin: 0; padding: 0; border: none; }
+#isiLangkah:disabled button { display: none; }
+#btnHapusLangkah { display: block; margin: 12px auto 0; }
+.saklar-langkah { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.saklar-langkah .kotak-centang { margin: 0; }
 
 .subtugas li.beres span {
   color: var(--teks-pudar);

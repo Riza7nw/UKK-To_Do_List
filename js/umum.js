@@ -125,10 +125,10 @@ document.addEventListener("keydown", (e) => {
 
 // ---------------- Toast ----------------
 let timerToast;
+const toast = document.getElementById("toast");   // disimpan, karena bisa ikut terbuang bersama dialog yang dihapus
 
 // batalkan (opsional) = fungsi untuk tombol "Batalkan" di dalam toast
 export function tampilkanToast(teks, error = false, batalkan = null) {
-  const toast = document.getElementById("toast");
   // <dialog> selalu paling depan, jadi toast dipindah ke dalamnya selama dialog terbuka
   (document.querySelector("dialog[open]") || document.body).appendChild(toast);
   toast.textContent = teks;

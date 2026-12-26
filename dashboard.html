@@ -437,6 +437,28 @@
     </form>
   </dialog>
 
+  <!-- KARTU DETAIL SATU LANGKAH (dibuka dengan mengetuk nama langkah) -->
+  <dialog id="dialogLangkah" class="lembar" aria-labelledby="judulLangkah">
+    <div class="list-header">
+      <h2 id="judulLangkah">Detail Langkah</h2>
+      <button type="button" id="btnTutupLangkah" class="btn-kecil btn-edit">Tutup</button>
+    </div>
+    <p id="tugasLangkah" class="rincian-nama"></p>
+    <form id="formLangkah">
+      <fieldset id="isiLangkah">
+        <label class="saklar-langkah"><input type="checkbox" id="beresLangkah" class="kotak-centang"> Sudah selesai</label>
+        <label for="namaLangkah">Nama langkah *</label>
+        <input type="text" id="namaLangkah" maxlength="100" required>
+        <label for="jamLangkah">Jam</label>
+        <input type="time" id="jamLangkah">
+        <label for="catatanLangkah">Catatan</label>
+        <textarea id="catatanLangkah" rows="3" maxlength="300" placeholder="Opsional"></textarea>
+        <button type="submit" class="btn btn-primary btn-block">Simpan</button>
+        <button type="button" id="btnHapusLangkah" class="btn-kecil btn-hapus">Hapus langkah</button>
+      </fieldset>
+    </form>
+  </dialog>
+
   <!-- FORM CATAT UANG (dibuka tombol + di menu Keuangan) -->
   <dialog id="dialogUang" class="lembar" aria-labelledby="judulUang">
     <div class="list-header">

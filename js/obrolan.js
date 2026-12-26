@@ -240,7 +240,7 @@ async function kirim() {
   btnKirim.disabled = false;
 }
 
-const kunciAksi = (aksi) => [aksi.aksi, aksi.jumlah || (aksi.judul || aksi.nama || aksi.cari || aksi.kode || "").toLowerCase(), aksi.lakukan, aksi.yang || aksi.rentang].join(" ");
+const kunciAksi = (aksi) => [aksi.aksi, aksi.jumlah || String(aksi.judul || aksi.nama || aksi.cari || aksi.kode || "").toLowerCase(), aksi.lakukan, aksi.yang || aksi.rentang].join(" ");
 
 function aturPilihan(bolehDipilih) {
   isi.querySelectorAll(".kartu-pilihan button").forEach((tombol) => {
@@ -255,12 +255,18 @@ function sebutanWaktu(aksi) {
   return hari ? " (" + hari + (jam ? " jam " + jam : "") + ")" : "";
 }
 
+// Langkahnya juga, supaya "bikin ulang seperti tadi" bisa diisi lengkap
+function sebutanLangkah({ langkah = [], jamLangkah = [] }) {
+  if (langkah.length === 0) return "";
+  return ", langkahnya: " + langkah.map((teks, i) => teks + (jamLangkah[i] ? " jam " + jamLangkah[i] : "")).join("; ");
+}
+
 async function kerjakan(aksi) {
   const nama = aksi.aksi === "lihat" ? (aksi.tentang.startsWith("tugas") ? "lihatTugas" : "lihatUang") : aksi.aksi;
   const wadah = buatWadah();
   wadah.dataset.kunci = kunciAksi(aksi);
   const entri = catat({ dari: "kartu", judul: "", keadaan: "belum dicatat",
-                        sebutan: nama + ": " + (aksi.judul || aksi.catatan || aksi.tentang || aksi.nama || aksi.cari || aksi.kode || [aksi.lakukan, aksi.yang || aksi.rentang].filter(Boolean).join(" ")) + sebutanWaktu(aksi) });
+                        sebutan: nama + ": " + ([aksi.judul].flat().join(", ") || aksi.catatan || aksi.tentang || aksi.nama || aksi.cari || aksi.kode || [aksi.lakukan, aksi.yang || aksi.rentang].filter(Boolean).join(" ")) + sebutanLangkah(aksi) + sebutanWaktu(aksi) });
   await gambarHasil(wadah, () => penangan[nama](aksi), entri);
 }
 

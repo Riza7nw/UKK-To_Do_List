@@ -313,6 +313,10 @@ async function tambahTugasBernomor(data, idAsal) {
     batch.set(dokumenTugas(idBaru), data, { merge: true });
     if (idAsal) batch.set(dokumenTugas(idAsal), { penerus: idBaru }, { merge: true });
     batch.commit().catch((err) => console.warn("Tugas baru belum tampil di perangkat:", err));
+
+    // Asisten bisa langsung mengubah tugas ini, jadi ditunggu sampai ada di daftar
+    for (let i = 0; i < 20 && !cariTugas(idBaru); i++) await new Promise((lanjut) => setTimeout(lanjut, 50));
+    if (!cariTugas(idBaru)) semuaTugas = [...semuaTugas, { ...data, id: idBaru, dibuat: Date.now() }];
   }
   return idBaru;
 }
@@ -413,16 +417,21 @@ async function catatTugas(t, idKantong) {
     deadline: t.deadline, jam: t.jam, ulang: t.ulang, modal: modal, modalKantong: modal > 0 ? idKantong : null
   };
   if (t.deadline !== null) data.ulangTanggal = Number(t.deadline.slice(8));
+  const langkah = langkahDariAsisten(t);
+  if (langkah.length > 0) data.subtugas = langkah;
   const id = await tambahTugasBernomor(data);
   halaman = 1;
 
   const rincian = [t.deadline ? formatWaktuDekat(t, new Date()) : "Tanpa tanggal"];
   if (berulang(t)) rincian.push(teksUlang(t));
+  if (t.prioritas !== "sedang") rincian.push("Prioritas " + t.prioritas);
+  if (langkah.length > 0) rincian.push(langkah.length + " langkah");
   if (modal > 0) rincian.push("Modal " + formatRupiah(modal) + " dari " + cariKantong(idKantong).nama);
   else if (t.modal > 0) rincian.push("Modalnya belum dicatat karena belum ada kantong");
   return {
     judul: "✅ " + t.judul,
     rincian: rincian.join(" · "),
+    daftar: langkah.map(barisLangkah),
     batalkan: () => ubahDokumen(dokumenTugas(id), { dihapus: true, dihapusPada: serverTimestamp() })
   };
 }
@@ -448,11 +457,25 @@ const tugasAktif = () => semuaTugas.filter((t) => !t.selesai && !diSampah(t));
 const cariTugas = (id) => semuaTugas.find((t) => t.id === id);
 const TIDAK_ADA = { gagal: true, judul: "Tugas ini sudah berubah atau dihapus" };
 
+// Yang disebut bukan tugas, melainkan langkah di dalam tugas → tugas pemiliknya. null = bukan langkah.
+function pemilikLangkah(judul) {
+  const aktif = tugasAktif().sort(bandingkanWaktu);
+  if (aktif.some((t) => cocokKata(judul, t.judul))) return null;
+  return aktif.find((t) => (t.subtugas || []).some((s) => cocokKata(judul, s.teks))) || null;
+}
+
 async function selesaikanLewatObrolan({ judul }) {
+  const pemilik = pemilikLangkah(judul);
+  if (pemilik) return ubahLangkahLewatObrolan({ judul: pemilik.judul, langkah: [judul], lakukan: "selesai" });
   return pilihTugas(judul, tugasAktif(), "Yang mana yang selesai?", tandaiLewatObrolan);
 }
 
 async function ubahLewatObrolan({ judul, ubah }) {
+  const pemilik = ubah.jam ? pemilikLangkah(judul) : null;
+  if (pemilik) {
+    const langkah = pemilik.subtugas.filter((s) => cocokKata(judul, s.teks)).map((s) => s.teks);
+    return ubahLangkahLewatObrolan({ judul: pemilik.judul, langkah, jamLangkah: langkah.map(() => ubah.jam) });
+  }
   const aktif = tugasAktif();
   const daftar = aktif.some((t) => cocokKata(judul, t.judul)) ? aktif : semuaTugas.filter((t) => !diSampah(t));
   return pilihTugas(judul, daftar, "Yang mana yang diubah?", (id) => simpanUbahan(id, ubah));
@@ -528,6 +551,8 @@ async function hapusLewatObrolan({ judul, permanen }) {
     const asal = sampah.some((t) => cocokKata(judul, t.judul)) ? sampah : semuaTugas;
     return pilihTugas(judul, asal, "Yang mana yang dihapus permanen?", async (id) => tanyaBanyak("buang", [cariTugas(id)]));
   }
+  const pemilik = pemilikLangkah(judul);
+  if (pemilik) return ubahLangkahLewatObrolan({ judul: pemilik.judul, langkah: [judul], lakukan: "hapus" });
   const aktif = tugasAktif();
   const daftar = aktif.some((t) => cocokKata(judul, t.judul)) ? aktif : semuaTugas.filter((t) => t.selesai && !diSampah(t));
   return pilihTugas(judul, daftar, "Yang mana yang dihapus?", async (id) => {
@@ -606,7 +631,17 @@ const YANG_BISA = {
   geser: (t) => !diSampah(t) && !t.selesai
 };
 
-async function banyakLewatObrolan({ lakukan, yang, kategori, ...ubah }) {
+async function banyakLewatObrolan({ lakukan, yang, kategori, judul, ...ubah }) {
+  if (judul) {   // tugas tertentu yang disebut satu per satu
+    const disebut = (t) => judul.some((x) => x.toLowerCase() === t.judul.toLowerCase());
+    const mirip = (t) => judul.some((x) => cocokKata(x, t.judul));
+    const bisa = semuaTugas.filter(YANG_BISA[lakukan]);
+    const kena = bisa.some(disebut) ? bisa.filter(disebut) : bisa.filter(mirip);
+    const pemilik = kena.length === 0 && ["selesai", "belum", "hapus"].includes(lakukan) ? pemilikLangkah(judul[0]) : null;
+    if (pemilik) return ubahLangkahLewatObrolan({ judul: pemilik.judul, langkah: judul, lakukan });
+    if (kena.length === 0) return { gagal: true, judul: "Tugasnya tidak ditemukan", rincian: judul.join(", ") };
+    return tanyaBanyak(lakukan, kena.sort(bandingkanWaktu), ubah);
+  }
   const cocok = saringTugas(yang);
   const hasil = semuaTugas.filter((t) => YANG_BISA[lakukan](t) && cocok(t) && (!kategori || t.kategori === kategori)
     && (lakukan !== "buang" || yang === "semua" || diSampah(t) === (yang === "sampah")));
@@ -615,13 +650,21 @@ async function banyakLewatObrolan({ lakukan, yang, kategori, ...ubah }) {
 }
 
 function tanyaBanyak(lakukan, daftar, ubah = {}) {
+  let tertahan = 0;
+  if (lakukan === "selesai") {
+    const siap = daftar.filter((t) => sisaLangkah(t).length === 0);
+    tertahan = daftar.length - siap.length;
+    if (siap.length === 0) return { gagal: true, judul: "Belum bisa diselesaikan", rincian: "Semuanya masih punya langkah yang belum dicentang." };
+    daftar = siap;
+  }
   const n = daftar.length + " tugas";
   const modal = daftar.reduce((jumlah, t) => jumlah + (t.modal > 0 && cariKantong(t.modalKantong) ? t.modal : 0), 0);
   const [judul, rincian] = {
     hapus: ["Hapus " + n + "?", "Masuk ke Sampah dan masih bisa dipulihkan."],
     buang: ["Hapus permanen " + n + "?", "Hilang selamanya dan TIDAK BISA dikembalikan."],
     pulihkan: ["Pulihkan " + n + "?", ""],
-    selesai: ["Tandai " + n + " selesai?", modal > 0 ? "Modal " + formatRupiah(modal) + " ikut dicatat keluar." : ""],
+    selesai: ["Tandai " + n + " selesai?", [modal > 0 ? "Modal " + formatRupiah(modal) + " ikut dicatat keluar." : "",
+      tertahan > 0 ? tertahan + " tugas dilewati karena langkahnya belum beres." : ""].filter(Boolean).join(" ")],
     belum: ["Kembalikan " + n + " menjadi belum selesai?", ""],
     geser: ["Pindahkan " + n + "?", ubah.deadline ? "Ke " + formatTanggal(ubah.deadline) : Math.abs(ubah.geserHari) + " hari " + (ubah.geserHari > 0 ? "lebih lambat" : "lebih awal")]
   }[lakukan];
@@ -700,7 +743,23 @@ async function fokusLewatObrolan({ judul, menit }) {
   });
 }
 
-async function ubahLangkahLewatObrolan({ judul, langkah, lakukan = "tambah" }) {
+// Dari asisten: langkah = ["Mandi", "Makan"], jamLangkah = ["08:00", null]
+function langkahDariAsisten({ langkah = [], jamLangkah = [] }) {
+  const unik = new Map();
+  langkah.forEach((teks, i) => {
+    if (!unik.has(teks.toLowerCase())) unik.set(teks.toLowerCase(), { teks, selesai: false, ...(jamLangkah[i] && { jam: jamLangkah[i] }) });
+  });
+  return [...unik.values()];
+}
+
+const barisLangkah = (s) => ({ teks: s.teks, rincian: s.jam ? formatJam(s.jam) : "" });
+
+async function ubahLangkahLewatObrolan({ judul, langkah, jamLangkah, lakukan = "tambah" }) {
+  if (lakukan === "tambah" && !tugasAktif().some((t) => cocokKata(judul, t.judul))) {
+    const baru = langkahDariAsisten({ langkah, jamLangkah });
+    return tanyaYakin("Tugas \"" + judul + "\" belum ada", "Buat baru dengan " + baru.length + " langkah ini?", baru.map(barisLangkah), "Ya, buat",
+      () => catatTugas({ judul, deskripsi: "", prioritas: "sedang", kategori: "Lainnya", deadline: null, jam: null, ulang: "tidak", modal: 0, kantong: "", langkah, jamLangkah }));
+  }
   return pilihTugas(judul, tugasAktif(), "Langkahnya untuk tugas yang mana?", async (id) => {
     const t = cariTugas(id);
     if (!t || t.selesai || diSampah(t)) return TIDAK_ADA;
@@ -714,18 +773,21 @@ async function ubahLangkahLewatObrolan({ judul, langkah, lakukan = "tambah" }) {
       return {
         judul: "✏️ " + t.judul,
         rincian: "Langkah " + { hapus: "dihapus", selesai: "dicentang", belum: "belum selesai lagi" }[lakukan],
-        daftar: kena.map((s) => ({ teks: s.teks })),
+        daftar: kena.map(barisLangkah),
         batalkan: () => simpan(lama)
       };
     }
-    const baru = [...new Set(langkah)].filter((teks) => !lama.some((s) => s.teks === teks));
-    if (baru.length === 0) return { judul: t.judul, rincian: "Langkah itu sudah ada" };
-    await simpan([...lama, ...baru.map((teks) => ({ teks: teks, selesai: false }))]);
+    const diminta = langkahDariAsisten({ langkah, jamLangkah });
+    const sama = (a) => (b) => a.teks.toLowerCase() === b.teks.toLowerCase();
+    const baru = diminta.filter((s) => !lama.some(sama(s)));
+    const gantiJam = diminta.filter((s) => s.jam && lama.some((l) => sama(s)(l) && l.jam !== s.jam));   // langkahnya sudah ada, jamnya baru
+    if (baru.length + gantiJam.length === 0) return { judul: t.judul, rincian: "Langkah itu sudah ada" };
+    await simpan([...lama.map((l) => ({ ...l, ...(gantiJam.some(sama(l)) && { jam: gantiJam.find(sama(l)).jam }) })), ...baru]);
     return {
-      judul: "✅ " + t.judul,
-      rincian: baru.length + " langkah ditambahkan",
-      daftar: baru.map((teks) => ({ teks: teks })),
-      batalkan: () => simpan(ambilSubtugas(id).filter((s) => !baru.includes(s.teks)))
+      judul: (baru.length > 0 ? "✅ " : "✏️ ") + t.judul,
+      rincian: [baru.length > 0 ? baru.length + " langkah ditambahkan" : "", gantiJam.length > 0 ? "Jam " + gantiJam.length + " langkah diganti" : ""].filter(Boolean).join(" · "),
+      daftar: [...baru, ...gantiJam].map(barisLangkah),
+      batalkan: () => simpan(lama)
     };
   });
 }
@@ -733,12 +795,34 @@ async function ubahLangkahLewatObrolan({ judul, langkah, lakukan = "tambah" }) {
 async function tandaiLewatObrolan(id) {
   const t = semuaTugas.find((tugas) => tugas.id === id);
   if (!t || t.selesai || diSampah(t)) return { gagal: true, judul: "Tugas ini sudah selesai atau dihapus" };
+  const sisa = sisaLangkah(t);
+  if (sisa.length > 0) {
+    return {
+      judul: "Masih ada " + sisa.length + " langkah di \"" + t.judul + "\"",
+      rincian: "Tugasnya bisa selesai setelah semua langkahnya dicentang.",
+      daftar: sisa.map(barisLangkah),
+      pilihan: [{ teks: "Centang semua dan selesaikan", pilih: async () => {
+        await ubahDokumen(dokumenTugas(id), { subtugas: ambilSubtugas(id).map((s) => ({ ...s, selesai: true })), updatedAt: serverTimestamp() });
+        const kini = cariTugas(id);
+        if (!kini || kini.selesai || diSampah(kini)) return TIDAK_ADA;
+        return hasilSelesai(kini, t.subtugas);
+      } }, { teks: "Nanti dulu", pilih: async () => ({ judul: "Belum diselesaikan", rincian: t.judul }) }]
+    };
+  }
+  return hasilSelesai(t);
+}
+
+// langkahLama = keadaan langkah sebelum ikut dicentang, untuk tombol Batalkan
+async function hasilSelesai(t, langkahLama) {
+  const id = t.id;
   const pakaiModal = await simpanSelesai(t);
   return {
     judul: "✅ " + t.judul,
     rincian: "Ditandai selesai" + (pakaiModal ? " · " + formatRupiah(t.modal) + " dicatat keluar" : ""),
     batalkan: async () => {
-      if (semuaTugas.some((tugas) => tugas.id === id && tugas.selesai)) await bukaLagi(id, false);
+      if (!semuaTugas.some((tugas) => tugas.id === id && tugas.selesai)) return;
+      await bukaLagi(id, false);
+      if (langkahLama) await ubahDokumen(dokumenTugas(id), { subtugas: langkahLama });
     }
   };
 }
@@ -748,20 +832,23 @@ async function lihatTugas({ tentang }) {
   const yang = tentang.replace("tugas_", "");
   const nama = {
     hari_ini: "hari ini", besok: "besok", minggu_ini: "minggu ini", terlambat: "yang terlambat", semua: "yang belum selesai",
-    tanpa_tanggal: "tanpa tanggal", selesai: "yang sudah selesai", sampah: "di Sampah"
+    tanpa_tanggal: "tanpa tanggal", selesai: "yang sudah selesai", sampah: "di Sampah", prioritas: "menurut prioritas"
   }[yang];
 
   const aktif = tugasAktif();
   const asal = { sampah: semuaTugas, selesai: semuaTugas.filter((t) => !diSampah(t)) }[yang] || aktif;
-  const hasil = asal.filter(saringTugas(yang)).sort(bandingkanWaktu);
+  const urut = yang !== "prioritas" ? bandingkanWaktu : (a, b) => cekTerlambat(b) - cekTerlambat(a)   // terlambat, lalu yang penting, lalu yang dekat
+    || NILAI_PRIORITAS[a.prioritas] - NILAI_PRIORITAS[b.prioritas] || bandingkanWaktu(a, b);
+  const hasil = asal.filter(saringTugas(yang === "prioritas" ? "semua" : yang)).sort(urut);
   const terlambat = aktif.filter((t) => cekTerlambat(t) && !hasil.includes(t)).length;
   const catatan = [];
-  if (hasil.length > MAKS_BARIS_OBROLAN) catatan.push("Menampilkan " + MAKS_BARIS_OBROLAN + " yang terdekat.");
+  if (hasil.length > MAKS_BARIS_OBROLAN) catatan.push("Menampilkan " + MAKS_BARIS_OBROLAN + " yang " + (yang === "prioritas" ? "teratas." : "terdekat."));
   if (terlambat > 0) catatan.push("Ada " + terlambat + " tugas lain yang terlambat.");
   return {
     judul: hasil.length === 0 ? "Tidak ada tugas " + nama : hasil.length + " tugas " + nama,
     rincian: catatan.join(" "),
-    daftar: hasil.slice(0, MAKS_BARIS_OBROLAN).map((t) => ({ teks: t.judul, rincian: t.deadline ? formatWaktuDekat(t, sekarang) : "Tanpa tanggal" }))
+    daftar: hasil.slice(0, MAKS_BARIS_OBROLAN).map((t) => ({ teks: t.judul, rincian: (yang === "prioritas" ? t.prioritas[0].toUpperCase() + t.prioritas.slice(1) + " · " : "")
+      + (t.deadline ? formatWaktuDekat(t, sekarang) : "Tanpa tanggal") }))
   };
 }
 
@@ -906,6 +993,14 @@ async function tandaiSelesai(id) {
   const titikAwal = ambilTitikTugas(id);   // dicatat sekarang, sebelum kartunya pindah tempat
   const t = semuaTugas.find((tugas) => tugas.id === id);
   if (t.selesai) return;   // misal tombolnya diketuk dua kali
+  const sisa = sisaLangkah(t).length;
+  if (sisa > 0) {
+    tampilkanToast("Selesaikan dulu " + sisa + " langkah lagi", true);
+    kartuTerbuka = id;   // langkahnya ditunjukkan
+    langkahTerbuka[id] = true;
+    render();
+    return;
+  }
 
   try {
     const pakaiModal = await simpanSelesai(t);
@@ -1002,15 +1097,19 @@ function sedangDikerjakan(t) {
 // =========================================================
 // 6b. SUBTUGAS — langkah kecil di dalam satu tugas
 // Disimpan di field "subtugas" pada dokumen tugas, berupa array:
-// [ { teks: "Bab 1", selesai: true }, { teks: "Bab 2", selesai: false } ]
+// [ { teks: "Bab 1", selesai: true }, { teks: "Bab 2", selesai: false, jam: "15:00", catatan: "Halaman 20" } ]
+// jam dan catatan boleh tidak ada
 // =========================================================
 
 // Ambil salinan daftar langkah (tugas lama belum punya field ini → array kosong)
 function ambilSubtugas(id) {
   const t = semuaTugas.find((tugas) => tugas.id === id);
   if (!t || !t.subtugas) return [];
-  return t.subtugas.map((s) => ({ teks: s.teks, selesai: s.selesai }));
+  return t.subtugas.map((s) => ({ ...s }));
 }
+
+// Tugas baru bisa selesai setelah semua langkahnya dicentang
+const sisaLangkah = (t) => (t.subtugas || []).filter((s) => !s.selesai);
 
 // Simpan seluruh daftar langkah. Hasilnya true jika berhasil.
 async function simpanSubtugas(id, daftar) {
@@ -1057,8 +1156,57 @@ async function centangSubtugas(id, nomor) {
 async function hapusSubtugas(id, nomor) {
   const daftar = ambilSubtugas(id);
   daftar.splice(nomor, 1);              // buang 1 langkah pada urutan ini
-  await simpanSubtugas(id, daftar);
+  return simpanSubtugas(id, daftar);
 }
+
+// ---------------- Kartu detail satu langkah ----------------
+const dialogLangkah = document.getElementById("dialogLangkah");
+const formLangkah = document.getElementById("formLangkah");
+const isianLangkah = { teks: document.getElementById("namaLangkah"), jam: document.getElementById("jamLangkah"), catatan: document.getElementById("catatanLangkah") };
+const beresLangkah = document.getElementById("beresLangkah");
+let langkahDibuka = null;   // { id, nomor, teks }
+
+function bukaLangkah(id, nomor) {
+  const t = cariTugas(id);
+  const s = ambilSubtugas(id)[nomor];
+  if (!t || !s) return;
+  langkahDibuka = { id, nomor, teks: s.teks };
+  document.getElementById("tugasLangkah").textContent = "Langkah dari \"" + t.judul + "\"";
+  isianLangkah.teks.value = s.teks;
+  isianLangkah.jam.value = s.jam || "";
+  isianLangkah.catatan.value = s.catatan || "";
+  beresLangkah.checked = s.selesai;
+  document.getElementById("isiLangkah").disabled = t.selesai || diSampah(t);   // hanya bisa dilihat
+  dialogLangkah.showModal();
+  dialogLangkah.scrollTop = 0;
+}
+
+// Selagi kartunya dibuka, daftarnya bisa berubah dari perangkat lain
+function langkahMasihAda() {
+  const { id, nomor, teks } = langkahDibuka;
+  if (ambilSubtugas(id)[nomor]?.teks === teks) return true;
+  dialogLangkah.close();
+  tampilkanToast("Langkah ini sudah berubah atau dihapus", true);
+  return false;
+}
+
+formLangkah.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!langkahMasihAda()) return;
+  const { id, nomor } = langkahDibuka;
+  const daftar = ambilSubtugas(id);
+  const baru = { teks: isianLangkah.teks.value.trim(), selesai: beresLangkah.checked };
+  if (baru.teks === "") return isianLangkah.teks.focus();
+  if (isianLangkah.jam.value !== "") baru.jam = isianLangkah.jam.value;
+  if (isianLangkah.catatan.value.trim() !== "") baru.catatan = isianLangkah.catatan.value.trim();
+  daftar[nomor] = baru;
+  if (await simpanSubtugas(id, daftar)) dialogLangkah.close();
+});
+
+document.getElementById("btnHapusLangkah").addEventListener("click", async () => {
+  if (langkahMasihAda() && await hapusSubtugas(langkahDibuka.id, langkahDibuka.nomor)) dialogLangkah.close();
+});
+document.getElementById("btnTutupLangkah").addEventListener("click", () => dialogLangkah.close());
 
 // Membuat bagian "Langkah" di bawah kartu tugas
 function buatBagianSubtugas(t) {
@@ -1101,16 +1249,24 @@ function buatBagianSubtugas(t) {
   daftar.forEach((s, nomor) => {
     const li = buatElemen("li", s.selesai ? "beres" : "", "");
 
-    const label = buatElemen("label", "", "");
     const centang = document.createElement("input");
     centang.type = "checkbox";
     centang.checked = s.selesai;
     centang.disabled = !bisaDiubah;
     centang.dataset.fokus = "centang-" + t.id + "-" + nomor;
+    centang.setAttribute("aria-label", s.teks);
     centang.addEventListener("change", () => centangSubtugas(t.id, nomor));
-    label.appendChild(centang);
-    label.appendChild(buatElemen("span", "", s.teks));
-    li.appendChild(label);
+    li.appendChild(centang);
+
+    // Nama langkah: ketuk untuk membuka kartu detailnya
+    const detail = buatElemen("button", "subtugas-detail", "");
+    detail.type = "button";
+    detail.dataset.fokus = "langkah-" + t.id + "-" + nomor;
+    detail.appendChild(buatElemen("span", "", s.teks));
+    const keterangan = [s.jam ? formatJam(s.jam) : "", s.catatan || ""].filter(Boolean).join(" · ");
+    if (keterangan !== "") detail.appendChild(buatElemen("small", "", keterangan));
+    detail.addEventListener("click", () => bukaLangkah(t.id, nomor));
+    li.appendChild(detail);
 
     if (bisaDiubah) {
       const btnBuang = buatElemen("button", "subtugas-hapus", "✕");

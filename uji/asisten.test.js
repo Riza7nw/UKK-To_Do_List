@@ -118,7 +118,7 @@ test("obrolan: percakapan dirapikan, aksi diperiksa satu per satu", () => {
   for (const rusak of ["", '{"balasan": "terpot', "{}"]) assert.equal(bacaObrolan(rusak, KAMIS), null);
   const [penuh, ringkas] = [susunPerintahObrolan(KAMIS), susunPerintahObrolan(KAMIS, false)];
   assert.ok(/Cara pakai TugasKu:/.test(penuh) && /"aksi": "aset"/.test(penuh) && !/perluPanduan/.test(penuh));
-  assert.ok(!/Cara pakai TugasKu:|"aksi": "aset"/.test(ringkas) && /"perluPanduan"/.test(ringkas) && ringkas.length < penuh.length * 0.8);
+  assert.ok(!/Cara pakai TugasKu:|"aksi": "aset"/.test(ringkas) && /"perluPanduan"/.test(ringkas) && ringkas.length < penuh.length * 0.85);
   for (const teks of ["gimana cara bikin kantong", "jual semua emasku", "beli bitcoin 100 ribu", "beli logam mulia 2 gram"]) assert.ok(perluLengkap("PESAN TERBARU:\n" + teks), teks);
   for (const teks of ["besok les jam 4", "tadi beli bensin 20 ribu", "hapus semua tugas yang selesai"]) assert.ok(!perluLengkap("PESAN TERBARU:\n" + teks), teks);
   assert.ok(mintaPanduan('{"aksi":[{"aksi":"perluPanduan"}]}') && mintaPanduan('{"balasan":"TugasKu belum bisa mencatat aset itu","aksi":[]}'));
@@ -153,6 +153,8 @@ test("obrolan: mengubah, menghapus, kantong, aset, batas, dan pengaturan", () =>
   assert.equal(satu({ aksi: "hapusTugas", judul: " " }), null);
   assert.equal(satu({ aksi: "statusTugas", judul: "les", status: "permanen" }), null);
   assert.deepEqual(satu({ aksi: "langkah", judul: "PKL", langkah: ["Bab 1", "", 3] }).langkah, ["Bab 1"]);
+  assert.deepEqual(satu({ aksi: "tugas", judul: "Target", langkah: [{ teks: "Mandi", jam: "08:00" }, "Makan", { teks: "" }] }).jamLangkah, ["08:00", null]);
+  assert.deepEqual(satu({ aksi: "banyakTugas", lakukan: "hapus", judul: ["Mandi", "", 1, "Makan"] }), { aksi: "banyakTugas", lakukan: "hapus", judul: ["Mandi", "Makan"] });
 
   assert.deepEqual(satu({ aksi: "ubahUang", cari: "bensin", jumlahBaru: 25000, tanggal: "2027-01-01" }),
     { aksi: "ubahUang", cari: "bensin", jumlah: 0, ubah: { jumlah: 25000 } });
@@ -180,7 +182,7 @@ test("obrolan: mengubah, menghapus, kantong, aset, batas, dan pengaturan", () =>
 
 test("obrolan: banyak data sekaligus, fokus, dan penolakan lama", () => {
   const satu = (a, teks = "x") => bacaObrolan(JSON.stringify({ balasan: "", aksi: [a] }), KAMIS, "PESAN TERBARU:\n" + teks)?.aksi[0] ?? null;
-  assert.deepEqual(satu({ aksi: "banyakTugas", lakukan: "hapus", yang: "selesai", kategori: "Sekolah" }),
+  assert.deepEqual(satu({ aksi: "banyakTugas", lakukan: "hapus", yang: "selesai", kategori: "Sekolah" }, "hapus tugas sekolah yang selesai"),
     { aksi: "banyakTugas", lakukan: "hapus", yang: "selesai", kategori: "Sekolah" });
   for (const kabur of [{ lakukan: "hapus" }, { yang: "semua" }, { lakukan: "hapus", yang: "penting" }, { lakukan: "geser", yang: "hari_ini" }]) {
     assert.equal(satu({ aksi: "banyakTugas", ...kabur }), null);   // tidak ditebak menjadi "semua"
@@ -238,4 +240,16 @@ test("jatah semua akun membatasi pengguna baru juga", async () => {
   const db = dbPalsu({ _semua: { hari: "2026-12-24", jumlah: BATAS_SEMUA } });
   assert.equal(await pakaiJatah(db, "baru", "2026-12-24"), null);
   assert.equal(db.data.baru, undefined);
+});
+
+test("obrolan: langkah menyatu dengan tugas barunya, dan hapus banyak tidak melenceng", () => {
+  const baca = (aksi, pesan) => bacaObrolan(JSON.stringify({ balasan: "", aksi }), KAMIS, "PESAN TERBARU:\n" + pesan).aksi;
+  const satu = baca([{ aksi: "tugas", judul: "Target Minggu" }, { aksi: "langkah", judul: "target minggu", langkah: ["Mandi", "Makan"], lakukan: "tambah" }], "bikin target minggu isinya mandi sama makan");
+  assert.equal(satu.length, 1);
+  assert.deepEqual(satu[0].langkah, ["Mandi", "Makan"]);
+  assert.deepEqual(baca([{ aksi: "banyakTugas", lakukan: "buang", yang: "hari_ini", kategori: "Lainnya" }], "jadwalnya hapus semua"),
+    [{ aksi: "banyakTugas", lakukan: "hapus", yang: "hari_ini" }]);
+  assert.equal(baca([{ aksi: "banyakTugas", lakukan: "buang", yang: "semua" }], "hapus permanen semua")[0].lakukan, "buang");
+  const tanpaIsi = { balasan: "", aksi: [{ aksi: "tugas", judul: "Target", deadline: "2026-12-27" }] };
+  assert.ok(obrolanJanggal(tanpaIsi, "PESAN TERBARU:\nbikin target yang ada sub tugasnya"));
 });
