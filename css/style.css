@@ -1905,6 +1905,8 @@ main[hidden] { display: none; }
 .tanggal-obrolan { align-self: center; color: var(--teks-pudar); font-size: var(--ukuran-xs); }
 #btnHapusObrolan { margin-left: auto; }
 .gelembung.asisten { align-self: flex-start; transform-origin: left bottom; border-bottom-left-radius: 6px; background: var(--tinta-muda); }
+.gelembung a { overflow-wrap: anywhere; }
+.gelembung.aku a { color: inherit; }
 .gelembung.aku { align-self: flex-end; transform-origin: right bottom; border-bottom-right-radius: 6px; background: var(--tinta); color: var(--teks-tombol); }
 .gelembung.menunggu { position: relative; display: flex; align-items: center; gap: 5px; min-height: 44px; padding-inline: 16px; }
 .gelembung.menunggu i { width: 8px; height: 8px; border-radius: 50%; background: var(--tinta); animation: titik-napas 1.2s ease-in-out infinite; }

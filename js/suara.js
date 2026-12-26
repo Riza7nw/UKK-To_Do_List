@@ -64,6 +64,7 @@ export function bacakan(teks) {
 // "✅ Bensin Rp20.000" → "Bensin 20.000 rupiah". Nominal yang sedang ditutup tidak ikut diucapkan.
 function siapDibaca(teks) {
   return tutupiNominal(teks)
+    .replace(/\s*\[\d+\]/g, "")   // nomor sumber
     .replace(/Rp•+/g, "nominal disembunyikan")
     .replace(/Rp([\d.]*\d)/g, "$1 rupiah")
     .replace(/\b([01]\d|2[0-3])[.:]([0-5]\d)\b(?!\d|\.\d| rupiah)/g, (_, jam, menit) => Number(jam) + (menit === "00" ? "" : " lewat " + Number(menit) + " menit"))

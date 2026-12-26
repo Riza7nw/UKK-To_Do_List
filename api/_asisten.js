@@ -162,6 +162,8 @@ const LAKUKAN = ["hapus", "selesai", "belum", "pulihkan", "buang", "geser"];
 const YANG = ["semua", "belum_selesai", "selesai", "dikerjakan", "terlambat", "hari_ini", "besok", "minggu_ini", "tanpa_tanggal", "sampah"];
 const RENTANG = ["hari_ini", "kemarin", "minggu_ini", "bulan_ini", "tahun_ini", "semua"];
 const HALAMAN = ["tugas", "papan", "kalender", "keuangan", "statistik"];
+// AI kadang menulis panggilan alat pencari yang tidak ada, bukan jawaban
+export const PURA_PURA = /<\/?(tool_call|search|function)\b|\bweb_search\b|\(not executed/i;
 const TIDAK_BISA = /\b(belum|tidak|gak|ga|nggak|enggak|tak) (bisa|dapat)\b/i;
 export const KODE_ASET = ["BTC", "ETH", "ONDO", "EMAS", "USD", "EUR", "SGD", "MYR", "JPY", "AUD", "GBP"];
 const IKON_KANTONG = ["💰", "🏦", "🚌", "🍜", "🎒", "🛍️", "🎮", "🚨"];
@@ -210,7 +212,9 @@ Untuk beberapa tugas tertentu ("jadwal yang baru kita buat", "dua-duanya"), gant
 
 21. {"aksi": "hapusObrolan"} = menghapus riwayat chat ini
 
-22. {"aksi": "keluar"} = logout dari akun`;
+22. {"aksi": "keluar"} = logout dari akun
+
+23. {"aksi": "cari", "kata": 2 sampai 6 kata kunci umum} = jawabannya perlu informasi dari internet: berita, alasan harga naik atau turun, harga atau grafik terkini, jadwal acara, atau hal lain yang berubah-ubah. Aplikasi yang mencari dan menyusun jawabannya, jadi "balasan" "". Pesan lanjutan ("coba cari lagi", "yang terbaru") = kata kuncinya diambil dari percakapan. Jangan masukkan nama orang terdekat, jumlah uang, atau isi data pengguna ke kata kunci. Pengetahuan umum yang tidak berubah dijawab langsung tanpa mencari`;
 
 const JAM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const berisi = (isi) => (Object.keys(isi).length > 0 ? isi : null);
@@ -326,7 +330,8 @@ const PANDUAN = `- Menu ada tiga: Tugas, Keuangan, Statistik. Tombol + menambah 
 - Pengingat: ketuk lonceng dan izinkan notifikasi. Pengingat datang tiap pagi sekitar jam 6 WIB, serta 10 menit sebelum dan tepat pada jam tugas
 - Keuangan: buat kantong dulu dengan tombol "+ Kantong" (misalnya Dompet atau Bank), lalu ketuk + untuk catat uang masuk, keluar, atau pindah. Modal tugas otomatis tercatat sebagai uang keluar saat tugasnya ditandai selesai, tidak perlu dicatat lagi
 - Batas belanja harian, mingguan, bulanan, atau tahunan: tombol "Atur" di kartu Batas belanja pada menu Keuangan, dengan peringatan saat hampir habis dan saat terlewati
-- Aset: kripto, emas, dan mata uang asing dengan harga otomatis, untung rugi, dan level kekayaan
+- Aset: kripto, emas, dan mata uang asing dengan harga otomatis, untung rugi, dan level kekayaan. TugasKu tidak punya grafik harga
+- Mencari berita dan harga terkini di internet: tanya saja ke asisten, misalnya "kenapa bitcoin turun". Jawabannya disertai tautan sumber yang bisa diketuk
 - Tombol mata menutupi semua nominal uang
 - Tema terang, gelap, atau otomatis: tombol tema di pojok kanan atas, atau bilang ke asisten
 - Statistik: tugas selesai, uang masuk dan keluar, serta kekayaan per minggu
@@ -418,6 +423,7 @@ Aturan:
 ${adaData ? ATURAN_DATA : `- Menanyakan mana yang penting, mana yang didahulukan, atau minta saran urutan = lihat "tugas_prioritas". Minta prioritas tugas yang baru dibahas diatur = ubahTugas dengan prioritas menurut penilaianmu.`}
 - ${RINGKAS}
 - "balasan" paling banyak 3 kalimat, kecuali pengguna minta penjelasan atau cara pakai. Untuk itu jelaskan selengkap yang diminta, paling banyak 2000 huruf dan selesai dengan utuh: beberapa bagian pendek, tiap butir diawali "• ", baris baru ditulis \\n, tanpa tanda ** atau #. ${jikaLengkap('Pakai hanya fitur di "Cara pakai TugasKu". ')}Jika ada aksi, isi "" karena aplikasi menampilkan hasilnya sendiri. Jangan pernah menulis bahwa sesuatu sudah dicatat.
+- Kamu tidak punya alat pencari selain aksi "cari". Jangan menulis berita, harga terkini, atau "hasil pencarian" sendiri. Tautan ditulis [nama](https://alamat) dan bisa diketuk pengguna.
 - Judul tugas atau jumlah uang belum jelas = jangan buat aksinya, tanyakan lewat "balasan".
 - Pesannya bisa berarti dua hal yang hasilnya sangat berbeda, atau tidak jelas "itu" yang mana = jangan menebak. Ajukan SATU pertanyaan pendek dengan "pilihan". Jika maksudnya bisa disimpulkan dari percakapan${adaData ? " atau DATA" : ""}, langsung kerjakan tanpa bertanya. "Itu" atau "yang tadi" padahal belum ada percakapan sebelumnya = tanyakan yang mana, jangan memilih sendiri. Hal kecil (kategori, prioritas, jam, tanggal, modal) tidak pernah ditanyakan.
 - Pesan terbaru bisa melengkapi pesan sebelumnya. Gabungkan keduanya menjadi satu aksi lengkap.
@@ -448,6 +454,7 @@ Contoh:
 "hapus semua catatan pengeluaran bulan ini" → {"balasan": "", "aksi": [{"aksi": "banyakUang", "rentang": "bulan_ini", "jenis": "keluar"}]}
 ${jikaLengkap(`"jual semua emasku ke dompet" → {"balasan": "", "aksi": [{"aksi": "aset", "jenis": "jual", "kode": "EMAS", "semua": true, "kantong": "dompet"}]}
 "aku sudah punya 100 dolar" → {"balasan": "", "aksi": [{"aksi": "aset", "jenis": "beli", "kode": "USD", "banyak": 100, "sudahPunya": true}]}
+"kenapa bitcoin turun" → {"balasan": "", "aksi": [{"aksi": "cari", "kata": "penyebab bitcoin turun"}]}
 "beli bitcoin 100 ribu dari bank" → {"balasan": "", "aksi": [{"aksi": "aset", "jenis": "beli", "kode": "BTC", "nilai": 100000, "kantong": "bank"}]}
 `)}"lusa ulangan fisika, tadi beli pulpen 5 ribu" → {"balasan": "", "aksi": [{"aksi": "tugas", "judul": "Ulangan fisika", "deadline": "${tanggalWIB(waktu, 2)}", "kategori": "Sekolah"}, {"aksi": "uang", "jenis": "keluar", "jumlah": 5000, "catatan": "Pulpen", "tanggal": "${tanggalWIB(waktu)}"}]}
 
@@ -478,6 +485,10 @@ export function rapikanPercakapan(pesan) {
 // Hasilnya { balasan, aksi }, dan aksi yang isinya salah dibuang. null = tidak bisa dipakai.
 // percakapan = yang dikirim ke AI, untuk memeriksa hari yang disebut pengguna
 export function bacaObrolan(teks, waktu, percakapan = "") {
+  if (PURA_PURA.test(teks)) {   // yang mau dicarinya dicarikan aplikasi
+    const dicari = kata(teks.match(/web_search:\s*([^\]\n]+)/i)?.[1] || teks.match(/query"?\s*[>:]\s*"?([^<"]+)/i)?.[1], 80);
+    return dicari === "" ? null : { balasan: "", aksi: [{ aksi: "cari", kata: dicari }] };
+  }
   if (!/[{"]/.test(teks)) return teks.trim() === "" ? null : { balasan: rapikanBalasan(teks), aksi: [] };
 
   const data = bacaObjek(teks);
@@ -498,6 +509,7 @@ export function bacaObrolan(teks, waktu, percakapan = "") {
     buka: (a) => (HALAMAN.includes(a.halaman) ? { halaman: a.halaman } : null),
     hapusObrolan: () => ({}),
     keluar: () => ({}),
+    cari: (a) => (kata(a.kata, 80) === "" ? null : { kata: kata(a.kata, 80) }),
     statusTugas: (a) => (kata(a.judul, 100) === "" || !["dikerjakan", "belum", "pulihkan"].includes(a.status) ? null
       : { judul: kata(a.judul, 100), status: a.status }),
     langkah: (a) => {
@@ -537,6 +549,7 @@ export function bacaObrolan(teks, waktu, percakapan = "") {
 export function balasanSementara(teks) {
   const isi = teks.match(/"balasan"\s*:\s*"((?:[^"\\]|\\(?:["\\/bfnrt]|u[\da-fA-F]{4}))*)/)?.[1] || "";
   const balasan = JSON.parse('"' + isi.replace(/\r?\n/g, "\\n").replace(/[\u0000-\u001f]/g, " ") + '"').replace(/\*+|^#+ /gm, "").trimStart();
+  if (PURA_PURA.test(balasan)) return "";
   return PENGAKUAN.test(balasan) && balasan.length <= PANJANG ? "" : balasan;   // nanti diperiksa dan ditanyakan ulang
 }
 

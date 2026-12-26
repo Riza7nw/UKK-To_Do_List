@@ -16,6 +16,21 @@ export function dalamAplikasiLain(userAgent) {
 
 // Membuat elemen HTML beserta class dan teksnya.
 // Memakai textContent agar aman dari XSS (kode <script> tampil sebagai teks biasa).
+// Memisahkan tautan dari tulisan: "[Kompas](https://…)" atau "https://…" → { teks, url }, sisanya tetap teks
+export function pecahTautan(teks) {
+  const bagian = [];
+  let akhir = 0;
+  for (const cocok of teks.matchAll(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>"()[\]]+/g)) {
+    const url = cocok[2] || cocok[0].replace(/[.,;:!?]+$/, "");   // titik di akhir kalimat bukan bagian alamat
+    if (!URL.canParse(url)) continue;
+    if (cocok.index > akhir) bagian.push(teks.slice(akhir, cocok.index));
+    bagian.push({ teks: cocok[1] || new URL(url).hostname.replace(/^www\./, ""), url });
+    akhir = cocok.index + (cocok[2] ? cocok[0].length : url.length);
+  }
+  if (akhir < teks.length) bagian.push(teks.slice(akhir));
+  return bagian;
+}
+
 export function buatElemen(tag, kelas, teks) {
   const elemen = document.createElement(tag);
   elemen.className = kelas;

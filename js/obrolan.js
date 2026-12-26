@@ -8,7 +8,7 @@
 //   { waktu, dari: "kartu", judul, rincian, gagal, daftar, keadaan, sebutan }
 // =========================================================
 import { CARA_BATAL, bangunkanAsisten, siapkanMikrofon, tanyaBisaBatal } from "./asisten.js";
-import { buatElemen, formatWaktuDekat, kunciTanggal, tanyaYakin } from "./bantu.js";
+import { buatElemen, formatWaktuDekat, kunciTanggal, pecahTautan, tanyaYakin } from "./bantu.js";
 import { db } from "./firebase.js";
 import { gerakBalasan, gerakBatal, gerakKartu, gerakMenunggu, gerakPotongan, gerakRiwayat, gerakTerkirim, geserHalus } from "./gerak-obrolan.js";
 import { sedangDisensor, siapkanSensor, tutupiNominal } from "./sensor.js";
@@ -181,6 +181,9 @@ function gambarRiwayat() {
 }
 
 // Percakapan tiga hari terakhir, dalam bentuk yang dibaca AI. Tanggalnya ikut, karena "besok" kemarin adalah hari ini.
+// Alamat web panjang dan tidak berguna bagi AI, cukup namanya
+const tanpaAlamat = (teks) => pecahTautan(teks.split("\n\nSumber:\n")[0]).map((b) => b.teks ?? b).join("");
+
 function konteks() {
   const batas = new Date();
   batas.setDate(batas.getDate() - 2);
@@ -188,7 +191,7 @@ function konteks() {
   return riwayat.map((r) => ({ ...r, tanggal: kunciTanggal(new Date(r.waktu)) }))
     .filter((r) => r.tanggal >= mulai).slice(-MAKS_DIKIRIM)
     .map((r) => (r.dari === "kartu" ? { dari: "asisten", teks: "[" + r.keadaan + "] " + r.sebutan, tanggal: r.tanggal }
-      : { dari: r.dari, teks: r.teks, tanggal: r.tanggal }));
+      : { dari: r.dari, teks: tanpaAlamat(r.teks), tanggal: r.tanggal }));
 }
 
 // Ketuk dua kali supaya tidak terhapus tanpa sengaja
@@ -268,7 +271,11 @@ async function kirim() {
 
   const jawaban = await tanyaBisaBatal(btnKirim, user, { jenis: "obrolan", pesan: konteks(), data: dataUntukAsisten(), alir: true }, {
     potong: tambahPotongan,
-    ulang: () => { mengalir?.remove(); mengalir = null; }
+    ulang: (mencari) => {
+      mengalir?.remove();
+      mengalir = null;
+      if (mencari) kotak.status.textContent = MENCARI;
+    }
   });
   // "dari dompet" menghasilkan catatan lengkap, jadi pertanyaan kantongnya tidak berlaku lagi.
   // Pertanyaan yang belum terjawab tetap bisa dipilih walau sudah membahas hal lain.
@@ -289,7 +296,7 @@ async function kirim() {
     return;
   }
   btnKirim.disabled = true;   // hasilnya sedang disimpan. Mulai di sini dibatalkan lewat tombol di kartunya.
-  if (kotak.status.textContent === CARA_BATAL) kotak.status.textContent = "";
+  if ([CARA_BATAL, MENCARI].includes(kotak.status.textContent)) kotak.status.textContent = "";
 
   const { balasan, pilihan = [] } = jawaban.obrolan;
   if (mengalir && balasan === "") {   // kata-katanya diganti kartu hasil
@@ -298,9 +305,9 @@ async function kirim() {
   }
   for (const aksi of jawaban.obrolan.aksi) await kerjakan(aksi);   // berurutan, karena saldo saling memengaruhi
   if (mengalir) {   // sudah tampil selagi ditulis, tinggal dipastikan sama dengan jawaban akhirnya
-    if (mengalir.dataset.asli !== balasan || jawaban.obrolan.aksi.length > 0) {
+    if (mengalir.dataset.asli !== balasan || balasan.includes("://") || jawaban.obrolan.aksi.length > 0) {
       mengalir.dataset.asli = balasan;
-      mengalir.textContent = tutupiNominal(balasan);
+      tulis(mengalir);
       isi.appendChild(mengalir);
     }
     mengalir = null;
@@ -316,7 +323,7 @@ async function kirim() {
     gerakBalasan(gelembung);
     catat({ dari: "asisten", teks: balasan });
   }
-  bacakan(balasan);
+  bacakan(tanpaAlamat(balasan));
   tambahPilihanCepat(pilihan);
   buangMenunggu();   // jawaban kosong
   if (jawaban.sisa <= SISA_DIKABARI) kotak.status.textContent = "Sisa " + jawaban.sisa + " pesan untuk hari ini";
@@ -326,6 +333,7 @@ async function kirim() {
 }
 
 // ---------------- Balasan yang datang sedikit demi sedikit ----------------
+const MENCARI = "Mencari berita terbaru… " + CARA_BATAL;
 let mengalir = null;   // gelembung balasan yang sedang ditulis
 
 function tambahPotongan(teks) {
@@ -515,13 +523,26 @@ function buangMenunggu() {
 }
 
 // Teks aslinya disimpan di elemen, supaya nominalnya bisa ditutup dan dibuka lagi
+// Tautan dibuka di jendela lain, jadi TugasKu dan chatnya tidak hilang
+function tulis(elemen) {
+  elemen.replaceChildren(...pecahTautan(elemen.dataset.asli).map((bagian) => {
+    if (typeof bagian === "string") return tutupiNominal(bagian);
+    const tautan = buatElemen("a", "", bagian.teks);
+    tautan.href = bagian.url;
+    tautan.target = "_blank";
+    tautan.rel = "noopener noreferrer";
+    return tautan;
+  }));
+}
+
 function tambahTeks(induk, tag, kelas, teks) {
-  const elemen = buatElemen(tag, kelas, tutupiNominal(teks));
+  const elemen = buatElemen(tag, kelas, "");
   elemen.dataset.asli = teks;
+  tulis(elemen);
   induk.appendChild(elemen);
   return elemen;
 }
 
 siapkanSensor(() => {
-  isi.querySelectorAll("[data-asli]").forEach((el) => { el.textContent = tutupiNominal(el.dataset.asli); });
+  isi.querySelectorAll("[data-asli]").forEach(tulis);
 });

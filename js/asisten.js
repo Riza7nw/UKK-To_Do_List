@@ -103,7 +103,7 @@ async function bacaBertahap(aliran, sinyal, saat) {
     sisa = baris.pop();
     for (const isi of baris.filter(Boolean).map((b) => JSON.parse(b))) {
       if (isi.potong) saat?.potong(isi.potong);
-      else if (isi.ulang) saat?.ulang();
+      else if (isi.ulang) saat?.ulang(isi.mencari === true);
       else return isi;
     }
   }

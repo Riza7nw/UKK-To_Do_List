@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bandingkanWaktu, cocokkanKantong, formatWaktuDekat, perluVerifikasi, sudahLewat, waktuCatat } from "../js/bantu.js";
+import { bandingkanWaktu, cocokkanKantong, formatWaktuDekat, pecahTautan, perluVerifikasi, sudahLewat, waktuCatat } from "../js/bantu.js";
 
 test("urutan: tanggal, jam, lalu yang tanpa jam dan tanpa deadline", () => {
   const list = [{ id: 1 }, { id: 2, deadline: "2026-12-24" }, { id: 3, deadline: "2026-12-24", jam: "15:00" },
@@ -49,4 +49,10 @@ test("hanya akun baru yang wajib verifikasi email", () => {
   assert.equal(perlu(false, "Mon, 30 Nov 2026 10:00:00 GMT"), false);
   assert.equal(perlu(false, "Sat, 26 Dec 2026 10:00:00 GMT"), true);
   assert.equal(perlu(true, "Sat, 26 Dec 2026 10:00:00 GMT"), false);
+});
+
+test("tautan dipisahkan dari tulisannya", () => {
+  assert.deepEqual(pecahTautan("Lihat [CoinMarketCap](https://coinmarketcap.com/x/) atau https://www.kompas.com/a."),
+    ["Lihat ", { teks: "CoinMarketCap", url: "https://coinmarketcap.com/x/" }, " atau ", { teks: "kompas.com", url: "https://www.kompas.com/a" }, "."]);
+  for (const teks of ["tanpa tautan [1]", "[x](javascript:alert(1))", "http://", ""]) assert.ok(pecahTautan(teks).every((b) => typeof b === "string"), teks);
 });
