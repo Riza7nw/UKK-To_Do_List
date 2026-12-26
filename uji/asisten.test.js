@@ -76,8 +76,10 @@ test("obrolan: percakapan dirapikan, aksi diperiksa satu per satu", () => {
   assert.equal(rapikanPercakapan([{ dari: "aku", teks: " halo " }]), "PESAN TERBARU:\nhalo");
   assert.equal(rapikanPercakapan([{ dari: "aku", teks: "beli bensin" }, { dari: "asisten", teks: "Berapa?" }, { dari: "aku", teks: "20 ribu" }]),
     "PERCAKAPAN SEBELUMNYA:\nPengguna: beli bensin\nAsisten: Berapa?\n\nPESAN TERBARU:\n20 ribu");
-  const banyak = Array.from({ length: 30 }, (_, i) => ({ dari: "aku", teks: "p" + i }));
+  const banyak = Array.from({ length: 50 }, (_, i) => ({ dari: "aku", teks: "p" + i }));
   assert.ok(!rapikanPercakapan(banyak).includes("p19\n") && rapikanPercakapan(banyak).includes("p20\n"));
+  assert.equal(rapikanPercakapan([{ dari: "aku", teks: "besok les", tanggal: "2026-12-23" }, { dari: "asisten", teks: "ok", tanggal: "2026-12-24" }, { dari: "aku", teks: "a", tanggal: "2026-12-24" }]),
+    "PERCAKAPAN SEBELUMNYA:\nPengguna (2026-12-23): besok les\nAsisten: ok\n\nPESAN TERBARU:\na");
   for (const rusak of [undefined, "x", [], [null], [{ dari: "asisten", teks: "a" }], [{ dari: "aku", teks: "x".repeat(301) }]]) {
     assert.equal(rapikanPercakapan(rusak), null);
   }
@@ -189,6 +191,20 @@ test("obrolan: banyak data sekaligus, fokus, dan penolakan lama", () => {
   // Penolakan lama tidak ikut dikirim, dan penolakan baru ditanyakan sekali lagi
   assert.equal(rapikanPercakapan([{ dari: "asisten", teks: "Aku belum bisa menghapus tugas" }, { dari: "aku", teks: "hapus les" }]), "PESAN TERBARU:\nhapus les");
   assert.equal(obrolanJanggal({ balasan: "Maaf, belum bisa lewat asisten", aksi: [] }, "PESAN TERBARU:\nhapus semua"), true);
+});
+
+test("obrolan: lanjutan percakapan memakai hari yang terakhir dibahas", () => {
+  const lanjut = (teks, a, kartu = "[sudah dicatat] tugas: Bangun (2026-12-27 jam 06:00)") => bacaObrolan(JSON.stringify({ balasan: "", aksi: [a] }), KAMIS,
+    rapikanPercakapan([{ dari: "aku", teks: "x" }, { dari: "asisten", teks: kartu }, { dari: "aku", teks }])).aksi[0];
+  const ayam = { aksi: "tugas", judul: "Beli ayam", deadline: "2026-12-24", jam: "19:00" };
+  assert.equal(lanjut("terus siangnya jam 1 aku ingin beli ayam", { ...ayam, jam: "13:00" }).deadline, "2026-12-27");
+  assert.equal(lanjut("malamnya beli ayam", { ...ayam, deadline: null }).deadline, "2026-12-27");
+  assert.equal(lanjut("nanti malam jam 7 beli ayam", ayam).deadline, "2026-12-24");
+  assert.equal(lanjut("terus hari ini jam 7 beli ayam", ayam).deadline, "2026-12-24");
+  assert.equal(lanjut("terus besoknya beli ayam", { ...ayam, deadline: "2026-12-27" }).deadline, "2026-12-28");
+  assert.equal(lanjut("terus malamnya beli ayam", ayam, "[dibatalkan pengguna] tugas: Bangun (2026-12-27)").deadline, "2026-12-24");
+  assert.equal(lanjut("terus malamnya makan 15 ribu", { aksi: "uang", jenis: "keluar", jumlah: 15000, tanggal: "2026-12-24" },
+    "[sudah dicatat] uang: Bensin (2026-12-23)").tanggal, "2026-12-23");
 });
 
 function dbPalsu(data = {}) {

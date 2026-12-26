@@ -26,7 +26,7 @@ const kotak  = {
 const btnKirim = document.getElementById("btnKirim");
 const btnHapus = document.getElementById("btnHapusObrolan");
 
-const MAKS_DIKIRIM = 10;    // pesan terakhir yang dikirim sebagai konteks
+const MAKS_DIKIRIM = 30;    // pesan terakhir yang dikirim sebagai konteks
 const SISA_DIKABARI = 5;    // sisa jatah ditampilkan mulai angka ini
 const MAKS_RIWAYAT = 100;   // pesan dan kartu yang disimpan
 const penangan = {};        // nama aksi → fungsi yang mengerjakannya
@@ -121,11 +121,15 @@ function gambarRiwayat() {
   keBawah();
 }
 
-// Percakapan hari ini, dalam bentuk yang dibaca AI
+// Percakapan tiga hari terakhir, dalam bentuk yang dibaca AI. Tanggalnya ikut, karena "besok" kemarin adalah hari ini.
 function konteks() {
-  const hariIni = kunciTanggal(new Date());
-  return riwayat.filter((r) => kunciTanggal(new Date(r.waktu)) === hariIni).slice(-MAKS_DIKIRIM)
-    .map((r) => (r.dari === "kartu" ? { dari: "asisten", teks: "[" + r.keadaan + "] " + r.sebutan } : { dari: r.dari, teks: r.teks }));
+  const batas = new Date();
+  batas.setDate(batas.getDate() - 2);
+  const mulai = kunciTanggal(batas);
+  return riwayat.map((r) => ({ ...r, tanggal: kunciTanggal(new Date(r.waktu)) }))
+    .filter((r) => r.tanggal >= mulai).slice(-MAKS_DIKIRIM)
+    .map((r) => (r.dari === "kartu" ? { dari: "asisten", teks: "[" + r.keadaan + "] " + r.sebutan, tanggal: r.tanggal }
+      : { dari: r.dari, teks: r.teks, tanggal: r.tanggal }));
 }
 
 // Ketuk dua kali supaya tidak terhapus tanpa sengaja
@@ -244,12 +248,19 @@ function aturPilihan(bolehDipilih) {
   });
 }
 
+// Tanggal dan jamnya ikut dikirim ke AI, supaya "terus siangnya jam 1" jatuh di hari yang sama
+function sebutanWaktu(aksi) {
+  const { deadline, tanggal, jam } = { ...aksi, ...aksi.ubah };
+  const hari = deadline || tanggal;
+  return hari ? " (" + hari + (jam ? " jam " + jam : "") + ")" : "";
+}
+
 async function kerjakan(aksi) {
   const nama = aksi.aksi === "lihat" ? (aksi.tentang.startsWith("tugas") ? "lihatTugas" : "lihatUang") : aksi.aksi;
   const wadah = buatWadah();
   wadah.dataset.kunci = kunciAksi(aksi);
   const entri = catat({ dari: "kartu", judul: "", keadaan: "belum dicatat",
-                        sebutan: nama + ": " + (aksi.judul || aksi.catatan || aksi.tentang || aksi.nama || aksi.cari || aksi.kode || [aksi.lakukan, aksi.yang || aksi.rentang].filter(Boolean).join(" ")) });
+                        sebutan: nama + ": " + (aksi.judul || aksi.catatan || aksi.tentang || aksi.nama || aksi.cari || aksi.kode || [aksi.lakukan, aksi.yang || aksi.rentang].filter(Boolean).join(" ")) + sebutanWaktu(aksi) });
   await gambarHasil(wadah, () => penangan[nama](aksi), entri);
 }
 

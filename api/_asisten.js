@@ -2,7 +2,7 @@
 import { tanggalWIB } from "./_susun.js";
 
 export const MAKS_UCAPAN = 300;   // huruf
-export const MAKS_PERCAKAPAN = 10; // pesan terakhir yang ikut dikirim sebagai konteks
+export const MAKS_PERCAKAPAN = 30; // pesan terakhir yang ikut dikirim sebagai konteks
 export const BATAS_PENGGUNA = 50; // permintaan per hari untuk satu akun
 export const BATAS_SEMUA = 100;   // permintaan per hari untuk semua akun, supaya saldo AI tidak terkuras
 
@@ -331,7 +331,7 @@ ${ISI_TUGAS}
 
 2. {"aksi": "uang", ...} = mencatat uang yang SUDAH keluar, masuk, atau pindah, dengan isi:
 ${ISI_UANG}
-Rencana membeli sesuatu nanti adalah tugas dengan modal, bukan catatan uang.
+Rencana membeli sesuatu nanti adalah tugas (dengan modal jika harganya disebut), bukan catatan uang. Jangan tanyakan harganya.
 
 3. {"aksi": "selesai", "judul": kata kunci judul tugasnya} = pengguna bilang tugas yang sudah ada telah selesai
 
@@ -347,6 +347,9 @@ Aturan:
 - "balasan" paling banyak 3 kalimat, kecuali pengguna minta penjelasan atau cara pakai. Untuk itu jelaskan selengkap yang diminta, paling banyak 2000 huruf dan selesai dengan utuh: beberapa bagian pendek, tiap butir diawali "• ", baris baru ditulis \\n, tanpa tanda ** atau #. Pakai hanya fitur di "Cara pakai TugasKu". Jika ada aksi, isi "" karena aplikasi menampilkan hasilnya sendiri. Jangan pernah menulis bahwa sesuatu sudah dicatat.
 - Judul tugas atau jumlah uang belum jelas = jangan buat aksinya, tanyakan lewat "balasan". Yang lain tidak perlu ditanyakan.
 - Pesan terbaru bisa melengkapi pesan sebelumnya. Gabungkan keduanya menjadi satu aksi lengkap.
+- Lanjutan rencana atau cerita tanpa menyebut hari ("terus siangnya jam 1 ...", "habis itu ...", "malamnya ...", "jam 1 ... juga") = hari yang SAMA dengan yang terakhir dibahas, yaitu tanggal di dalam kurung, bukan hari ini. "Besoknya" = sehari setelah tanggal itu, dan "lusanya" = dua hari setelahnya.
+- Pesan lama yang diawali tanggal dikirim pada hari itu, jadi "besok" di dalamnya dihitung dari tanggal itu.
+- "Itu", "yang tadi", atau "jamnya" merujuk hal terakhir yang dibahas. Pakai judulnya. "Dua-duanya" atau "semua yang tadi" = satu aksi untuk tiap hal yang baru dibahas, bukan banyakTugas.
 - Yang bertanda [sudah dicatat] jangan dibuat lagi, kecuali pengguna memintanya lagi.
 - Kantong tidak disebut = tetap buat aksinya tanpa "kantong", dan jangan ditanyakan. Aplikasi menampilkan tombol pilihannya. Ini berlaku untuk uang, modal, dan aset.
 - Memindahkan uang antar kantong bisa, dengan aksi uang jenis "pindah".
@@ -370,19 +373,26 @@ Contoh:
 "jual semua emasku ke dompet" → {"balasan": "", "aksi": [{"aksi": "aset", "jenis": "jual", "kode": "EMAS", "semua": true, "kantong": "dompet"}]}
 "aku sudah punya 100 dolar" → {"balasan": "", "aksi": [{"aksi": "aset", "jenis": "beli", "kode": "USD", "banyak": 100, "sudahPunya": true}]}
 "beli bitcoin 100 ribu dari bank" → {"balasan": "", "aksi": [{"aksi": "aset", "jenis": "beli", "kode": "BTC", "nilai": 100000, "kantong": "bank"}]}
-"lusa ulangan fisika, tadi beli pulpen 5 ribu" → {"balasan": "", "aksi": [{"aksi": "tugas", "judul": "Ulangan fisika", "deadline": "${tanggalWIB(waktu, 2)}", "kategori": "Sekolah"}, {"aksi": "uang", "jenis": "keluar", "jumlah": 5000, "catatan": "Pulpen", "tanggal": "${tanggalWIB(waktu)}"}]}`;
+"lusa ulangan fisika, tadi beli pulpen 5 ribu" → {"balasan": "", "aksi": [{"aksi": "tugas", "judul": "Ulangan fisika", "deadline": "${tanggalWIB(waktu, 2)}", "kategori": "Sekolah"}, {"aksi": "uang", "jenis": "keluar", "jumlah": 5000, "catatan": "Pulpen", "tanggal": "${tanggalWIB(waktu)}"}]}
+
+Contoh lanjutan, jika yang terakhir dibahas adalah "[sudah dicatat] tugas: Renang (${tanggalWIB(waktu, 3)} jam 08:00)":
+"jam 1 siang beli bakso juga" → {"balasan": "", "aksi": [{"aksi": "tugas", "judul": "Beli bakso", "deadline": "${tanggalWIB(waktu, 3)}", "jam": "13:00"}]}
+"besoknya jam 7 upacara" → {"balasan": "", "aksi": [{"aksi": "tugas", "judul": "Upacara", "deadline": "${tanggalWIB(waktu, 4)}", "jam": "07:00"}]}`;
 }
 
-// pesan dari browser: [{ dari: "aku" | "asisten", teks }]. null = tidak bisa dipakai.
+// pesan dari browser: [{ dari: "aku" | "asisten", teks, tanggal }]. null = tidak bisa dipakai.
 export function rapikanPercakapan(pesan) {
   if (!Array.isArray(pesan)) return null;
   const rapi = pesan.slice(-MAKS_PERCAKAPAN)
-    .map((p) => ({ dari: p?.dari === "aku" ? "aku" : "asisten", teks: kata(p?.teks, MAKS_UCAPAN + 1) }))
+    .map((p) => ({ dari: p?.dari === "aku" ? "aku" : "asisten", teks: kata(p?.teks, p?.dari === "aku" ? MAKS_UCAPAN + 1 : 1000),
+                    tanggal: tanggalBenar(p?.tanggal) ? p.tanggal : null }))
     .filter((p) => p.teks !== "" && (p.dari === "aku" || !TIDAK_BISA.test(p.teks)));   // penolakan lama ditiru AI, jadi tidak ikut dikirim
   const terbaru = rapi.pop();
   if (!terbaru || terbaru.dari !== "aku" || terbaru.teks.length > MAKS_UCAPAN) return null;
 
-  const lama = rapi.map((p) => (p.dari === "aku" ? "Pengguna: " : "Asisten: ") + p.teks).join("\n");
+  // Pesan dari hari lain diberi tanggalnya
+  const lama = rapi.map((p) => (p.dari === "aku" ? "Pengguna" : "Asisten")
+    + (p.tanggal && p.tanggal !== terbaru.tanggal ? " (" + p.tanggal + ")" : "") + ": " + p.teks).join("\n");
   return (lama === "" ? "" : "PERCAKAPAN SEBELUMNYA:\n" + lama + "\n\n") + "PESAN TERBARU:\n" + terbaru.teks;
 }
 
@@ -449,10 +459,34 @@ function luruskanHari(aksi, waktu, percakapan) {
     Object.assign(diubah[0], { geserHari: null, deadline: besok ? tanggalWIB(waktu, besok) : null, hari: besok ? null : tujuan[1] });
   }
   const hari = terbaru.match(/\b(hari ini|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu|minggu|bulan|tanggal|tgl)\b/g) || [];
+  if (hari.length === 0) samakanHari(daftar, waktu, terbaru, percakapan);
   if (baru.length !== 1 || hari.length !== 1) return;
   const selisih = { besok: 1, lusa: 2 }[hari[0]];
   if (selisih) Object.assign(baru[0], { deadline: tanggalWIB(waktu, selisih), hari: null, angkaTanggal: null });
   else if (NAMA_HARI.indexOf(hari[0]) > 0 && !baru[0].deadline && !baru[0].hari) baru[0].hari = hari[0];   // "minggu" bisa berarti pekan
+}
+
+// "Terus siangnya jam 1 ..." melanjutkan hari yang terakhir dibahas. AI kadang tetap memakai hari ini.
+function samakanHari(daftar, waktu, terbaru, percakapan) {
+  const besoknya = terbaru.match(/\b(besok|lusa)nya\b/)?.[1];
+  const lanjutan = besoknya || /^(terus|trus|lalu|kemudian|habis itu|abis itu|setelah itu|sesudah itu)\b|\b(pagi|siang|sore|malam)nya\b/.test(terbaru.trim());
+  if (!lanjutan || /\b(sekarang|nanti|tadi|kemarin|(pagi|siang|sore|malam) ini)\b/.test(terbaru)) return;
+  const dibahas = [...percakapan.matchAll(/^Asisten: \[(?!dibatalkan).*\((\d{4}-\d{2}-\d{2})(?: jam \d{2}:\d{2})?\)$/gm)].pop()?.[1];
+  if (!dibahas) return;
+
+  const hariIni = tanggalWIB(waktu);
+  if (besoknya) {   // dihitung dari hari yang dibahas, bukan dari hari ini
+    const baru = daftar.filter((a) => a?.aksi === "tugas");
+    const tujuan = new Date(Date.parse(dibahas) + (besoknya === "besok" ? 1 : 2) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    if (baru.length === 1 && tujuan >= hariIni) Object.assign(baru[0], { deadline: tujuan, hari: null, angkaTanggal: null });
+    return;
+  }
+  daftar.forEach((a) => {
+    const kolom = { tugas: "deadline", uang: "tanggal" }[a?.aksi];
+    const disebut = a?.hari || adaAngka(a?.angkaTanggal) || (a?.ulang && a.ulang !== "tidak");
+    if (!kolom || disebut || (a[kolom] && a[kolom] !== hariIni)) return;
+    if (kolom === "deadline" ? dibahas > hariIni : dibahas < hariIni) a[kolom] = dibahas;   // tugas ke depan, uang ke belakang
+  });
 }
 
 // AI kadang melewatkan sesuatu yang jelas disebut. true = sebaiknya ditanyakan sekali lagi.
