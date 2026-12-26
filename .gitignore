@@ -7,3 +7,5 @@ apiclaude*
 server/pembaruan.txt
 .next
 next-env.d.ts
+# Dibuat otomatis oleh "next dev"
+AGENTS.md
