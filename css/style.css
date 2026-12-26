@@ -1931,7 +1931,9 @@ main[hidden] { display: none; }
 .btn-bulat svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .btn-bulat[aria-pressed="true"] { background-color: var(--merah-muda); color: var(--merah); }
 .btn-kirim { background-color: var(--tinta); color: var(--teks-tombol); }
-.btn-bulat:disabled, .kotak-tulis:has(textarea:placeholder-shown) .btn-kirim { opacity: .45; }
+.btn-bulat:disabled, .kotak-tulis:has(textarea:placeholder-shown) .btn-kirim:not(.bisa-batal) { opacity: .45; }
+.bisa-batal svg { display: none; }   /* selama menunggu jawaban: kotak kecil = batalkan */
+.bisa-batal::after { content: ""; width: 13px; height: 13px; border-radius: 3px; background: currentColor; }
 
 
 /* =========================================================

@@ -18,11 +18,9 @@ export function siapkanAsisten(user, jenis, tombolSimpan, isiForm) {
 
 async function tanyaAsisten({ ucapan: inputUcapan, btnIsi, status }, user, jenis, tombolSimpan, isiForm) {
   const ucapan = inputUcapan.value.trim();
-  if (ucapan === "" || btnIsi.disabled) return;
-  btnIsi.disabled = true;
-  status.textContent = "Sedang memahami kalimatmu…";
-  const jawaban = await hubungiAsisten(user, { jenis: jenis, ucapan: ucapan });
-  btnIsi.disabled = false;
+  if (ucapan === "" || btnIsi.disabled || btnIsi.classList.contains("bisa-batal")) return;
+  status.textContent = "Sedang memahami kalimatmu… " + CARA_BATAL;
+  const jawaban = await tanyaBisaBatal(btnIsi, user, { jenis: jenis, ucapan: ucapan });
   if (jawaban.gagal) {
     status.textContent = jawaban.gagal;
     return;
@@ -38,15 +36,45 @@ export function bangunkanAsisten() {
   if (navigator.onLine) fetch("/api/asisten").catch(() => {});
 }
 
+export const CARA_BATAL = "Ketuk ■ untuk membatalkan.";
+
+// Selama jawaban ditunggu, tombol kirimnya menjadi tombol Batalkan.
+// Aman dibatalkan kapan saja, karena data baru disimpan setelah jawabannya diterima di sini.
+export async function tanyaBisaBatal(tombol, user, isi) {
+  const pemutus = new AbortController();
+  const mulai = Date.now();
+  const namaLama = tombol.title;
+  const beriNama = (nama) => { tombol.title = nama; tombol.setAttribute("aria-label", nama); };
+  let batalkan;
+  const dibatalkan = new Promise((selesai) => { batalkan = selesai; });
+  const ketuk = (e) => {
+    e.preventDefault();
+    if (Date.now() - mulai < 400) return;   // ketukan ganda saat mengirim, bukan niat membatalkan
+    batalkan({ gagal: "Dibatalkan. Perbaiki, lalu kirim lagi." });
+    pemutus.abort();
+    tombol.disabled = true;                 // begitu juga sebaliknya: jangan langsung terkirim lagi
+    setTimeout(() => { tombol.disabled = false; }, 400);
+  };
+  tombol.addEventListener("click", ketuk);
+  tombol.classList.add("bisa-batal");
+  beriNama("Batalkan");
+  const jawaban = await Promise.race([hubungiAsisten(user, isi, pemutus), dibatalkan]);
+  tombol.removeEventListener("click", ketuk);
+  tombol.classList.remove("bisa-batal");
+  beriNama(namaLama);
+  return jawaban;
+}
+
 // Hasilnya jawaban server, atau { gagal: pesan untuk pengguna }
-export async function hubungiAsisten(user, isi) {
+async function hubungiAsisten(user, isi, pemutus) {
   if (!navigator.onLine) return { gagal: "Asisten butuh internet" };
+  const batasWaktu = setTimeout(() => pemutus.abort(), 50000);
   try {
     const jawaban = await fetch("/api/asisten", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + await user.getIdToken() },
       body: JSON.stringify(isi),
-      signal: AbortSignal.timeout(50000)
+      signal: pemutus.signal
     });
     const data = await jawaban.json().catch(() => ({}));
     if (jawaban.ok && data[isi.jenis]) return data;
@@ -54,6 +82,8 @@ export async function hubungiAsisten(user, isi) {
   } catch (err) {
     console.warn("Asisten:", err);
     return { gagal: "Asisten tidak bisa dihubungi. Coba lagi nanti" };
+  } finally {
+    clearTimeout(batasWaktu);
   }
 }
 

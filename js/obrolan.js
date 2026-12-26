@@ -7,7 +7,7 @@
 //   { waktu, dari: "aku" | "asisten", teks }
 //   { waktu, dari: "kartu", judul, rincian, gagal, daftar, keadaan, sebutan }
 // =========================================================
-import { bangunkanAsisten, hubungiAsisten, siapkanMikrofon } from "./asisten.js";
+import { CARA_BATAL, bangunkanAsisten, siapkanMikrofon, tanyaBisaBatal } from "./asisten.js";
 import { buatElemen, formatWaktuDekat, kunciTanggal, tanyaYakin } from "./bantu.js";
 import { db } from "./firebase.js";
 import { gerakBalasan, gerakBatal, gerakKartu, gerakMenunggu, gerakRiwayat, gerakTerkirim, geserHalus } from "./gerak-obrolan.js";
@@ -34,6 +34,7 @@ let user = null;
 let riwayat = [];
 let termuat = false;        // riwayat lama sudah dibaca, jadi aman ditulis ulang
 let tergambar = null;       // riwayat yang sedang tampil di layar
+let sibuk = false;          // pesan sedang dijawab atau dikerjakan
 let menunggu = null;        // gelembung titik-titik selama jawaban ditunggu
 
 // Diisi app.js dan keuangan.js. Tiap fungsi menerima isi aksi dan mengembalikan kartu:
@@ -72,7 +73,7 @@ bukaHalaman((u) => {
         return;
       }
     }
-    if (btnKirim.disabled || tandai(tersimpan) === tandai(riwayat)) return;
+    if (sibuk || tandai(tersimpan) === tandai(riwayat)) return;
     riwayat = tersimpan;
     if (dialog.open) gambarRiwayat();
   }, (err) => console.warn("Riwayat obrolan tidak termuat:", err));
@@ -143,7 +144,7 @@ btnHapus.addEventListener("click", () => {
     return;
   }
   tenangkanHapus();
-  if (btnKirim.disabled) return;   // jawaban masih ditunggu
+  if (sibuk) return;   // jawaban masih ditunggu
   riwayat = [];
   simpanRiwayat();
   gambarRiwayat();
@@ -188,10 +189,10 @@ kotak.ucapan.addEventListener("keydown", (e) => {
 
 async function kirim() {
   const teks = kotak.ucapan.value.trim();
-  if (teks === "" || btnKirim.disabled) return;
+  if (teks === "" || sibuk || btnKirim.disabled) return;
 
-  btnKirim.disabled = true;
-  kotak.status.textContent = "";
+  sibuk = true;
+  kotak.status.textContent = CARA_BATAL;
   aturPilihan(() => false);   // jangan dipilih selagi menunggu, supaya tidak tercatat dua kali
   let pesanku;
   geserHalus(isi, () => {
@@ -204,7 +205,7 @@ async function kirim() {
   gerakMenunggu(menunggu);
   const entriku = catat({ dari: "aku", teks: teks });
 
-  const jawaban = await hubungiAsisten(user, { jenis: "obrolan", pesan: konteks() });
+  const jawaban = await tanyaBisaBatal(btnKirim, user, { jenis: "obrolan", pesan: konteks() });
   // "dari dompet" menghasilkan catatan lengkap, jadi pertanyaan kantongnya tidak berlaku lagi.
   // Pertanyaan yang belum terjawab tetap bisa dipilih walau sudah membahas hal lain.
   const pengganti = jawaban.gagal ? [] : jawaban.obrolan.aksi.map(kunciAksi);
@@ -218,9 +219,11 @@ async function kirim() {
     }));
     if (kotak.ucapan.value === "") kotak.ucapan.value = teks;
     kotak.status.textContent = jawaban.gagal;
-    btnKirim.disabled = false;
+    sibuk = false;
     return;
   }
+  btnKirim.disabled = true;   // hasilnya sedang disimpan. Mulai di sini dibatalkan lewat tombol di kartunya.
+  if (kotak.status.textContent === CARA_BATAL) kotak.status.textContent = "";
 
   for (const aksi of jawaban.obrolan.aksi) await kerjakan(aksi);   // berurutan, karena saldo saling memengaruhi
   if (jawaban.obrolan.balasan !== "") {
@@ -237,6 +240,7 @@ async function kirim() {
   buangMenunggu();   // jawaban kosong
   if (jawaban.sisa <= SISA_DIKABARI) kotak.status.textContent = "Sisa " + jawaban.sisa + " pesan untuk hari ini";
   simpanRiwayat();
+  sibuk = false;
   btnKirim.disabled = false;
 }
 
