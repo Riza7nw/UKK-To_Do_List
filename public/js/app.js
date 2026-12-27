@@ -22,7 +22,7 @@ import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast, tungguJikaOnline } fr
 import {
   collection, doc, getDoc, onSnapshot, runTransaction,
   setDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+} from "/pustaka/b8a05507e9/firebase-firestore.js";
 
 // Untuk mengurutkan: angka kecil = lebih penting
 export const NILAI_PRIORITAS = { tinggi: 1, sedang: 2, rendah: 3 };

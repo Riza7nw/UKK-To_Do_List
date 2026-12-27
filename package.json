@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "pustaka": "node pustaka/susun.mjs",
+    "dev": "npm run pustaka && next dev",
+    "build": "npm run pustaka && next build",
     "start": "next start",
     "test": "node --test",
     "tayang": "npm test && node alat/pembaruan.js && npx --yes vercel deploy --prod --yes"
@@ -17,5 +18,9 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "web-push": "^4.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "firebase": "10.12.2"
   }
 }

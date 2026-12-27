@@ -70,6 +70,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── server/           → fungsi yang dipakai server
 ├── public/           → file yang dikirim apa adanya: css/, js/, gambar/, ikon/, sw.js
 ├── public/css/style.css → semua tampilan
+├── pustaka/          → fungsi Firebase (dari npm) yang dipakai situs, disusun otomatis menjadi public/pustaka/ oleh npm run dev dan npm run build
 ├── public/js/akun.js → pengaturan Firebase dan akun yang login
 ├── public/js/sambutan.js → pop-up sambutan untuk pengguna baru
 ├── public/js/firebase.js → koneksi ke database

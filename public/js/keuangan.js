@@ -18,7 +18,7 @@ import { buangTransaksi, gantiTransaksi, kabariBatas, koleksiUang, tulisTransaks
 import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast, tungguJikaOnline } from "./umum.js";
 import {
   doc, limit, onSnapshot, orderBy, query, serverTimestamp, where, writeBatch
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+} from "/pustaka/b8a05507e9/firebase-firestore.js";
 
 export * from "./kekayaan.js";
 

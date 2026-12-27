@@ -10,7 +10,7 @@ import { pengaruh } from "./uang.js";
 import { pengaruhAset } from "./aset.js";
 import {
   collection, doc, increment, serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+} from "/pustaka/b8a05507e9/firebase-firestore.js";
 
 export function koleksiUang(uid, nama) {
   return collection(db, "users", uid, nama);

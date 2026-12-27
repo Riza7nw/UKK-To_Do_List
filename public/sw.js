@@ -1,7 +1,7 @@
 // =========================================================
 // sw.js — service worker: membuat TugasKu tetap terbuka tanpa internet
 // - File TugasKu       → ambil dari internet dulu (selalu versi terbaru), cadangan dari simpanan
-// - Library & font     → ambil dari simpanan dulu (isinya tidak berubah)
+// - Firebase & font    → ambil dari simpanan dulu (isinya tidak berubah)
 // - Data tugas & login → TIDAK disentuh, diurus sendiri oleh Firebase
 // =========================================================
 const SIMPANAN = "tugasku-1";
@@ -11,15 +11,14 @@ const FILE_APLIKASI = [
   "js/tema.js", "js/latar.js", "js/pasang.js", "js/akun.js", "js/firebase.js", "js/auth.js", "js/sambutan.js",
   "js/panel.js", "js/app.js", "js/penghubung.js", "js/bantu.js", "js/libur.js", "js/ulang.js", "js/pengingat.js", "js/kunci-notifikasi.js",
   "js/umum.js", "js/uang.js", "js/sensor.js", "js/dompet.js", "js/keuangan.js", "js/kekayaan.js", "js/aset.js", "js/harga.js", "js/asisten.js", "js/obrolan.js", "js/lampiran.js", "js/simpan-lampiran.js", "js/suara.js", "js/pengaturan-obrolan.js", "js/minggu.js", "js/fokus.js", "js/dering.js", "js/data-statistik.js",
+  "pustaka/b8a05507e9/firebase-app.js", "pustaka/b8a05507e9/firebase-auth.js", "pustaka/b8a05507e9/firebase-firestore.js",
   "manifest.webmanifest", "ikon/ikon.svg", "ikon/ikon-180.png", "ikon/ikon-192.png"
 ];
-const FIREBASE = "https://www.gstatic.com/firebasejs/10.12.2/firebase-";
-const FILE_LUAR = [FIREBASE + "app.js", FIREBASE + "auth.js", FIREBASE + "firestore.js"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
     caches.open(SIMPANAN)
-      .then(async (s) => s.addAll([...FILE_APLIKASI, ...FILE_LUAR, ...await fileNext()]))
+      .then(async (s) => s.addAll([...FILE_APLIKASI, ...await fileNext()]))
       .then(() => self.skipWaiting())
   );
 });
@@ -42,9 +41,9 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
 
-  if (url.origin === self.location.origin) {
+  if (url.origin === self.location.origin && !url.pathname.startsWith("/pustaka/")) {
     e.respondWith(internetDulu(e.request));
-  } else if (url.href.startsWith(FIREBASE) || url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
+  } else if (url.origin === self.location.origin || url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
     e.respondWith(simpananDulu(e.request));
   }
 });

@@ -8,7 +8,7 @@ import { perluVerifikasi } from "./bantu.js";
 import { matikanPengingat, siapkanPengingat } from "./pengingat.js";
 import {
   onAuthStateChanged, signOut
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+} from "/pustaka/b8a05507e9/firebase-auth.js";
 
 // ---------------- Login & logout ----------------
 let pengguna = null;        // akun yang sedang login

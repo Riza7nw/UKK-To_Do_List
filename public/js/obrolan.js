@@ -17,7 +17,7 @@ import { siapkanSensor, tutupiNominal } from "./sensor.js";
 import { ambilLampiran, simpanLampiran, sisakanLampiran } from "./simpan-lampiran.js";
 import { bacakan, diam, izinkanSuara, siapkanSuara } from "./suara.js";
 import { bukaHalaman } from "./umum.js";
-import { doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { doc, onSnapshot, setDoc } from "/pustaka/b8a05507e9/firebase-firestore.js";
 
 export { sedangDisensor, tutupiNominal } from "./sensor.js";
 export { diam } from "./suara.js";

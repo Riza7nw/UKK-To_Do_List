@@ -13,7 +13,7 @@ import {
   signOut,
   updateProfile,
   onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+} from "/pustaka/b8a05507e9/firebase-auth.js";
 
 // ---------------- Ambil elemen HTML ----------------
 const pesan = document.getElementById("pesan");
@@ -75,7 +75,7 @@ function siapkanDashboard() {
   const link = document.createElement("link");
   link.id = "muatDatabase";
   link.rel = "modulepreload";
-  link.href = "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  link.href = "/pustaka/b8a05507e9/firebase-firestore.js";
   document.head.appendChild(link);
 }
 

@@ -9,7 +9,7 @@ import { KUNCI_PUBLIK } from "./kunci-notifikasi.js";
 import { tungguJikaOnline } from "./umum.js";
 import {
   deleteField, doc, setDoc, updateDoc
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+} from "/pustaka/b8a05507e9/firebase-firestore.js";
 
 const tombol = document.getElementById("btnPengingat");
 const didukung = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;

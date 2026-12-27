@@ -1,7 +1,7 @@
 // Rangka <html> semua halaman.
 import { Html, Head, Main, NextScript } from "next/document";
 
-const FIREBASE = "https://www.gstatic.com/firebasejs/10.12.2/firebase-";
+const FIREBASE = "/pustaka/b8a05507e9/firebase-";
 const HURUF = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap";
 
 // File js yang diunduh bersamaan sejak awal, supaya tidak saling menunggu

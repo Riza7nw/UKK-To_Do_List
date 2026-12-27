@@ -11,7 +11,7 @@ import { rupiahLayar, sedangDisensor } from "./sensor.js";
 import { buangTransaksi, koleksiUang, tulisTransaksi } from "./dompet.js";
 import { daftarkanAksi } from "./obrolan.js";
 import { tampilkanToast } from "./umum.js";
-import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { doc, setDoc } from "/pustaka/b8a05507e9/firebase-firestore.js";
 
 let uid = null;
 let simpan = null;        // dari keuangan.js: menyimpan satu paket perubahan

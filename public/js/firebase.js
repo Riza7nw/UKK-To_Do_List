@@ -6,7 +6,7 @@ import { app, auth } from "./akun.js";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   waitForPendingWrites, terminate, clearIndexedDbPersistence, getDoc, getDocFromCache
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+} from "/pustaka/b8a05507e9/firebase-firestore.js";
 
 export { auth };
 
