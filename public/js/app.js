@@ -4,7 +4,7 @@
 // Tampilannya komponen React: komponen/PanelTugas.jsx, KartuTugas.jsx, KalenderTugas.jsx, dan DialogTugas.jsx.
 // Semuanya memakai fungsi yang diekspor di sini, dan digambar ulang setiap umumkan() dipanggil.
 // =========================================================
-import { db, tungguTerkirim } from "./firebase.js";
+import { db, tambahTugas, tungguTerkirim } from "./basisdata.js";
 import {
   bandingkanWaktu, cekTerlambat, cocokKata, cocokkanKantong, diSampah, formatJam, formatTanggal, formatWaktuDekat, kunciTanggal,
   sedangDikerjakan, sudahLewat, tanyaYakin
@@ -18,11 +18,11 @@ import { siapkanAsisten } from "./asisten.js";
 import { daftarkanAksi, daftarkanData } from "./obrolan.js";
 import { bukaFokus, siapkanFokus } from "./fokus.js";
 import { buangTransaksi, kabariBatas, koleksiUang, tulisTransaksi } from "./dompet.js";
-import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast, tungguJikaOnline } from "./umum.js";
+import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast } from "./umum.js";
 import {
-  collection, doc, getDoc, onSnapshot, runTransaction,
+  collection, doc, getDoc, onSnapshot,
   setDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch
-} from "/pustaka/b8a05507e9/firebase-firestore.js";
+} from "./basisdata.js";
 
 // Untuk mengurutkan: angka kecil = lebih penting
 export const NILAI_PRIORITAS = { tinggi: 1, sedang: 2, rendah: 3 };
@@ -30,7 +30,7 @@ export const NILAI_PRIORITAS = { tinggi: 1, sedang: 2, rendah: 3 };
 // ---------------- Variabel global ----------------
 let user = null;        // user yang sedang login
 let sapaan = "Halo!";
-let semuaTugas = [];    // semua tugas milik user (dari Firestore)
+let semuaTugas = [];    // semua tugas milik user (dari Supabase)
 let kantong = [];       // kantong uang dari halaman Keuangan
 let kekurangan = {};    // kekurangan modal tiap tugas, contoh: { "0003": 50000 }
 let halaman = 1;        // halaman daftar yang sedang dibuka
@@ -90,16 +90,16 @@ setInterval(() => {
 }, 60 * 1000);
 
 function ubahDokumen(ref, data) {
-  return tungguJikaOnline(updateDoc(ref, data));
+  return updateDoc(ref, data);
 }
 
 function hapusDokumen(ref) {
-  return tungguJikaOnline(deleteDoc(ref));
+  return deleteDoc(ref);
 }
 
 window.addEventListener("online", () => lanjutkanTugasBerulang());
 
-// Lokasi tugas di Firestore: users/{uid}/tasks
+// Tabel tugas di Supabase
 function koleksiTugas() {
   return collection(db, "users", user.uid, "tasks");
 }
@@ -219,7 +219,7 @@ export async function simpanTugas(data, idLama, tutup) {
       data.updatedAt = serverTimestamp();
       await ubahDokumen(dokumenTugas(idLama), data);
     } else {
-      await tambahTugasBernomor(data);
+      await tambahTugas(data);
       bukaHalamanDaftar(1);   // agar tugas baru terlihat
     }
     tutup();
@@ -235,63 +235,6 @@ export async function simpanTugas(data, idLama, tutup) {
 let isiFormTugas = () => "";   // dari DialogTugas
 export function saatAsistenMengisi(aksi) {
   isiFormTugas = aksi;
-}
-
-// Menambah tugas dengan ID berurutan 0001, 0002, ... (mirip AUTO_INCREMENT).
-// runTransaction = baca + tulis dalam satu paket, jadi nomor tidak bisa dobel.
-// idAsal (opsional) = tugas berulang yang baru selesai, dan "data" adalah tugas penerusnya.
-// Hasilnya id tugas baru, atau null jika tugas asal sudah punya penerus.
-async function tambahTugasBernomor(data, idAsal) {
-  const userRef = doc(db, "users", user.uid);
-
-  const idBaru = await runTransaction(db, async (tx) => {
-    if (idAsal) {
-      const asal = await tx.get(dokumenTugas(idAsal));
-      const masihPerlu = asal.exists() && asal.data().selesai && !asal.data().penerus;
-      if (!masihPerlu) return null;   // misal sudah dibuat dari perangkat lain
-    }
-
-    // 1. Baca nomor terakhir dari dokumen user
-    const snapUser = await tx.get(userRef);
-    let nomorTerakhir = 0;
-    if (snapUser.exists() && snapUser.data().nomorTerakhir) {
-      nomorTerakhir = snapUser.data().nomorTerakhir;
-    }
-
-    // 2. Nomor baru = nomor terakhir + 1
-    const nomorBaru = nomorTerakhir + 1;
-
-    // 3. Ubah jadi 4 digit: 1 → "0001"
-    const idTugas = String(nomorBaru).padStart(4, "0");
-
-    // 4. Simpan nomor terakhir yang baru ke dokumen user
-    tx.set(userRef, { nomorTerakhir: nomorBaru }, { merge: true });
-
-    // 5. Simpan tugas dengan ID "0001"
-    data.nomor = nomorBaru;
-    data.selesai = false;
-    data.dikerjakan = false;
-    data.createdAt = serverTimestamp();
-    tx.set(dokumenTugas(idTugas), data);
-    if (idAsal) {
-      tx.set(dokumenTugas(idAsal), { penerus: idTugas }, { merge: true });
-    }
-    return idTugas;
-  });
-
-  // runTransaction hanya menulis ke server. Kabar dari server bisa terlambat, misalnya setelah aplikasi
-  // lama di latar belakang, jadi ditulis juga di perangkat supaya tugasnya langsung tampil.
-  if (idBaru !== null) {
-    const batch = writeBatch(db);
-    batch.set(dokumenTugas(idBaru), data, { merge: true });
-    if (idAsal) batch.set(dokumenTugas(idAsal), { penerus: idBaru }, { merge: true });
-    batch.commit().catch((err) => console.warn("Tugas baru belum tampil di perangkat:", err));
-
-    // Asisten bisa langsung mengubah tugas ini, jadi ditunggu sampai ada di daftar
-    for (let i = 0; i < 20 && !cariTugas(idBaru); i++) await new Promise((lanjut) => setTimeout(lanjut, 50));
-    if (!cariTugas(idBaru)) semuaTugas = [...semuaTugas, { ...data, id: idBaru, dibuat: Date.now() }];
-  }
-  return idBaru;
 }
 
 // ---------------- Lewat obrolan asisten (kartunya digambar obrolan.js) ----------------
@@ -337,7 +280,7 @@ async function catatTugas(t, idKantong) {
   if (t.deadline !== null) data.ulangTanggal = Number(t.deadline.slice(8));
   const langkah = langkahDariAsisten(t);
   if (langkah.length > 0) data.subtugas = langkah;
-  const id = await tambahTugasBernomor(data);
+  const id = await tambahTugas(data);
   halaman = 1;
 
   const rincian = [t.deadline ? formatWaktuDekat(t, new Date()) : "Tanpa tanggal"];
@@ -635,12 +578,12 @@ async function kerjakanBanyak(lakukan, idTugas, ubah) {
   return { judul: "↩️ " + n + " belum selesai", batalkan: () => selesaikan(daftar.filter((t) => t.selesai).map((t) => t.id)) };
 }
 
-// Firestore menerima paling banyak 500 perubahan dalam satu paket
+// Dibagi, supaya satu permintaan tidak terlalu besar
 async function tulisBanyak(daftar, isi) {
   for (let i = 0; i < daftar.length; i += 400) {
     const batch = writeBatch(db);
     daftar.slice(i, i + 400).forEach((t) => isi(batch, t));
-    await tungguJikaOnline(batch.commit());
+    await batch.commit();
   }
 }
 
@@ -771,9 +714,9 @@ async function lihatTugas({ tentang }) {
 
 // =========================================================
 // 5. DELETE — dengan Sampah (soft delete)
-// Tombol "Hapus"           → hanya ditandai dihapus: true, data MASIH ADA di Firestore
+// Tombol "Hapus"           → hanya ditandai dihapus: true, data MASIH ADA di Supabase
 // Tombol "Pulihkan"        → dihapus: false, tugas kembali ke daftar
-// Tombol "Hapus Permanen"  → deleteDoc, data BENAR-BENAR HILANG dari Firestore
+// Tombol "Hapus Permanen"  → deleteDoc, data BENAR-BENAR HILANG dari Supabase
 // =========================================================
 // Ambil judul tugas untuk ditampilkan di jendela konfirmasi
 function ambilJudul(id) {
@@ -923,7 +866,7 @@ async function simpanSelesai(t) {
     ubahan.modalTercatat = { jumlah: t.modal, kantong: t.modalKantong };
   }
   batch.update(dokumenTugas(t.id), ubahan);
-  await tungguJikaOnline(batch.commit());
+  await batch.commit();
   if (pakaiModal) kabariBatas(user);
   return pakaiModal;
 }
@@ -948,7 +891,7 @@ async function lanjutkanTugasBerulang() {
     await tungguTerkirim();   // server harus tahu dulu bahwa tugasnya selesai
     for (const t of semuaTugas.filter(perluPenerus)) {
       const penerus = buatPenerus(t, kunciTanggal(new Date()));
-      if (await tambahTugasBernomor(penerus, t.id) !== null) {
+      if (await tambahTugas(penerus, t.id) !== null) {
         tampilkanToast("Selesai ✅ Berikutnya: " + formatTanggal(penerus.deadline) + " 🔁",
           false, () => batalSelesai(t.id));
       }
@@ -985,7 +928,7 @@ async function bukaLagi(id, dikerjakan) {
   if (penerus !== undefined && !penerusDipakai) {
     batch.delete(dokumenTugas(penerus.id));
   }
-  await tungguJikaOnline(batch.commit());
+  await batch.commit();
 }
 
 // =========================================================

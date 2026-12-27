@@ -1,4 +1,5 @@
 import test from "node:test";
+import { dbPalsu } from "./db-palsu.js";
 import assert from "node:assert/strict";
 import { BATAS_PENGGUNA, BATAS_SEMUA, BATAS_TOKEN, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, balasanSementara, catatPemakaian, mintaPanduan, obrolanJanggal, pakaiJatah, perluLengkap, rapikanPercakapan, susunPerintah, susunPerintahObrolan, susunPerintahUang } from "../server/asisten.js";
 
@@ -216,30 +217,16 @@ test("obrolan: lanjutan percakapan memakai hari yang terakhir dibahas", () => {
     "[sudah dicatat] uang: Bensin (2026-12-23)").tanggal, "2026-12-23");
 });
 
-function dbPalsu(data = {}) {
-  const dokumen = (id) => ({ id });
-  return {
-    data,
-    collection: () => ({ doc: dokumen }),
-    runTransaction: (f) => f({
-      get: async ({ id }) => ({ exists: id in data, data: () => data[id] }),
-      set: (ref, isi) => { data[ref.id] = isi; }
-    })
-  };
-}
-
-test("jatah harian per pengguna, dan kembali penuh besoknya", async () => {
-  const db = dbPalsu();
-  for (let i = 1; i <= BATAS_PENGGUNA; i++) assert.equal(await pakaiJatah(db, "a", "2026-12-24"), BATAS_PENGGUNA - i);
-  assert.equal(await pakaiJatah(db, "a", "2026-12-24"), null);
-  assert.equal(await pakaiJatah(db, "b", "2026-12-24"), BATAS_PENGGUNA - 1);
-  assert.equal(await pakaiJatah(db, "a", "2026-12-25"), BATAS_PENGGUNA - 1);
-});
-
-test("jatah semua akun membatasi pengguna baru juga", async () => {
-  const db = dbPalsu({ _semua: { hari: "2026-12-24", jumlah: BATAS_SEMUA } });
-  assert.equal(await pakaiJatah(db, "baru", "2026-12-24"), null);
-  assert.equal(db.data.baru, undefined);
+// Hitungannya di supabase/001_awal.sql. Di sini cukup dipastikan batas dan nama isiannya sampai ke sana.
+test("jatah harian dan pemakaian token dihitung database dengan batas yang benar", async () => {
+  const db = dbPalsu({});
+  db.jawaban = 49;
+  assert.equal(await pakaiJatah(db, "a", "2026-12-24"), 49);
+  await catatPemakaian(db, "a", "2026-12-24", 5000, true);
+  assert.deepEqual(db.dipanggil, [
+    ["pakai_jatah", { uid: "a", hari_ini: "2026-12-24", batas_pengguna: BATAS_PENGGUNA, batas_semua: BATAS_SEMUA, batas_token: BATAS_TOKEN }],
+    ["catat_pemakaian", { uid: "a", hari_ini: "2026-12-24", token_baru: 5000, gagal: true }]
+  ]);
 });
 
 test("obrolan: langkah menyatu dengan tugas barunya, dan hapus banyak tidak melenceng", () => {
@@ -272,16 +259,6 @@ test("obrolan: bertanya balik dengan pilihan, dan balasan yang datang sebagian",
   assert.equal(obrolanJanggal(jawaban, tanya, true), false);
   assert.ok(/DATA PENGGUNA/.test(susunPerintahObrolan(KAMIS, false, true)) && !/DATA PENGGUNA/.test(susunPerintahObrolan(KAMIS)));
   assert.equal(bacaData({}), "");
-});
-
-test("pemakaian: token semua akun dibatasi, dan jatah kembali jika asisten gagal", async () => {
-  const db = dbPalsu({});
-  await pakaiJatah(db, "a", "2026-12-24");
-  await catatPemakaian(db, "a", "2026-12-24", 5000, true);
-  assert.equal(await pakaiJatah(db, "a", "2026-12-24"), BATAS_PENGGUNA - 1);   // yang gagal tidak dihitung
-  await catatPemakaian(db, "a", "2026-12-24", BATAS_TOKEN, false);
-  assert.equal(await pakaiJatah(db, "b", "2026-12-24"), null);
-  assert.equal(await pakaiJatah(db, "b", "2026-12-25"), BATAS_PENGGUNA - 1);   // besok mulai dari nol
 });
 
 test("obrolan: tidak menebak mana yang dihapus", () => {

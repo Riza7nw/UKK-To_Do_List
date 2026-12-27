@@ -10,14 +10,14 @@
 // =========================================================
 import { CARA_BATAL, bangunkanAsisten, siapkanMikrofon, tanyaBisaBatal } from "./asisten.js";
 import { formatWaktuDekat, kunciTanggal, pecahTautan, tanyaYakin } from "./bantu.js";
-import { db } from "./firebase.js";
+import { db } from "./basisdata.js";
 import { siapkanLampiran } from "./lampiran.js";
 import { buatPenghubung } from "./penghubung.js";
 import { siapkanSensor, tutupiNominal } from "./sensor.js";
 import { ambilLampiran, simpanLampiran, sisakanLampiran } from "./simpan-lampiran.js";
 import { bacakan, diam, izinkanSuara, siapkanSuara } from "./suara.js";
 import { bukaHalaman } from "./umum.js";
-import { doc, onSnapshot, setDoc } from "/pustaka/b8a05507e9/firebase-firestore.js";
+import { doc, onSnapshot, setDoc } from "./basisdata.js";
 
 export { sedangDisensor, tutupiNominal } from "./sensor.js";
 export { diam } from "./suara.js";

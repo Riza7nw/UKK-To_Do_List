@@ -1,6 +1,7 @@
 // Pengingat menjelang jam tugas: 10 menit sebelumnya dan tepat pada jamnya.
 // Dijalankan tiap menit oleh api/pengingat-jam.js.
 import { formatJam } from "../public/js/bantu.js";
+import { masih } from "./basisdata.js";
 import { kirimKePerangkat } from "./ingatkan.js";
 
 const MENIT = 60 * 1000;
@@ -49,28 +50,24 @@ export function pengingatJam(t, waktu) {
 // Kirim semua pengingat yang waktunya tiba. Hasilnya { terkirim, gagal }.
 export async function ingatkanJam(db, waktu, kirim) {
   const hasilCari = await Promise.all(rentangJam(waktu).map((r) =>
-    db.collectionGroup("tasks").where("deadline", "==", r.tanggal)
-      .where("jam", ">=", r.dari).where("jam", "<=", r.sampai).get()));
-  const tugas = hasilCari.flatMap((h) => h.docs).filter((dok) => pengingatJam(dok.data(), waktu) !== null);
+    db.baca("tugas", { deadline: "eq." + r.tanggal, jam: ["gte." + r.dari, "lte." + r.sampai] })));
+  const tugas = hasilCari.flat().filter((t) => pengingatJam(t, waktu) !== null);
 
-  const hasil = await Promise.allSettled(tugas.map((dok) => ingatkanSatu(db, dok.ref, waktu, kirim)));
+  const hasil = await Promise.allSettled(tugas.map((t) => ingatkanSatu(db, t, waktu, kirim)));
   const gagal = hasil.filter((h) => h.status === "rejected");
   gagal.forEach((h) => console.error("Pengingat jam gagal:", h.reason));
   return { terkirim: hasil.reduce((jumlah, h) => jumlah + (h.value || 0), 0), gagal: gagal.length };
 }
 
-async function ingatkanSatu(db, ref, waktu, kirim) {
-  const pemilik = await ref.parent.parent.get();
-  if (!pemilik.exists || pemilik.data().pengingat !== true) return 0;
+async function ingatkanSatu(db, t, waktu, kirim) {
+  const [pemilik] = await db.baca("pengguna", { id: "eq." + t.pengguna });
+  if (pemilik?.pengingat !== true) return 0;
 
   // Tandai dulu, baru kirim: dua panggilan yang bersamaan tidak mengirim dua kali
-  const ingat = await db.runTransaction(async (tx) => {
-    const terbaru = await tx.get(ref);
-    const perlu = terbaru.exists ? pengingatJam(terbaru.data(), waktu) : null;
-    if (perlu !== null) tx.update(ref, { diingatkan: perlu.tanda });
-    return perlu;
-  });
-  if (ingat === null) return 0;
+  const ingat = pengingatJam(t, waktu);
+  const ditandai = await db.ubah("tugas", { pengguna: "eq." + t.pengguna, id: "eq." + t.id, diingatkan: masih(t.diingatkan), deadline: "eq." + t.deadline, jam: "eq." + t.jam, selesai: "eq.false" },
+    { diingatkan: ingat.tanda });
+  if (ditandai.length === 0) return 0;
   // Tag per tugas: pengingat "tepat" menggantikan yang "10 menit lagi", tugas lain tidak tertimpa
-  return kirimKePerangkat(pemilik, { ...ingat.pesan, tag: "tugas-" + ref.id }, kirim, 10 * 60);
+  return kirimKePerangkat(db, pemilik, { ...ingat.pesan, tag: "tugas-" + t.id }, kirim, 10 * 60);
 }

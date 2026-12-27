@@ -4,7 +4,7 @@
 // Tampilannya komponen React: komponen/PanelKeuangan.jsx dan komponen/DialogKeuangan.jsx. Keduanya memakai
 // fungsi yang diekspor di sini, dan digambar ulang setiap umumkan() dipanggil.
 // =========================================================
-import { adaDokumen, db } from "./firebase.js";
+import { adaDokumen, db } from "./basisdata.js";
 import { cocokKata, cocokkanKantong, formatTanggal, kunciTanggal, tanyaYakin, waktuCatat } from "./bantu.js";
 import { bacaFilePindahan, bacaPersen, formatRupiah, pengaruh, periksaBatas, ringkasBulan } from "./uang.js";
 import { siapkanAsisten } from "./asisten.js";
@@ -15,10 +15,10 @@ import { PERIODE, bacaPeriode, belanjaPeriode } from "./minggu.js";
 import { DAFTAR_ASET, SATU_UNIT, formatUnit, kodeAset, pengaruhAset } from "./aset.js";
 import { kekayaan, siapkanKekayaan, terimaKantong, terimaProfil, unitDimiliki } from "./kekayaan.js";
 import { buangTransaksi, gantiTransaksi, kabariBatas, koleksiUang, tulisTransaksi } from "./dompet.js";
-import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast, tungguJikaOnline } from "./umum.js";
+import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast } from "./umum.js";
 import {
   doc, limit, onSnapshot, orderBy, query, serverTimestamp, where, writeBatch
-} from "/pustaka/b8a05507e9/firebase-firestore.js";
+} from "./basisdata.js";
 
 export * from "./kekayaan.js";
 
@@ -365,7 +365,7 @@ function tulisKembali(batch, { id, dibuat, ...t }) {
   if (asal) batch.update(doc(koleksiUang(user.uid, "tasks"), asal.id), { modalTercatat: { jumlah: t.jumlah, kantong: t.kantong } });
 }
 
-// Satu catatan bisa mengubah enam dokumen, dan satu paket paling banyak 500
+// Dibagi, supaya satu permintaan tidak terlalu besar
 async function tulisBertahap(daftar, isi) {
   for (let i = 0; i < daftar.length; i += 80) {
     await tulis((batch) => daftar.slice(i, i + 80).forEach((t) => isi(batch, t)));
@@ -509,7 +509,7 @@ function periksaTransaksi(t, lama = null) {
 async function tulis(isiBatch) {
   const batch = writeBatch(db);
   isiBatch(batch);
-  await tungguJikaOnline(batch.commit());
+  await batch.commit();
 }
 
 // Jalankan satu paket perubahan. Hasilnya true jika berhasil.
@@ -745,7 +745,7 @@ async function hapusCatatan(t) {
 // =========================================================
 // 5. PINDAHAN DARI CUANQUEST
 // =========================================================
-const PER_BATCH = 400;   // batas Firestore 500 perubahan per batch
+const PER_BATCH = 400;   // supaya satu permintaan tidak terlalu besar
 
 export async function periksaFilePindahan(file) {
   try {

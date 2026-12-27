@@ -44,7 +44,7 @@ export default function PanelStatistik() {
           <Angka id="keluar" judul="Uang keluar" isi={rupiah(minggu.keluar)} banding={banding("keluar", rupiah)} />
         </dl>
       </section>
-      <p className="pita-offline tersembunyi" role="status" suppressHydrationWarning>Sedang offline. Perubahan disimpan di perangkat dan dikirim saat tersambung lagi.</p>
+      <p className="pita-offline tersembunyi" role="status" suppressHydrationWarning>Sedang offline. Data terakhir bisa dilihat, tapi belum bisa diubah.</p>
 
       <div className="grid-statistik">
         <section className="card">

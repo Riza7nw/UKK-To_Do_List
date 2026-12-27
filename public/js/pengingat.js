@@ -2,14 +2,13 @@
 // pengingat.js — tombol lonceng: notifikasi deadline setiap pagi dan menjelang jam tugas
 // Perangkat didaftarkan di users/{uid}.perangkat, lalu api/pengingat.js dan api/pengingat-jam.js yang mengirim.
 // =========================================================
-import { db } from "./firebase.js";
+import { db } from "./basisdata.js";
 import { mulaiDering, sedangBerdering } from "./dering.js";
 import { fokusBaruBerdering } from "./fokus.js";
 import { KUNCI_PUBLIK } from "./kunci-notifikasi.js";
-import { tungguJikaOnline } from "./umum.js";
 import {
   deleteField, doc, setDoc, updateDoc
-} from "/pustaka/b8a05507e9/firebase-firestore.js";
+} from "./basisdata.js";
 
 const tombol = document.getElementById("btnPengingat");
 const didukung = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -139,7 +138,7 @@ export async function matikanPengingat(uid) {
   await langganan.unsubscribe();
   gambarTombol(false);
   if (navigator.onLine) {
-    await tungguJikaOnline(updateDoc(doc(db, "users", uid), { ["perangkat." + id]: deleteField() }));
+    await updateDoc(doc(db, "users", uid), { ["perangkat." + id]: deleteField() });
   }
 }
 
@@ -160,10 +159,10 @@ async function ambilLangganan() {
 async function simpanPerangkat(uid, langganan) {
   const { endpoint, keys } = langganan.toJSON();
   const id = await idPerangkat(langganan);
-  await tungguJikaOnline(setDoc(doc(db, "users", uid), {
+  await setDoc(doc(db, "users", uid), {
     pengingat: true,
     perangkat: { [id]: { endpoint: endpoint, p256dh: keys.p256dh, auth: keys.auth } }
-  }, { merge: true }));
+  }, { merge: true });
 }
 
 // Nama pendek dan tetap untuk satu perangkat, dihitung dari alamat kirimnya

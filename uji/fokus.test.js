@@ -1,21 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { dbPalsu } from "./db-palsu.js";
 import { ingatkanFokus } from "../server/fokus.js";
 
 const SEKARANG = new Date("2026-12-24T08:00:00Z");
 const menit = (n) => SEKARANG.getTime() + n * 60000;
 const PERANGKAT = { a: { endpoint: "https://web.push.apple.com/1" } };
-
-function dbPalsu(pengguna) {
-  const dok = (p) => { const isi = { ...p }; return { ref: p, exists: true, data: () => isi }; };
-  let antre = Promise.resolve();
-  return {
-    collection: () => ({ where: (_f, _o, batas) => ({
-      get: async () => ({ docs: pengguna.filter((p) => p.fokus && p.fokus.sampai <= batas).map(dok) })
-    }) }),
-    runTransaction: (f) => (antre = antre.then(() => f({ get: async (p) => dok(p), update: (p, u) => Object.assign(p, u) })))
-  };
-}
 
 test("waktu habis dikabarkan sekali, yang belum habis dibiarkan", async () => {
   const pengguna = [
@@ -25,7 +15,7 @@ test("waktu habis dikabarkan sekali, yang belum habis dibiarkan", async () => {
     { pengingat: true, perangkat: PERANGKAT, fokus: { judul: "Basi", sampai: menit(-30) } },
     { pengingat: true, perangkat: PERANGKAT, fokus: null }
   ];
-  const db = dbPalsu(pengguna);
+  const db = dbPalsu({ pengguna: pengguna.map((p, i) => Object.assign(p, { id: "u" + i })) });
   const dikirim = [];
   const kirim = async (_l, isi) => dikirim.push(JSON.parse(isi).isi.split("\n")[0]);
   const hasil = await Promise.all([ingatkanFokus(db, SEKARANG, kirim), ingatkanFokus(db, SEKARANG, kirim)]);

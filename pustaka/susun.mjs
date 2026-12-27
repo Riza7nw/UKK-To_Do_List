@@ -1,5 +1,5 @@
 // Menyusun Firebase dari npm menjadi public/pustaka/<kode>/*.js. Dijalankan otomatis oleh "npm run dev" dan "npm run build".
-// Hanya fungsi yang disebut di firebase-auth.js dan firebase-firestore.js yang ikut, supaya unduhannya kecil.
+// Hanya fungsi yang disebut di firebase-auth.js yang ikut, supaya unduhannya kecil.
 // <kode> dihitung dari isinya. Jadi browser boleh menyimpannya selamanya, dan versi baru pasti terambil.
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -9,8 +9,8 @@ const pilihan = { bundle: true, minify: true, format: "esm", target: "es2020", o
 const app = await build({ ...pilihan, entryPoints: ["pustaka/firebase-app.js"] });
 const lainnya = await build({
   ...pilihan,
-  entryPoints: ["pustaka/firebase-auth.js", "pustaka/firebase-firestore.js"],
-  // Harus memakai berkas app yang sama, karena koneksi login dan database dititipkan di sana
+  entryPoints: ["pustaka/firebase-auth.js"],
+  // Harus memakai berkas app yang sama, karena koneksinya dititipkan di sana
   plugins: [{ name: "app-bersama", setup: (b) => b.onResolve({ filter: /^@firebase\/app$/ }, () => ({ path: "./firebase-app.js", external: true })) }]
 });
 

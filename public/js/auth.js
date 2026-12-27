@@ -13,7 +13,7 @@ import {
   signOut,
   updateProfile,
   onAuthStateChanged
-} from "/pustaka/b8a05507e9/firebase-auth.js";
+} from "/pustaka/0197519f37/firebase-auth.js";
 
 // ---------------- Ambil elemen HTML ----------------
 const pesan = document.getElementById("pesan");
@@ -69,16 +69,6 @@ function pesanError(kode) {
   return "Terjadi kesalahan (" + kode + ").";
 }
 
-// Sambil menunggu login, siapkan file database untuk dashboard
-function siapkanDashboard() {
-  if (document.getElementById("muatDatabase") !== null) return;
-  const link = document.createElement("link");
-  link.id = "muatDatabase";
-  link.rel = "modulepreload";
-  link.href = "/pustaka/b8a05507e9/firebase-firestore.js";
-  document.head.appendChild(link);
-}
-
 // Beri kabar jika jawabannya lama, supaya tidak dikira macet
 async function kabariJikaLama(janji) {
   const timer = setTimeout(() => { pesan.textContent = "Koneksi sedang lambat, masih dicoba..."; }, 8000);
@@ -113,7 +103,6 @@ if (formLogin !== null) {
     setLoading(formLogin, true, "Memproses...");
 
     try {
-      siapkanDashboard();
       const hasil = await kabariJikaLama(signInWithEmailAndPassword(auth, email, password));
       lanjutkan(hasil.user);
     } catch (err) {
@@ -162,7 +151,6 @@ document.getElementById("btnGoogle").addEventListener("click", async () => {
   document.addEventListener("visibilitychange", kembali);
 
   try {
-    siapkanDashboard();
     const google = new GoogleAuthProvider();
     google.setCustomParameters({ prompt: "select_account" });   // selalu boleh memilih akun
     const user = await siapkanGoogle()(google);
@@ -197,7 +185,7 @@ function tampilkanBukaDiBrowser() {
 
 // =========================================================
 // VERIFIKASI EMAIL (akun baru yang mendaftar dengan email & password)
-// Sebelum terverifikasi, firestore.rules juga menolak semua datanya.
+// Sebelum terverifikasi, supabase/001_awal.sql juga menolak semua datanya.
 // =========================================================
 function tampilkanVerifikasi(user) {
   document.getElementById("emailVerifikasi").textContent = user.email;
@@ -336,7 +324,7 @@ if (formRegister !== null) {
         sendEmailVerification(hasil.user).catch(console.warn)
       ]);
 
-      // 3. Minta verifikasi. Profil di Firestore dibuat setelah emailnya terverifikasi.
+      // 3. Minta verifikasi. Profil di Supabase dibuat setelah emailnya terverifikasi.
       lanjutkan(hasil.user);
     } catch (err) {
       sedangProses = false;

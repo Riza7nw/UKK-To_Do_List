@@ -344,7 +344,7 @@ const PANDUAN = `- Menu ada tiga: Tugas, Keuangan, Statistik. Tombol + menambah 
 - Membatalkan respons asisten: selama asisten berpikir atau menulis jawaban, tombol kirim berubah menjadi kotak ■. Ketuk untuk menghentikannya, lalu pesannya kembali ke kotak tulis supaya bisa diperbaiki. Berlaku juga saat mengisi form dari satu kalimat
 - Suara asisten: tombol pengeras suara di atas chat membuat asisten membacakan jawabannya
 - Asisten bisa menjawab dan memberi saran dari isi tugas dan catatan uang jika diizinkan. Izinnya bisa diubah dengan bilang "jangan lihat dataku" atau "boleh lihat dataku"
-- TugasKu bisa dipasang di HP sebagai aplikasi dan tetap terbuka tanpa internet, kecuali asisten`;
+- TugasKu bisa dipasang di HP sebagai aplikasi dan tetap terbuka tanpa internet untuk melihat data terakhir. Menambah, mengubah, dan memakai asisten butuh internet`;
 
 // Dibuat otomatis dari catatan commit setiap kali web ditayangkan (alat/pembaruan.js)
 function bacaPembaruan() {
@@ -729,30 +729,12 @@ function tanggalBenar(teks) {
 }
 
 // Kurangi jatah hari ini. Hasilnya sisa jatah pengguna, atau null jika sudah habis.
-// Disimpan di koleksi "asisten" yang tidak dibuka di firestore.rules, jadi pengguna tidak bisa mengubahnya.
-export async function pakaiJatah(db, uid, hari) {
-  const milikku = db.collection("asisten").doc(uid);
-  const semua = db.collection("asisten").doc("_semua");
-  return db.runTransaction(async (tx) => {
-    const [a, b] = await Promise.all([tx.get(milikku), tx.get(semua)]);
-    const terpakai = (dok, kolom = "jumlah") => (dok.exists && dok.data().hari === hari ? dok.data()[kolom] || 0 : 0);
-    const token = terpakai(b, "token");
-    const jumlahku = terpakai(a) + 1;
-    const jumlahSemua = terpakai(b) + 1;
-    if (jumlahku > BATAS_PENGGUNA || jumlahSemua > BATAS_SEMUA || token >= BATAS_TOKEN) return null;
-    tx.set(milikku, { hari: hari, jumlah: jumlahku });
-    tx.set(semua, { hari: hari, jumlah: jumlahSemua, token: token });
-    return BATAS_PENGGUNA - jumlahku;
-  });
+// Dihitung oleh fungsi di supabase/001_awal.sql, di tabel yang tidak bisa dibuka pengguna.
+export function pakaiJatah(db, uid, hari) {
+  return db.panggil("pakai_jatah", { uid, hari_ini: hari, batas_pengguna: BATAS_PENGGUNA, batas_semua: BATAS_SEMUA, batas_token: BATAS_TOKEN });
 }
 
 // Setelah AI menjawab: token yang terpakai dijumlahkan, dan jatah pengguna dikembalikan jika asistennya gagal
-export async function catatPemakaian(db, uid, hari, token, gagal) {
-  const milikku = db.collection("asisten").doc(uid);
-  const semua = db.collection("asisten").doc("_semua");
-  await db.runTransaction(async (tx) => {
-    const [a, b] = await Promise.all([tx.get(milikku), tx.get(semua)]);
-    if (b.exists && b.data().hari === hari) tx.set(semua, { ...b.data(), token: (b.data().token || 0) + token });
-    if (gagal && a.exists && a.data().hari === hari) tx.set(milikku, { ...a.data(), jumlah: Math.max(a.data().jumlah - 1, 0) });
-  });
+export function catatPemakaian(db, uid, hari, token, gagal) {
+  return db.panggil("catat_pemakaian", { uid, hari_ini: hari, token_baru: token, gagal });
 }

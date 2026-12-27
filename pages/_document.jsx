@@ -1,7 +1,7 @@
 // Rangka <html> semua halaman.
 import { Html, Head, Main, NextScript } from "next/document";
 
-const FIREBASE = "/pustaka/b8a05507e9/firebase-";
+const FIREBASE = "/pustaka/0197519f37/firebase-";
 const HURUF = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap";
 
 // File js yang diunduh bersamaan sejak awal, supaya tidak saling menunggu
@@ -9,8 +9,8 @@ const MASUK = { kelas: "auth-page", firebase: ["app", "auth"], js: ["akun", "ban
 // Kelas "memuat" dilepas public/js/umum.js setelah loginnya diperiksa
 const APLIKASI = {
   kelas: "memuat",
-  firebase: ["app", "auth", "firestore"],
-  js: ["akun", "firebase", "umum", "penghubung", "app", "keuangan", "kekayaan", "aset", "harga", "data-statistik", "bantu", "uang", "dompet", "sensor", "asisten",
+  firebase: ["app", "auth"],
+  js: ["akun", "basisdata", "kolom", "umum", "penghubung", "app", "keuangan", "kekayaan", "aset", "harga", "data-statistik", "bantu", "uang", "dompet", "sensor", "asisten",
     "suara", "obrolan", "lampiran", "simpan-lampiran", "pengaturan-obrolan", "pengingat", "kunci-notifikasi", "dering", "libur", "ulang", "minggu", "fokus"],
   jalankan: ["panel", "app", "keuangan", "pengaturan-obrolan", "data-statistik"]
 };

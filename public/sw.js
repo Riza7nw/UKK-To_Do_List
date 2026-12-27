@@ -2,16 +2,16 @@
 // sw.js — service worker: membuat TugasKu tetap terbuka tanpa internet
 // - File TugasKu       → ambil dari internet dulu (selalu versi terbaru), cadangan dari simpanan
 // - Firebase & font    → ambil dari simpanan dulu (isinya tidak berubah)
-// - Data tugas & login → TIDAK disentuh, diurus sendiri oleh Firebase
+// - Data tugas & login → TIDAK disentuh, diurus js/basisdata.js dan Firebase
 // =========================================================
 const SIMPANAN = "tugasku-1";
 const HALAMAN = ["index.html", "register.html", "dashboard.html"];
 const FILE_APLIKASI = [
   ...HALAMAN, "keuangan.html", "statistik.html", "css/style.css",
-  "js/tema.js", "js/latar.js", "js/pasang.js", "js/akun.js", "js/firebase.js", "js/auth.js", "js/sambutan.js",
+  "js/tema.js", "js/latar.js", "js/pasang.js", "js/akun.js", "js/basisdata.js", "js/kolom.js", "js/auth.js", "js/sambutan.js",
   "js/panel.js", "js/app.js", "js/penghubung.js", "js/bantu.js", "js/libur.js", "js/ulang.js", "js/pengingat.js", "js/kunci-notifikasi.js",
   "js/umum.js", "js/uang.js", "js/sensor.js", "js/dompet.js", "js/keuangan.js", "js/kekayaan.js", "js/aset.js", "js/harga.js", "js/asisten.js", "js/obrolan.js", "js/lampiran.js", "js/simpan-lampiran.js", "js/suara.js", "js/pengaturan-obrolan.js", "js/minggu.js", "js/fokus.js", "js/dering.js", "js/data-statistik.js",
-  "pustaka/b8a05507e9/firebase-app.js", "pustaka/b8a05507e9/firebase-auth.js", "pustaka/b8a05507e9/firebase-firestore.js",
+  "pustaka/0197519f37/firebase-app.js", "pustaka/0197519f37/firebase-auth.js",
   "manifest.webmanifest", "ikon/ikon.svg", "ikon/ikon-180.png", "ikon/ikon-192.png"
 ];
 

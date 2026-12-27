@@ -2,13 +2,13 @@
 // umum.js — bagian yang dipakai panel Tugas, Keuangan, dan Statistik:
 // cek login, logout, jendela konfirmasi, toast, dan pita offline
 // =========================================================
-import { auth, hapusSalinanLokal } from "./firebase.js";
+import { auth, hapusSalinanLokal } from "./basisdata.js";
 import { hapusSemuaLampiran } from "./simpan-lampiran.js";
 import { perluVerifikasi } from "./bantu.js";
 import { matikanPengingat, siapkanPengingat } from "./pengingat.js";
 import {
   onAuthStateChanged, signOut
-} from "/pustaka/b8a05507e9/firebase-auth.js";
+} from "/pustaka/0197519f37/firebase-auth.js";
 
 // ---------------- Login & logout ----------------
 let pengguna = null;        // akun yang sedang login
@@ -49,29 +49,7 @@ export async function keluar() {
 }
 
 // ---------------- Offline ----------------
-// Saat offline, Firestore menyimpan perubahan di perangkat dan baru mengirimnya setelah
-// tersambung lagi. Janjinya tidak selesai sampai saat itu, jadi tidak perlu ditunggu.
-// Kadang HP merasa online padahal sambungan ke server macet, jadi menunggunya dibatasi.
-const BATAS_TUNGGU = 3000;
-let serverMacet = false;
-
-export async function tungguJikaOnline(janji) {
-  let ditinggal = !navigator.onLine;
-  janji.then(() => { serverMacet = false; }, (err) => {
-    serverMacet = false;   // menolak pun berarti server menjawab
-    if (ditinggal) tampilkanToast("Gagal mengirim perubahan: " + err.message, true);
-  });
-  if (ditinggal) return;
-
-  // Setelah sekali macet, perubahan berikutnya tidak perlu menunggu selama itu lagi
-  const batas = new Promise((lanjut) => setTimeout(() => {
-    ditinggal = true;
-    serverMacet = true;
-    lanjut();
-  }, serverMacet ? 300 : BATAS_TUNGGU));
-  await Promise.race([janji.then(() => {}), batas]);
-}
-
+// Data terakhir tetap terlihat, tetapi perubahan ditolak basisdata.js sampai tersambung lagi.
 function tampilkanStatusInternet() {
   document.querySelectorAll(".pita-offline").forEach((pita) => pita.classList.toggle("tersembunyi", navigator.onLine));
 }

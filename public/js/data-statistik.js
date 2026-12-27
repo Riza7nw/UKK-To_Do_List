@@ -4,13 +4,13 @@
 // dan tombol sensor, lalu memberi tahu panel setiap ada yang berubah.
 // =========================================================
 import { kunciTanggal } from "./bantu.js";
-import { db } from "./firebase.js";
+import { db } from "./basisdata.js";
 import { hitungKekayaan } from "./aset.js";
 import { hargaTerakhir, muatHarga, saatHargaBerubah } from "./harga.js";
 import { koleksiUang } from "./dompet.js";
 import { rupiahLayar, sedangDisensor, siapkanSensor } from "./sensor.js";
 import { bukaHalaman, tampilkanToast } from "./umum.js";
-import { doc, onSnapshot, query, where } from "/pustaka/b8a05507e9/firebase-firestore.js";
+import { doc, onSnapshot, query, where } from "./basisdata.js";
 
 let tugas = [];
 let transaksi = [];      // sejak 60 hari lalu, cukup untuk 6 minggu dan laju 30 hari

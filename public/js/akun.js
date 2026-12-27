@@ -2,11 +2,11 @@
 // akun.js — koneksi ke Firebase dan akun yang sedang login
 // Dipisah dari firebase.js supaya halaman Login tidak ikut memuat database (dua pertiga ukuran unduhan)
 // =========================================================
-import { initializeApp } from "/pustaka/b8a05507e9/firebase-app.js";
+import { initializeApp } from "/pustaka/0197519f37/firebase-app.js";
 import {
   browserLocalPersistence, browserPopupRedirectResolver, browserSessionPersistence, indexedDBLocalPersistence,
   initializeAuth, inMemoryPersistence, signInWithPopup, updateCurrentUser
-} from "/pustaka/b8a05507e9/firebase-auth.js";
+} from "/pustaka/0197519f37/firebase-auth.js";
 
 // GANTI isi objek ini dengan config dari:
 // Firebase Console → Project settings (ikon gerigi) → Your apps → Web app

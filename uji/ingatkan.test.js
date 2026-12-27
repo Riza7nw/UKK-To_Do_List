@@ -3,44 +3,36 @@ import assert from "node:assert/strict";
 import { createECDH, randomBytes } from "node:crypto";
 import { generateRequestDetails, generateVAPIDKeys, setVapidDetails } from "web-push";
 import { ingatkan } from "../server/ingatkan.js";
+import { dbPalsu } from "./db-palsu.js";
 import handler from "../pages/api/pengingat.js";
 
 const PAGI = new Date("2026-12-23T23:10:00Z");
 const APPLE = "https://web.push.apple.com/";
 
-function dokumenPalsu(perangkat, tugas) {
-  const ubahan = [];
-  return {
-    ubahan,
-    data: () => ({ perangkat }),
-    ref: {
-      update: async (u) => ubahan.push(u),
-      collection: () => ({ where: (_f, _o, batas) => ({
-        get: async () => ({ docs: tugas.filter((t) => t.deadline <= batas).map((t) => ({ data: () => t })) })
-      }) })
-    }
-  };
+function palsu(perangkat, tugas) {
+  const pengguna = [{ id: "u", pengingat: true, perangkat }];
+  return { pengguna, db: dbPalsu({ pengguna, tugas: tugas.map((t) => ({ ...t, pengguna: "u" })) }) };
 }
 const TUGAS = [{ judul: "Laporan", deadline: "2026-12-24", selesai: false }];
 
 test("mengirim ke perangkat resmi dan melewati alamat asing", async () => {
   const dikirim = [];
-  const dok = dokumenPalsu({ a: { endpoint: APPLE + "1" }, b: { endpoint: "https://jahat.com/" } }, TUGAS);
-  assert.equal(await ingatkan(dok, PAGI, async (l, isi) => dikirim.push([l.endpoint, JSON.parse(isi).judul])), 1);
+  const { db, pengguna } = palsu({ a: { endpoint: APPLE + "1" }, b: { endpoint: "https://jahat.com/" } }, TUGAS);
+  assert.equal(await ingatkan(db, pengguna[0], PAGI, async (l, isi) => dikirim.push([l.endpoint, JSON.parse(isi).judul])), 1);
   assert.deepEqual(dikirim, [[APPLE + "1", "1 deadline hari ini"]]);
 });
 
 test("perangkat yang sudah tidak ada (410) dihapus, galat lain tidak", async () => {
-  const dok = dokumenPalsu({ mati: { endpoint: APPLE + "x" }, sibuk: { endpoint: APPLE + "y" } }, TUGAS);
-  const n = await ingatkan(dok, PAGI, async (l) => { throw Object.assign(new Error("x"), { statusCode: l.endpoint.endsWith("x") ? 410 : 500 }); });
+  const { db, pengguna } = palsu({ mati: { endpoint: APPLE + "x" }, sibuk: { endpoint: APPLE + "y" } }, TUGAS);
+  const n = await ingatkan(db, pengguna[0], PAGI, async (l) => { throw Object.assign(new Error("x"), { statusCode: l.endpoint.endsWith("x") ? 410 : 500 }); });
   assert.equal(n, 0);
-  assert.deepEqual(dok.ubahan.map((u) => Object.keys(u)[0]), ["perangkat.mati"]);
+  assert.deepEqual(Object.keys(pengguna[0].perangkat), ["sibuk"]);
 });
 
 test("tanpa perangkat: pengingat dimatikan", async () => {
-  const dok = dokumenPalsu({}, TUGAS);
-  await ingatkan(dok, PAGI, assert.fail);
-  assert.deepEqual(dok.ubahan, [{ pengingat: false }]);
+  const { db, pengguna } = palsu({}, TUGAS);
+  await ingatkan(db, pengguna[0], PAGI, assert.fail);
+  assert.equal(pengguna[0].pengingat, false);
 });
 
 test("alamat fungsi menolak pemanggil tanpa rahasia", async () => {

@@ -86,7 +86,7 @@ export default function PanelTugas() {
   return (
     <main id="panel-tugas" className="container app" suppressHydrationWarning>
       <Sapaan modul={modul} tugas={tugas} />
-      <p className="pita-offline tersembunyi" role="status" suppressHydrationWarning>Sedang offline. Perubahan disimpan di perangkat dan dikirim saat tersambung lagi.</p>
+      <p className="pita-offline tersembunyi" role="status" suppressHydrationWarning>Sedang offline. Data terakhir bisa dilihat, tapi belum bisa diubah.</p>
       {/* Ajakan memasang aplikasi, diisi pasang.js */}
       <div id="tempatPasang" className="lama" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />
       <div className="grid-utama satu-kolom">

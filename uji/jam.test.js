@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ingatkanJam, pengingatJam, rentangJam } from "../server/jam.js";
+import { dbPalsu } from "./db-palsu.js";
 import handler from "../pages/api/pengingat-jam.js";
 
 const wib = (jam, tanggal = "2026-12-24") => new Date(tanggal + "T" + jam + "+07:00");
@@ -40,29 +41,11 @@ test("rentang menjelang tengah malam mencakup dua tanggal", () => {
   assert.equal(pengingatJam(tengahMalam, wib("23:50:00")).pesan.judul, "10 menit lagi");
 });
 
-function dbPalsu(tugas, pengguna) {
-  const dokumen = tugas.map((isi, i) => {
-    const ref = { id: "000" + i, parent: { parent: { get: async () => ({ exists: true, data: () => pengguna, ref: { update: async () => {} } }) } } };
-    return { ref, isi };
-  });
-  const cari = (ref) => dokumen.find((d) => d.ref === ref).isi;
-  let antre = Promise.resolve();
-  const saringan = (syarat) => ({
-    where: (f, o, n) => saringan([...syarat, (t) => (o === "==" ? t[f] === n : o === ">=" ? t[f] >= n : t[f] <= n)]),
-    get: async () => ({ docs: dokumen.filter((d) => syarat.every((s) => s(d.isi))).map((d) => ({ ref: d.ref, data: () => ({ ...d.isi }) })) })
-  });
-  return {
-    collectionGroup: () => saringan([]),
-    runTransaction: (f) => (antre = antre.then(() => f({
-      get: async (ref) => ({ exists: true, data: () => ({ ...cari(ref) }) }),
-      update: (ref, u) => Object.assign(cari(ref), u)
-    })))
-  };
-}
+const palsu = (tugas, pemilik) => dbPalsu({ pengguna: [{ id: "u", ...pemilik }], tugas: tugas.map((t, i) => Object.assign(t, { id: "000" + i, pengguna: "u" })) });
 const HP = { pengingat: true, perangkat: { a: { endpoint: "https://web.push.apple.com/1" } } };
 
 test("satu sore penuh, dipanggil tiap menit dan dobel: tepat dua notifikasi", async () => {
-  const db = dbPalsu([{ ...EDIT }, { ...EDIT, judul: "Selesai", selesai: true }], HP);
+  const db = palsu([{ ...EDIT }, { ...EDIT, judul: "Selesai", selesai: true }], HP);
   const dikirim = [];
   const kirim = async (_l, isi, opsi) => dikirim.push([JSON.parse(isi).judul, JSON.parse(isi).tag, opsi.TTL]);
   for (let menit = 0; menit < 40; menit++) {
@@ -74,7 +57,7 @@ test("satu sore penuh, dipanggil tiap menit dan dobel: tepat dua notifikasi", as
 
 test("lonceng mati: tidak dikirim dan tidak ditandai", async () => {
   const tugas = { ...EDIT };
-  assert.deepEqual(await ingatkanJam(dbPalsu([tugas], { ...HP, pengingat: false }), wib("16:13:00"), assert.fail), { terkirim: 0, gagal: 0 });
+  assert.deepEqual(await ingatkanJam(palsu([tugas], { ...HP, pengingat: false }), wib("16:13:00"), assert.fail), { terkirim: 0, gagal: 0 });
   assert.equal(tugas.diingatkan, undefined);
 });
 

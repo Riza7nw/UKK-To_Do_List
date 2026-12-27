@@ -4,9 +4,9 @@
 // dikunci atau aplikasi ditutup. Server ikut mencatatnya di users/{uid}.fokus supaya
 // api/pengingat-jam.js bisa mengirim notifikasi saat waktunya habis.
 // =========================================================
-import { db } from "./firebase.js";
+import { db } from "./basisdata.js";
 import { hentikanDering, lepasSuara, mulaiDering, siapkanSuara } from "./dering.js";
-import { doc, setDoc } from "/pustaka/b8a05507e9/firebase-firestore.js";
+import { doc, setDoc } from "./basisdata.js";
 
 const ambil = (id) => document.getElementById(id);
 const jendela = ambil("fokus");

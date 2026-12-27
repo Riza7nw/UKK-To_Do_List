@@ -2,7 +2,7 @@
 // /api/pengingat-batas — dipanggil TugasKu setelah uang keluar dicatat.
 // Server menghitung sendiri dari database, lalu mengirim notifikasi jika batas belanja
 // hampir habis atau terlewati. Hanya untuk akun yang sedang login.
-// Rahasia di Vercel: FIREBASE_SERVICE_ACCOUNT dan VAPID_PRIVATE_KEY, sama seperti api/pengingat.js.
+// Rahasia di Vercel: FIREBASE_SERVICE_ACCOUNT (memeriksa login), SUPABASE_SECRET_KEY, dan VAPID_PRIVATE_KEY.
 // =========================================================
 import { sendNotification } from "web-push";
 import { ingatkanBatas } from "../../server/batas.js";
@@ -23,7 +23,7 @@ export default async function handler(req, res) {
 
   try {
     const db = siapkanServer();
-    const terkirim = await ingatkanBatas(db, db.collection("users").doc(uid), new Date(), sendNotification);
+    const terkirim = await ingatkanBatas(db, uid, new Date(), sendNotification);
     return res.status(200).json({ terkirim: terkirim });
   } catch (err) {
     console.error("Pengingat batas gagal:", err.message);

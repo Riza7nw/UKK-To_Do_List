@@ -21,7 +21,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 - **Paginasi** — 10 tugas per halaman.
 - **Sampah** — tugas yang dihapus bisa dipulihkan; *Hapus Permanen* baru menghapus data dari database.
 - **Kalender** — deadline per bulan, tugas bisa diseret ke tanggal lain.
-- **Bisa dipasang di HP** — sebagai aplikasi (PWA), tetap terbuka tanpa internet.
+- **Bisa dipasang di HP** — sebagai aplikasi (PWA), tetap terbuka tanpa internet untuk melihat data terakhir.
 - **Notifikasi per jam** — 10 menit sebelum dan tepat pada jam tugas. Dipicu tiap menit oleh cron-job.org lewat `pages/api/pengingat-jam.js`.
 - **Batas belanja** harian, mingguan, bulanan, atau tahunan — peringatan dan notifikasi saat uang keluar mencapai persen pilihan pengguna dan saat melewati batas.
 - **Sensor nominal** — tombol mata menutupi semua angka uang di layar, dan pilihannya diingat di perangkat.
@@ -53,7 +53,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 | Tampilan | CSS |
 | Logika | JavaScript (ES Module) |
 | Login | Firebase Authentication (Email/Password dan Google) |
-| Database | Cloud Firestore |
+| Database | Supabase (PostgreSQL) |
 | Hosting | Vercel |
 
 ## Struktur Folder
@@ -73,7 +73,10 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── pustaka/          → fungsi Firebase (dari npm) yang dipakai situs, disusun otomatis menjadi public/pustaka/ oleh npm run dev dan npm run build
 ├── public/js/akun.js → pengaturan Firebase dan akun yang login
 ├── public/js/sambutan.js → pop-up sambutan untuk pengguna baru
-├── public/js/firebase.js → koneksi ke database
+├── public/js/basisdata.js → koneksi ke database: membaca, menyimpan, dan salinan untuk dilihat tanpa internet
+├── public/js/kolom.js → alamat database dan nama kolomnya
+├── server/basisdata.js → koneksi database dari sisi server
+├── server/pindahan.js → menyalin data lama dari Firestore ke Supabase
 ├── public/js/auth.js → logika login & daftar
 ├── public/js/app.js → data dan aturan Tugas, tanpa tampilan
 ├── public/js/penghubung.js → penghubung data Tugas dan Keuangan dengan komponen React
@@ -103,21 +106,20 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── sw.js             → service worker (mode offline)
 ├── manifest.webmanifest → nama, warna, dan ikon aplikasi
 ├── ikon/             → ikon aplikasi
-└── firestore.rules   → aturan keamanan database
+└── supabase/001_awal.sql → tabel, fungsi, dan aturan keamanan database
 ```
 
-## Struktur Database (Firestore)
+## Struktur Database (Supabase)
 
-Setiap tugas disimpan **di dalam akun pemiliknya**, dengan ID berurutan `0001`, `0002`, dan seterusnya.
+| Tabel | Isi |
+|---|---|
+| `pengguna` | satu baris per akun: nama, email, batas belanja, aset, pengaturan pengingat |
+| `tugas` | semua tugas, bernomor `0001`, `0002`, dan seterusnya untuk setiap akun |
+| `kantong` | tempat uang dan saldonya |
+| `transaksi` | uang masuk, keluar, dan pindah |
+| `jatah_asisten` | pemakaian asisten AI per hari (hanya bisa dibuka server) |
 
-```
-users/{uid}                 → nama, email, createdAt, nomorTerakhir
-└── tasks/{0001, 0002, …}   → nomor, judul, deskripsi, prioritas, kategori,
-                              deadline, selesai, dikerjakan, subtugas, dihapus, dihapusPada,
-                              createdAt, updatedAt
-```
-
-Keamanan dijaga oleh `firestore.rules`: setiap pengguna hanya bisa membaca dan mengubah tugasnya sendiri, dan isi tugas divalidasi di server.
+Keamanan dijaga oleh aturan di `supabase/001_awal.sql`: setiap pengguna hanya bisa membaca dan mengubah datanya sendiri, dan isinya diperiksa di database. Login tetap memakai Firebase, dan Supabase memeriksa tanda login itu di setiap permintaan.
 
 ## Menjalankan di Komputer Sendiri
 
@@ -128,9 +130,12 @@ Keamanan dijaga oleh `firestore.rules`: setiap pengguna hanya bisa membaca dan m
 2. **Siapkan Firebase** di [console.firebase.google.com](https://console.firebase.google.com):
    - Buat project baru.
    - **Authentication** → aktifkan **Email/Password** dan **Google**, lalu tambahkan alamat situsmu di Settings → Authorized domains.
-   - **Firestore Database** → buat database, lalu salin isi `firestore.rules` ke tab **Rules** dan klik **Publish**.
    - **Project settings** → **Your apps** → tambahkan Web app, lalu salin `firebaseConfig` ke `public/js/akun.js`.
-3. **Jalankan** dengan `npm install`, lalu `npm run dev`, dan buka http://localhost:3000.
+3. **Siapkan Supabase** di [supabase.com](https://supabase.com):
+   - Buat project baru, lalu jalankan isi `supabase/001_awal.sql` di **SQL Editor** (ganti `todolist-5d913` dengan Project ID Firebase-mu).
+   - **Authentication** → **Third-Party Auth** → tambahkan Firebase dengan Project ID yang sama.
+   - Salin alamat dan *publishable key* ke `public/js/kolom.js`. *Secret key* hanya untuk server: simpan di Vercel sebagai `SUPABASE_SECRET_KEY`.
+4. **Jalankan** dengan `npm install`, lalu `npm run dev`, dan buka http://localhost:3000.
    > Website memakai `<script type="module">`, jadi harus dibuka lewat server lokal, bukan dengan dobel-klik file HTML.
 
 ## Deploy

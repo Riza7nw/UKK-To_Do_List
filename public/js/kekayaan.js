@@ -2,7 +2,7 @@
 // kekayaan.js — aset, total kekayaan, dan level di panel Keuangan (tampilannya di komponen/PanelKeuangan.jsx dan DialogKeuangan.jsx)
 // Disimpan di users/{uid}: aset { BTC: { unit, modal } }, rekorUang, dan capaianLevel { 3: "2026-12-25" }
 // =========================================================
-import { adaDokumen, db } from "./firebase.js";
+import { adaDokumen, db } from "./basisdata.js";
 import { DAFTAR_ASET, formatUnit, hitungKekayaan, hitungLevel, idAset, modalTerjual, nilaiUnit } from "./aset.js";
 import { cocokkanKantong, formatTanggal, kunciTanggal } from "./bantu.js";
 import { formatRupiah } from "./uang.js";
@@ -11,7 +11,7 @@ import { rupiahLayar, sedangDisensor } from "./sensor.js";
 import { buangTransaksi, koleksiUang, tulisTransaksi } from "./dompet.js";
 import { daftarkanAksi } from "./obrolan.js";
 import { tampilkanToast } from "./umum.js";
-import { doc, setDoc } from "/pustaka/b8a05507e9/firebase-firestore.js";
+import { doc, setDoc } from "./basisdata.js";
 
 let uid = null;
 let simpan = null;        // dari keuangan.js: menyimpan satu paket perubahan

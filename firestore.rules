@@ -1,58 +1,10 @@
 rules_version = '2';
+// Database lama. Sejak pindah ke Supabase isinya hanya cadangan: pemiliknya masih bisa membaca, tidak ada yang bisa mengubah.
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Cek: yang login adalah pemilik data ini, dan emailnya sudah diverifikasi?
-    // Akun lama yang profilnya sudah ada sebelum aturan ini tetap boleh. Akun baru yang belum
-    // diverifikasi tidak bisa membuat profil, jadi tidak bisa menyimpan apa pun.
-    function pemilik(userId) {
-      return request.auth != null && request.auth.uid == userId
-          && (request.auth.token.email_verified == true
-              || exists(/databases/$(database)/documents/users/$(userId)));
-    }
-
-    // Cek: isi tugas valid?
-    function tugasValid(d) {
-      return d.judul is string && d.judul.size() > 0 && d.judul.size() <= 100
-          && d.prioritas in ['rendah', 'sedang', 'tinggi']
-          && d.kategori in ['Sekolah', 'Pribadi', 'Kerja', 'Lainnya']
-          && d.selesai is bool;
-    }
-
-    // Cek: isi kantong uang valid?
-    function kantongValid(d) {
-      return d.nama is string && d.nama.size() > 0 && d.nama.size() <= 40
-          && d.saldo is number;
-    }
-
-    // Cek: isi catatan uang valid?
-    function transaksiValid(d) {
-      return d.jenis in ['masuk', 'keluar', 'pindah']
-          && d.jumlah is number && d.jumlah > 0
-          && d.kantong is string
-          && (d.jenis != 'pindah' || d.keKantong is string)
-          && d.tanggal is string && d.tanggal.size() == 10;
-    }
-
-    // Profil user: users/{userId}
-    match /users/{userId} {
-      allow read, write: if pemilik(userId);
-
-      // Tugas milik user: users/{userId}/tasks/{taskId}
-      match /tasks/{taskId} {
-        allow read, delete: if pemilik(userId);
-        allow create, update: if pemilik(userId) && tugasValid(request.resource.data);
-      }
-
-      // Keuangan: users/{userId}/kantong/{id} dan users/{userId}/transaksi/{id}
-      match /kantong/{kantongId} {
-        allow read, delete: if pemilik(userId);
-        allow create, update: if pemilik(userId) && kantongValid(request.resource.data);
-      }
-      match /transaksi/{transaksiId} {
-        allow read, delete: if pemilik(userId);
-        allow create, update: if pemilik(userId) && transaksiValid(request.resource.data);
-      }
+    match /users/{userId}/{semua=**} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
     }
   }
 }

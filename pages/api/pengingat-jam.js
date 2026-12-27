@@ -3,8 +3,7 @@
 // (Jadwal bawaan paket gratis Vercel hanya bisa sekali sehari.)
 //
 // Rahasia di Vercel: JADWAL_SECRET, sama dengan header Authorization di cron-job.org,
-// ditambah FIREBASE_SERVICE_ACCOUNT dan VAPID_PRIVATE_KEY seperti api/pengingat.js.
-// Butuh indeks Firestore: grup koleksi "tasks", deadline naik + jam naik.
+// ditambah SUPABASE_SECRET_KEY dan VAPID_PRIVATE_KEY seperti api/pengingat.js.
 // =========================================================
 import { sendNotification } from "web-push";
 import { ingatkanFokus } from "../../server/fokus.js";
@@ -28,7 +27,7 @@ export default async function handler(req, res) {
     const hasil = { terkirim: jam.terkirim + fokus.terkirim, gagal: jam.gagal + fokus.gagal };
     return res.status(hasil.gagal > 0 ? 500 : 200).json(hasil);
   } catch (err) {
-    console.error("Pengingat jam gagal:", err.message);   // jika indeks belum ada, pesannya berisi tautan pembuatnya
+    console.error("Pengingat jam gagal:", err.message);
     return res.status(500).json({ pesan: "Gagal, lihat log Vercel" });
   }
 }

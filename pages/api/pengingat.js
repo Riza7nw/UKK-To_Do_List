@@ -4,7 +4,7 @@
 // ditambah batas belanja yang belum sempat dikabarkan (misalnya dicatat saat offline).
 //
 // Rahasia yang harus ada di Vercel → Settings → Environment Variables:
-//   FIREBASE_SERVICE_ACCOUNT  isi file JSON service account dari Firebase Console
+//   SUPABASE_SECRET_KEY       kunci rahasia dari Supabase → Project Settings → API Keys
 //   VAPID_PRIVATE_KEY         pasangan dari KUNCI_PUBLIK di js/kunci-notifikasi.js
 //   CRON_SECRET               dikirim otomatis oleh Vercel, supaya orang lain tidak bisa memicu
 // =========================================================
@@ -20,10 +20,10 @@ export default async function handler(req, res) {
 
   const db = siapkanServer();
   const waktu = new Date();
-  const pengguna = await db.collection("users").where("pengingat", "==", true).get();
-  const hasil = await Promise.allSettled(pengguna.docs.flatMap((dok) => [
-    ingatkan(dok, waktu, sendNotification),
-    ingatkanBatas(db, dok.ref, waktu, sendNotification)
+  const pengguna = await db.baca("pengguna", { pengingat: "eq.true" });
+  const hasil = await Promise.allSettled(pengguna.flatMap((p) => [
+    ingatkan(db, p, waktu, sendNotification),
+    ingatkanBatas(db, p.id, waktu, sendNotification)
   ]));
 
   const gagal = hasil.filter((h) => h.status === "rejected");

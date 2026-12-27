@@ -1,16 +1,16 @@
 // =========================================================
-// dompet.js — menyimpan transaksi ke Firestore
-// Lokasi: users/{uid}/kantong/{id}    { nama, ikon, target, saldo, createdAt }
-//         users/{uid}/transaksi/{id}  { jenis, jumlah, kantong, keKantong, tanggal, catatan, tugas, createdAt }
-//         users/{uid}.aset            lihat aset.js
+// dompet.js — menyimpan transaksi
+// Tabel kantong:   { nama, ikon, target, saldo, createdAt }
+//        transaksi: { jenis, jumlah, kantong, keKantong, tanggal, catatan, tugas, createdAt }
+//        pengguna.aset, lihat aset.js
 // Transaksi dan saldo kantong selalu ditulis dalam satu batch: berhasil semua atau gagal semua.
 // =========================================================
-import { db } from "./firebase.js";
+import { db } from "./basisdata.js";
 import { pengaruh } from "./uang.js";
 import { pengaruhAset } from "./aset.js";
 import {
   collection, doc, increment, serverTimestamp
-} from "/pustaka/b8a05507e9/firebase-firestore.js";
+} from "./basisdata.js";
 
 export function koleksiUang(uid, nama) {
   return collection(db, "users", uid, nama);
@@ -33,9 +33,7 @@ function ubahSaldo(batch, uid, t, arah, idKantong) {
 export function tulisTransaksi(batch, uid, id, t, idKantong) {
   const koleksi = koleksiUang(uid, "transaksi");
   const ref = id ? doc(koleksi, id) : doc(koleksi);   // tanpa id → dibuatkan otomatis
-  // Saat offline, waktu server baru terisi ketika tersambung lagi, jadi dipakai jam perangkat
-  const createdAt = navigator.onLine ? serverTimestamp() : new Date();
-  batch.set(ref, { keKantong: null, catatan: "", tugas: null, ...t, createdAt });
+  batch.set(ref, { keKantong: null, catatan: "", tugas: null, ...t, createdAt: serverTimestamp() });
   ubahSaldo(batch, uid, t, 1, idKantong);
 }
 

@@ -18,7 +18,7 @@ export default function PanelKeuangan() {
       <section className="hero">
         <Ringkasan uang={uang} />
       </section>
-      <p className="pita-offline tersembunyi" role="status" suppressHydrationWarning>Sedang offline. Perubahan disimpan di perangkat dan dikirim saat tersambung lagi.</p>
+      <p className="pita-offline tersembunyi" role="status" suppressHydrationWarning>Sedang offline. Data terakhir bisa dilihat, tapi belum bisa diubah.</p>
       <KartuBatas uang={modul} />
       <div className="grid-utama dua-kolom">
         <div className="kolom-uang">

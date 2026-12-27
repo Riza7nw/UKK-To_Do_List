@@ -2,6 +2,7 @@
 // Dipakai api/pengingat-batas.js (langsung setelah mencatat uang) dan api/pengingat.js (cadangan tiap pagi).
 import { PERIODE, bacaPeriode, belanjaPeriode } from "../public/js/minggu.js";
 import { bacaPersen, formatRupiah, periksaBatas } from "../public/js/uang.js";
+import { masih } from "./basisdata.js";
 import { kirimKePerangkat } from "./ingatkan.js";
 import { tanggalWIB } from "./susun.js";
 
@@ -35,25 +36,21 @@ export function pengingatBatas(profil, belanja) {
   };
 }
 
-// ref = dokumen users/{uid}. Hasilnya jumlah perangkat yang dikirimi.
-export async function ingatkanBatas(db, ref, waktu, kirim) {
-  const profil = await ref.get();
-  if (!profil.exists || profil.data().pengingat !== true || !(profil.data().batasMingguan > 0)) return 0;
+// Hasilnya jumlah perangkat yang dikirimi
+export async function ingatkanBatas(db, uid, waktu, kirim) {
+  const [profil] = await db.baca("pengguna", { id: "eq." + uid });
+  if (profil?.pengingat !== true || !(profil.batasMingguan > 0)) return 0;
 
   const hariIni = new Date(tanggalWIB(waktu) + "T12:00:00");   // tanggal WIB, apa pun zona waktu servernya
-  const periode = bacaPeriode(profil.data().batasPeriode);
+  const periode = bacaPeriode(profil.batasPeriode);
   const kosong = belanjaPeriode(periode, [], hariIni);
-  const catatan = await ref.collection("transaksi")
-    .where("tanggal", ">=", kosong.mulai).where("tanggal", "<=", kosong.sampai).get();
-  const belanja = belanjaPeriode(periode, catatan.docs.map((d) => d.data()), hariIni);
+  const catatan = await db.baca("transaksi", { pengguna: "eq." + uid, tanggal: ["gte." + kosong.mulai, "lte." + kosong.sampai] });
+  const ingat = pengingatBatas(profil, belanjaPeriode(periode, catatan, hariIni));
+  if (ingat === null) return 0;
 
   // Tandai dulu, baru kirim: dua panggilan yang bersamaan tidak mengirim dua kali
-  const ingat = await db.runTransaction(async (tx) => {
-    const terbaru = await tx.get(ref);
-    const sama = terbaru.exists && bacaPeriode(terbaru.data().batasPeriode) === periode;   // tidak diganti barusan
-    const perlu = sama ? pengingatBatas(terbaru.data(), belanja) : null;
-    if (perlu !== null) tx.update(ref, { batasDiingatkan: perlu.tanda });
-    return perlu;
-  });
-  return ingat === null ? 0 : kirimKePerangkat(profil, ingat.pesan, kirim, 12 * 60 * 60);
+  const ditandai = await db.ubah("pengguna", {
+    id: "eq." + uid, batas_diingatkan: masih(profil.batasDiingatkan), batas_mingguan: masih(profil.batasMingguan), batas_periode: masih(profil.batasPeriode)
+  }, { batasDiingatkan: ingat.tanda });
+  return ditandai.length === 0 ? 0 : kirimKePerangkat(db, profil, ingat.pesan, kirim, 12 * 60 * 60);
 }

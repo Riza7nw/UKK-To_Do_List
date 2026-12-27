@@ -4,15 +4,15 @@
 //
 // Rahasia di Vercel → Settings → Environment Variables:
 //   FABLEAI_API_KEY           kunci dari fableaiapi.com
-//   FIREBASE_SERVICE_ACCOUNT  sama dengan yang dipakai api/pengingat.js
+//   FIREBASE_SERVICE_ACCOUNT  untuk memeriksa login
+//   SUPABASE_SECRET_KEY       kunci rahasia database
 // =========================================================
 import Anthropic from "@anthropic-ai/sdk";
-import { cert, getApps, initializeApp } from "firebase-admin/app";
-import { getFirestore } from "firebase-admin/firestore";
 import {
   MAKS_PESAN, MAKS_UCAPAN, amankanLampiran, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, balasanSementara, banyakPembaruan, catatPemakaian, obrolanJanggal, pakaiJatah, rapikanPercakapan,
   PURA_PURA, mintaPanduan, mintaSaran, perluLengkap, susunPerintah, susunPerintahObrolan, susunPerintahUang
 } from "../../server/asisten.js";
+import { buatDb } from "../../server/basisdata.js";
 import { cariBerita, kataBerita, susunBahanBerita, susunPerintahBerita, tambahSumber } from "../../server/berita.js";
 import { bacaLampiran } from "../../server/lampiran.js";
 import { bacaLogin } from "../../server/login.js";
@@ -37,7 +37,6 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ pesan: "Metode tidak didukung" });
 
   const akunServer = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
-  if (getApps().length === 0) initializeApp({ credential: cert(akunServer) });
 
   const mulai = Date.now();
   let uid, terverifikasi;
@@ -58,21 +57,22 @@ export default async function handler(req, res) {
   if (lampiran.pesan) return res.status(400).json({ pesan: lampiran.pesan });
   if (!process.env.FABLEAI_API_KEY) return res.status(503).json({ pesan: "Asisten belum diaktifkan" });
 
-  // Sama dengan firestore.rules: akun baru harus verifikasi email, akun lama sudah punya profil
-  if (!terverifikasi && !(await getFirestore().doc("users/" + uid).get()).exists) {
+  // Sama dengan supabase/001_awal.sql: akun baru harus verifikasi email, akun lama sudah punya profil
+  const db = buatDb();
+  if (!terverifikasi && (await db.baca("pengguna", { id: "eq." + uid, select: "id" })).length === 0) {
     return res.status(403).json({ pesan: "Verifikasi emailmu dulu" });
   }
 
   const waktu = new Date();
   const hari = tanggalWIB(waktu);
-  const sisa = await pakaiJatah(getFirestore(), uid, hari);
+  const sisa = await pakaiJatah(db, uid, hari);
   if (sisa === null) return res.status(429).json({ pesan: "Jatah asisten hari ini habis. Coba lagi besok" });
 
   const siap = Date.now();
   const { token, gagal } = await jawab(res, { jenis, ucapan, waktu, sisa, kunci: process.env.FABLEAI_API_KEY.trim(),
     data: jenis === "obrolan" ? bacaData(req.body.data) : "", alir: jenis === "obrolan" && req.body.alir === true, lampiran: lampiran.isi });
   console.log("Asisten", jenis, "| persiapan", siap - mulai, "ms | AI", Date.now() - siap, "ms | token", token);
-  await catatPemakaian(getFirestore(), uid, hari, token, gagal).catch((err) => console.warn("Pemakaian tidak tercatat:", err.name));
+  await catatPemakaian(db, uid, hari, token, gagal).catch((err) => console.warn("Pemakaian tidak tercatat:", err.name));
   res.end();
 }
 

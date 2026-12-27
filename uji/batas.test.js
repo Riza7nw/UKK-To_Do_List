@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { ingatkanBatas, pengingatBatas } from "../server/batas.js";
 import { belanjaPeriode } from "../public/js/minggu.js";
+import { dbPalsu } from "./db-palsu.js";
 import handler from "../pages/api/pengingat-batas.js";
 
 const KAMIS = new Date("2026-12-24T08:00:00Z");
@@ -28,16 +29,8 @@ test("tanpa batas atau lonceng mati: diam", () => {
 });
 
 function palsu(profil, catatan) {
-  const saringan = (syarat) => ({
-    where: (f, o, n) => saringan([...syarat, (t) => (o === ">=" ? t[f] >= n : t[f] <= n)]),
-    get: async () => ({ docs: catatan.filter((t) => syarat.every((s) => s(t))).map((t) => ({ data: () => t })) })
-  });
-  const ref = { collection: () => saringan([]), update: async (u) => Object.assign(profil, u) };
-  const dok = () => { const isi = { ...profil }; return { exists: true, data: () => isi, ref }; };
-  ref.get = async () => dok();
-  let antre = Promise.resolve();
-  const db = { runTransaction: (f) => (antre = antre.then(() => f({ get: async () => dok(), update: (_r, u) => Object.assign(profil, u) }))) };
-  return { db, ref };
+  const transaksi = catatan.map((t) => ({ ...t, pengguna: "u" }));
+  return { transaksi, db: dbPalsu({ pengguna: [{ id: "u", ...profil }], transaksi }) };
 }
 
 test("server menghitung minggu ini saja dan panggilan dobel hanya mengirim sekali", async () => {
@@ -47,16 +40,16 @@ test("server menghitung minggu ini saja dan panggilan dobel hanya mengirim sekal
     { jenis: "masuk", jumlah: 90000, tanggal: "2026-12-22" },
     { jenis: "pindah", jumlah: 90000, tanggal: "2026-12-22" }
   ];
-  const { db, ref } = palsu({ ...PROFIL }, catatan);
+  const { db, transaksi } = palsu(PROFIL, catatan);
   const dikirim = [];
   const kirim = async (_l, isi) => dikirim.push(JSON.parse(isi).judul);
-  await Promise.all([ingatkanBatas(db, ref, KAMIS, kirim), ingatkanBatas(db, ref, KAMIS, kirim)]);
-  catatan.push({ jenis: "keluar", jumlah: 20000, tanggal: "2026-12-24" });
-  await ingatkanBatas(db, ref, KAMIS, kirim);
-  await ingatkanBatas(db, ref, KAMIS, kirim);
+  await Promise.all([ingatkanBatas(db, "u", KAMIS, kirim), ingatkanBatas(db, "u", KAMIS, kirim)]);
+  transaksi.push({ pengguna: "u", jenis: "keluar", jumlah: 20000, tanggal: "2026-12-24" });
+  await ingatkanBatas(db, "u", KAMIS, kirim);
+  await ingatkanBatas(db, "u", KAMIS, kirim);
   assert.deepEqual(dikirim, ["Batas belanja terpakai 90%", "Batas belanja terlewati"]);
   // Senin dini hari WIB masih Minggu malam di UTC → sudah minggu baru
-  assert.equal(await ingatkanBatas(db, ref, new Date("2026-12-27T17:30:00Z"), assert.fail), 0);
+  assert.equal(await ingatkanBatas(db, "u", new Date("2026-12-27T17:30:00Z"), assert.fail), 0);
 });
 
 test("alamatnya menolak metode lain dan token palsu", async () => {
@@ -93,9 +86,9 @@ test("server menghitung sesuai periode pilihan pengguna", async () => {
   const isi = {};
   for (const batasPeriode of ["harian", "mingguan", "bulanan", "tahunan"]) {
     const profil = { ...PROFIL, batasMingguan: 40000, batasPeriode };
-    const { db, ref } = palsu(profil, catatan);
-    await ingatkanBatas(db, ref, KAMIS, async (_l, teks) => { isi[batasPeriode] = JSON.parse(teks).isi; });
-    assert.equal(await ingatkanBatas(db, ref, KAMIS, assert.fail), 0);   // tidak dikirim dua kali
+    const { db } = palsu(profil, catatan);
+    await ingatkanBatas(db, "u", KAMIS, async (_l, teks) => { isi[batasPeriode] = JSON.parse(teks).isi; });
+    assert.equal(await ingatkanBatas(db, "u", KAMIS, assert.fail), 0);   // tidak dikirim dua kali
   }
   assert.deepEqual(isi, {
     harian: "Terpakai Rp40.000 dari Rp40.000. Sisa Rp0 untuk hari ini.",
