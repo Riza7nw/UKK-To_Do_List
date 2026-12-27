@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import handler from "../pages/api/pindahan.js";
-import { keBaris, pindahkan, pindahkanSemua } from "../server/pindahan.js";
+import { hitungAsal, keBaris, pindahkan, pindahkanSemua } from "../server/pindahan.js";
 import { susunSaringan } from "../server/basisdata.js";
 import { dbPalsu } from "./db-palsu.js";
 
@@ -34,6 +34,9 @@ test("semua akun: yang gagal tidak menghentikan yang lain", async () => {
   fs.collection = () => ({ ...asli(), listDocuments: async () => ["a", "b", "c"].map((id) => ({ id })) });
   const db = { panggil: async (_f, { uid }) => { if (uid === "b") throw new Error("putus"); return uid === "a"; } };
   assert.deepEqual(await pindahkanSemua(fs, db), { disalin: 1, sudahPernah: 1, gagal: 1 });
+  const isi = firestorePalsu({}, { tasks: [{ id: "1", selesai: true }, { id: "2", selesai: false }], kantong: [{ id: "k", saldo: 5 }], transaksi: [{ id: "t", jumlah: 7 }] }).collection().doc();
+  assert.deepEqual(await hitungAsal({ collection: () => ({ listDocuments: async () => [isi, isi] }) }),
+    { akun: 2, tugas: 4, selesai: 2, kantong: 2, saldo: 10, transaksi: 2, jumlah: 14 });
 });
 
 test("tanpa login atau rahasia: ditolak", async () => {

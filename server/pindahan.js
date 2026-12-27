@@ -28,6 +28,16 @@ export async function pindahkanSemua(firestore, db) {
   return hasil;
 }
 
+// Jumlah data di Firestore, untuk dicocokkan dengan isi Supabase
+export async function hitungAsal(firestore) {
+  const akun = await firestore.collection("users").listDocuments();
+  const ambil = async (nama) => (await Promise.all(akun.map((ref) => ref.collection(nama).get()))).flatMap((h) => h.docs.map((d) => d.data()));
+  const [tugas, kantong, transaksi] = await Promise.all(["tasks", "kantong", "transaksi"].map(ambil));
+  const total = (daftar, nama) => daftar.reduce((n, d) => n + (d[nama] || 0), 0);
+  return { akun: akun.length, tugas: tugas.length, selesai: tugas.filter((t) => t.selesai).length, kantong: kantong.length, saldo: total(kantong, "saldo"),
+    transaksi: transaksi.length, jumlah: total(transaksi, "jumlah") };
+}
+
 // Hasilnya true jika baru disalin, false jika sudah pernah, null jika akun ini belum boleh menyimpan data
 export async function pindahkan(firestore, db, uid, terverifikasi) {
   const ref = firestore.collection("users").doc(uid);

@@ -8,7 +8,7 @@ import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { buatDb } from "../../server/basisdata.js";
 import { bacaLogin } from "../../server/login.js";
-import { pindahkan, pindahkanSemua } from "../../server/pindahan.js";
+import { hitungAsal, pindahkan, pindahkanSemua } from "../../server/pindahan.js";
 import { rahasiaCocok } from "../../server/siap.js";
 
 export const config = { maxDuration: 60 };
@@ -30,7 +30,7 @@ export default async function handler(req, res) {
     if (getApps().length === 0) initializeApp({ credential: cert(akun) });
     if (semua) {
       const jumlah = await pindahkanSemua(getFirestore(), buatDb());
-      return res.status(jumlah.gagal > 0 ? 500 : 200).json(jumlah);
+      return res.status(jumlah.gagal > 0 ? 500 : 200).json({ ...jumlah, asal: await hitungAsal(getFirestore()) });
     }
     const hasil = await pindahkan(getFirestore(), buatDb(), login.uid, login.terverifikasi);
     if (hasil === null) return res.status(403).json({ pesan: "Verifikasi emailmu dulu" });
