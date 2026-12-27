@@ -7,9 +7,8 @@ import Daftar from "./Daftar";
 import KepalaHalaman from "./KepalaHalaman";
 import Masuk from "./Masuk";
 import ModeFokus from "./ModeFokus";
-import ObrolanAsisten from "./ObrolanAsisten";
 import Pemberitahuan from "./Pemberitahuan";
 
-const BAGIAN = { AsistenTugas, AsistenUang, Daftar, KepalaHalaman, Masuk, ModeFokus, ObrolanAsisten, Pemberitahuan };
+const BAGIAN = { AsistenTugas, AsistenUang, Daftar, KepalaHalaman, Masuk, ModeFokus, Pemberitahuan };
 
 export const jadikanHtml = (nama) => renderToStaticMarkup(createElement(BAGIAN[nama]));

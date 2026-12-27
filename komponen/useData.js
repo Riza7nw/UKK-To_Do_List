@@ -1,9 +1,10 @@
-// Penghubung komponen React dengan data di public/js (app.js dan keuangan.js)
+// Penghubung komponen React dengan data di public/js (app.js, keuangan.js, dan obrolan.js)
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { rapikanIsiUang } from "../public/js/bantu.js";
 
 export const useTugas = () => useModul("/js/app.js");
 export const useKeuangan = () => useModul("/js/keuangan.js");
+export const useObrolan = () => useModul("/js/obrolan.js");
 
 // Isi modulnya, atau null selama belum termuat. Komponennya digambar ulang setiap datanya berubah.
 function useModul(alamat) {

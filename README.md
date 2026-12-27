@@ -65,6 +65,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── komponen/PanelTugas.jsx, KartuTugas.jsx, KalenderTugas.jsx, DialogTugas.jsx → panel dan formulir Tugas (React), datanya dari public/js/app.js
 ├── komponen/PanelStatistik.jsx → panel Statistik (React), datanya dari public/js/data-statistik.js
 ├── komponen/PanelKeuangan.jsx, DialogKeuangan.jsx → panel dan formulir Keuangan (React), datanya dari public/js/keuangan.js
+├── komponen/ObrolanAsisten.jsx, IsiObrolan.jsx, DialogLampiran.jsx, gerakObrolan.js → chat asisten, lampirannya, dan geraknya (React), datanya dari public/js/obrolan.js
 ├── pages/api/        → server: asisten AI dan pengirim pengingat
 ├── server/           → fungsi yang dipakai server
 ├── public/           → file yang dikirim apa adanya: css/, js/, gambar/, ikon/, sw.js
@@ -86,7 +87,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── public/js/dompet.js → menyimpan transaksi dan saldo bersamaan
 ├── public/js/umum.js → login, logout, konfirmasi, dan toast untuk semua halaman
 ├── public/js/asisten.js → kotak asisten AI
-├── public/js/obrolan.js → obrolan dengan asisten AI
+├── public/js/obrolan.js → data dan aturan obrolan dengan asisten AI, tanpa tampilan
 ├── public/js/simpan-lampiran.js → salinan foto dan dokumen chat di perangkat ini
 ├── pages/api/asisten.js    → server asisten AI (kuncinya hanya ada di server)
 ├── public/js/ulang.js → hitungan tugas berulang

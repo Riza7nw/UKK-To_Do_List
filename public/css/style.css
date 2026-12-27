@@ -3032,7 +3032,7 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
   .tombol-asisten { right: 16px; bottom: calc(66px + var(--dasar)); }
   /* HP: lembar menempel di bawah layar */
   .lembar { width: 100%; max-height: calc(100% - 24px - var(--aman-atas)); margin: auto 0 0; padding: 18px 16px calc(20px + var(--aman-bawah)); border-radius: var(--radius-besar) var(--radius-besar) 0 0; }
-  /* obrolan mengikuti layar yang tersisa di atas keyboard, diisi js/obrolan.js */
+  /* obrolan mengikuti layar yang tersisa di atas keyboard, diisi ObrolanAsisten.jsx */
   .obrolan { position: fixed; inset: calc(var(--layar-atas, 0px) + 12px + var(--aman-atas)) 0 auto; height: calc(var(--layar-tinggi, 100dvh) - 12px - var(--aman-atas)); max-height: none; margin: 0; }
   body:has(.menu) .container { padding-bottom: calc(140px + var(--dasar)); }
   .daftar-kantong { grid-template-columns: repeat(2, minmax(0, 1fr)); }

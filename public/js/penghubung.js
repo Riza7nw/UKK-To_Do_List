@@ -1,5 +1,5 @@
 // =========================================================
-// penghubung.js — penghubung data panel (app.js, keuangan.js) dengan tampilannya yang memakai React
+// penghubung.js — penghubung data panel (app.js, keuangan.js, obrolan.js) dengan tampilannya yang memakai React
 // =========================================================
 export function buatPenghubung() {
   const pendengar = new Set();

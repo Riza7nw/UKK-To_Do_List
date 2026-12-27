@@ -1,25 +1,29 @@
 // =========================================================
-// gerak-obrolan.js — gerakan halus di obrolan asisten: pesan terkirim, menunggu, balasan, kartu, dan riwayat
+// gerakObrolan.js — gerakan halus di obrolan asisten: pesan terkirim, menunggu, balasan, kartu, dan riwayat
 // Yang digerakkan hanya posisi, bentuk potongan, dan kejelasan. Isinya langsung lengkap sejak awal.
 // =========================================================
 const HALUS = "cubic-bezier(.22, 1, .36, 1)";   // cepat di awal, mendarat pelan
 const POTONGAN = 40;                            // balasan dimunculkan paling banyak dalam sekian potong kata
-const tenang = matchMedia("(prefers-reduced-motion: reduce)");
+
+// Pengguna meminta gerakan dikurangi di pengaturan perangkatnya
+export const tenang = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function gerakkan(elemen, bingkai, pilihan) {
-  if (tenang.matches || !elemen.animate) return;
+  if (tenang() || !elemen.animate) return;
   elemen.animate(bingkai, { easing: HALUS, fill: "backwards", ...pilihan });
 }
 
-// Jalankan ubah(), lalu isi yang lama meluncur dari tempat lamanya, bukan melompat
-export function geserHalus(isi, ubah) {
-  const letak = (el) => el.offsetTop - isi.scrollTop;
-  const lama = new Map([...isi.children].map((el) => [el, letak(el)]));
-  ubah();
+// Isi yang lama meluncur dari tempat lamanya, bukan melompat.
+// lama = hasil catatLetak(isi) sebelum isinya berubah
+const letak = (isi, el) => el.offsetTop - isi.scrollTop;
+export const catatLetak = (isi) => new Map([...isi.children].map((el) => [el, letak(isi, el)]));
+
+export function geserHalus(isi, lama) {
   const tinggi = isi.clientHeight;
   lama.forEach((dulu, el) => {
-    const jarak = dulu - letak(el);
-    const terlihat = letak(el) < tinggi && letak(el) + el.offsetHeight + Math.max(jarak, 0) > 0;
+    const kini = letak(isi, el);
+    const jarak = dulu - kini;
+    const terlihat = kini < tinggi && kini + el.offsetHeight + Math.max(jarak, 0) > 0;
     if (!el.isConnected || jarak === 0 || !terlihat) return;
     // "add" = dijumlahkan dengan gerakan yang masih berjalan, jadi pesan beruntun tetap menyambung
     gerakkan(el, { transform: [`translateY(${jarak}px)`, "translateY(0)"] }, { duration: 480, composite: "add" });
@@ -36,24 +40,21 @@ export function gerakMenunggu(gelembung) {
   gerakkan(gelembung, { transform: ["translateY(14px) scale(.7)", "none"], opacity: [0, 1] }, { duration: 380, delay: 180 });
 }
 
+// Kata-kata balasan dibagi menjadi beberapa potong untuk gerakBalasan. bagian = hasil pecahTautan, tautannya tetap utuh.
+export function potongKata(bagian) {
+  const jumlah = bagian.map((b) => b.teks ?? b).join("").split(/\s+/).length;
+  const isiPotong = Math.ceil(jumlah / POTONGAN);
+  return bagian.flatMap((b) => {
+    if (typeof b !== "string") return b;
+    const kata = b.match(/\s*\S+\s*/g) || [b];
+    return Array.from({ length: Math.ceil(kata.length / isiPotong) }, (_, i) => kata.slice(i * isiPotong, (i + 1) * isiPotong).join(""));
+  });
+}
+
 // Balasan tumbuh dari gelembung titik-titik, lalu kata-katanya muncul berurutan
 export function gerakBalasan(gelembung) {
-  if (tenang.matches) return;
   gerakkan(gelembung, { clipPath: ["inset(0 calc(100% - 62px) calc(100% - 44px) 0 round 20px)", "inset(0 0 0 0 round 20px)"] }, { duration: 560 });
-
-  // Hanya tulisannya yang dipotong. Tautan dan tombol salin tetap elemen yang sama supaya masih bisa diketuk.
-  const isiPotong = Math.ceil(gelembung.textContent.split(/\s+/).length / POTONGAN);
-  const potongan = [...gelembung.childNodes].flatMap((bagian) => {
-    if (bagian.nodeType !== Node.TEXT_NODE) return bagian;
-    const kata = bagian.data.match(/\s*\S+\s*/g) || [bagian.data];
-    return Array.from({ length: Math.ceil(kata.length / isiPotong) }, (_, i) => {
-      const potong = document.createElement("span");
-      potong.textContent = kata.slice(i * isiPotong, (i + 1) * isiPotong).join("");
-      return potong;
-    });
-  });
-  gelembung.replaceChildren(...potongan);
-  potongan.forEach((potong, i) => gerakkan(potong, { opacity: [0, 1] }, { duration: 360, delay: 90 + i * 28, easing: "ease-out" }));
+  [...gelembung.children].forEach((potong, i) => gerakkan(potong, { opacity: [0, 1] }, { duration: 360, delay: 90 + i * 28, easing: "ease-out" }));
 }
 
 // Balasan yang datang sedikit demi sedikit: tiap potongan muncul perlahan
@@ -70,21 +71,16 @@ export function gerakKartu(kartu, baru) {
   });
 }
 
-// Pesan yang gagal terkirim kembali turun ke kotak tulis
-export function gerakBatal(gelembung, setelahnya) {
-  if (tenang.matches || !gelembung.animate) {
-    setelahnya();
-    return;
-  }
-  gelembung.animate({ transform: ["none", "translateY(40px) scale(.9)"], opacity: [1, 0] }, { duration: 200, easing: "ease-in", fill: "forwards" });
-  setTimeout(setelahnya, 200);
+// Pesan yang gagal terkirim kembali turun ke kotak tulis. Setelah 200 ms dibuang oleh public/js/obrolan.js.
+export function gerakBatal(gelembung) {
+  gerakkan(gelembung, { transform: ["none", "translateY(40px) scale(.9)"], opacity: [1, 0] }, { duration: 200, easing: "ease-in", fill: "forwards" });
 }
 
 // Riwayat: yang terlihat saat dibuka masuk berurutan, sisanya bergerak saat pertama kali digulir ke layar
 let pengamat = null;
 export function gerakRiwayat(isi) {
   pengamat?.disconnect();
-  if (tenang.matches || !("IntersectionObserver" in window)) return;
+  if (tenang() || !("IntersectionObserver" in window)) return;
   const atas = isi.scrollTop;
   const terlihat = [];
   const sisanya = [];
