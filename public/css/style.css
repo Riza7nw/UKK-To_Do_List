@@ -2985,7 +2985,7 @@ body.sinkron::after { opacity: 1; visibility: visible; transform: translate(-50%
 
 /* tujuan tabungan: kantong dan aset yang dihitung */
 .pilihan-sumber { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; border: none; }
-.pilihan-sumber legend { padding: 0; margin-bottom: 8px; font-size: var(--ukuran-md); font-weight: 600; }
+.pilihan-sumber legend { padding: 0; margin-bottom: 8px; font-size: var(--ukuran-sm); font-weight: var(--tebal-biasa); }
 .pilihan-sumber button {
   min-height: 44px;
   max-width: 100%;
