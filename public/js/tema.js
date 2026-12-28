@@ -151,6 +151,11 @@ document.addEventListener("visibilitychange", periksaWaktu);
 
 pasangTema();
 
+// Hurufnya dimuat dari sini supaya tidak menahan halaman tampil. Skrip di dalam halaman dilarang oleh vercel.json.
+document.head.appendChild(Object.assign(document.createElement("link"), {
+  rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+}));
+
 // Garis fokus hanya tampil selama berpindah dengan tombol Tab, tidak saat mengetuk
 document.addEventListener("keydown", (e) => {
   if (e.key === "Tab") document.documentElement.classList.add("pakai-keyboard");

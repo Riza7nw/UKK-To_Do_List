@@ -9,7 +9,7 @@
 // =========================================================
 import Anthropic from "@anthropic-ai/sdk";
 import {
-  MAKS_PESAN, MAKS_UCAPAN, amankanLampiran, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, balasanSementara, banyakPembaruan, buangPikiran, catatPemakaian, obrolanJanggal, pakaiJatah, rapikanPercakapan,
+  MAKS_PESAN, MAKS_UCAPAN, amankanLampiran, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, balasanSementara, banyakPembaruan, buangPikiran, cadanganToken, catatPemakaian, obrolanJanggal, pakaiJatah, rapikanPercakapan,
   PURA_PURA, SEKARANG, mintaPanduan, mintaSaran, perluLengkap, susunPerintah, susunPerintahObrolan, susunPerintahUang
 } from "../../server/asisten.js";
 import { buatDb } from "../../server/basisdata.js";
@@ -65,14 +65,15 @@ export default async function handler(req, res) {
 
   const waktu = new Date();
   const hari = tanggalWIB(waktu);
-  const sisa = await pakaiJatah(db, uid, hari);
+  const cadangan = cadanganToken(lampiran.isi.length > 0);
+  const sisa = await pakaiJatah(db, uid, hari, cadangan);
   if (sisa === null) return res.status(429).json({ pesan: "Jatah asisten hari ini habis. Coba lagi besok" });
 
   const siap = Date.now();
   const { token, gagal } = await jawab(res, { jenis, ucapan, waktu, sisa, kunci: process.env.FABLEAI_API_KEY.trim(),
     data: jenis === "obrolan" ? bacaData(req.body.data) : "", alir: jenis === "obrolan" && req.body.alir === true, lampiran: lampiran.isi });
   console.log("Asisten", jenis, "| persiapan", siap - mulai, "ms | AI", Date.now() - siap, "ms | token", token);
-  await catatPemakaian(db, uid, hari, token, gagal).catch((err) => console.warn("Pemakaian tidak tercatat:", err.name));
+  await catatPemakaian(db, uid, hari, token, gagal, cadangan).catch((err) => console.warn("Pemakaian tidak tercatat:", err.name));
   res.end();
 }
 

@@ -2,7 +2,6 @@
 import { Html, Head, Main, NextScript } from "next/document";
 
 const FIREBASE = "/pustaka/0197519f37/firebase-";
-const HURUF = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap";
 
 // File js yang diunduh bersamaan sejak awal, supaya tidak saling menunggu
 const MASUK = { kelas: "auth-page", firebase: ["app", "auth"], js: ["akun", "bantu", "sambutan", "auth"], jalankan: ["auth"] };
@@ -32,10 +31,8 @@ export default function Rangka({ __NEXT_DATA__ }) {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="stylesheet" href="/css/style.css" />
-        {/* tema.js dijalankan sebelum halaman tampil, supaya layar tidak berkedip putih saat malam */}
+        {/* tema.js dijalankan sebelum halaman tampil, supaya layar tidak berkedip putih saat malam. Hurufnya juga dimuat dari sana. */}
         <script src="/js/tema.js" />
-        {/* Hurufnya tidak menahan halaman tampil */}
-        <script dangerouslySetInnerHTML={{ __html: `document.head.appendChild(Object.assign(document.createElement("link"),{rel:"stylesheet",href:${JSON.stringify(HURUF)}}))` }} />
         {firebase.map((f) => <link key={f} rel="modulepreload" href={FIREBASE + f + ".js"} />)}
         {js.map((f) => <link key={f} rel="modulepreload" href={"/js/" + f + ".js"} />)}
         {/* Dijalankan berurutan setelah isi halaman terbaca. Ditulis di sini supaya mendahului berkas React. */}

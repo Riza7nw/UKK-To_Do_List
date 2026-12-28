@@ -13,9 +13,9 @@ export default function Daftar() {
           <label htmlFor="email">Email</label>{" "}
           <input type="email" id="email" placeholder="nama@email.com" required />{" "}
           <label htmlFor="password">Password</label>{" "}
-          <input type="password" id="password" placeholder="Minimal 6 karakter" minLength={6} required />{" "}
+          <input type="password" id="password" placeholder="Minimal 8 karakter" minLength={8} required />{" "}
           <label htmlFor="konfirmasi">Ulangi password</label>{" "}
-          <input type="password" id="konfirmasi" placeholder="Ketik ulang password" minLength={6} required />
+          <input type="password" id="konfirmasi" placeholder="Ketik ulang password" minLength={8} required />
           <p id="pesan" className="pesan-error" />
           <button type="submit" className="btn btn-primary btn-block">Daftar</button>
         </form>

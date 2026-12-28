@@ -1,7 +1,7 @@
 import test from "node:test";
 import { dbPalsu } from "./db-palsu.js";
 import assert from "node:assert/strict";
-import { SEKARANG, BATAS_PENGGUNA, BATAS_SEMUA, BATAS_TOKEN, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, bakukan, balasanSementara, catatPemakaian, mintaPanduan, mintaSaran, obrolanJanggal, pakaiJatah, perluLengkap, rapikanPercakapan, susunPerintah, susunPerintahObrolan, susunPerintahUang } from "../server/asisten.js";
+import { SEKARANG, BATAS_PENGGUNA, BATAS_SEMUA, BATAS_TOKEN, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, bakukan, balasanSementara, catatPemakaian, mintaPanduan, mintaSaran, obrolanJanggal, cadanganToken, pakaiJatah, perluLengkap, rapikanPercakapan, susunPerintah, susunPerintahObrolan, susunPerintahUang } from "../server/asisten.js";
 
 const KAMIS = new Date("2026-12-24T08:00:00Z");   // 15.00 WIB
 const baca = (isi) => bacaJawaban(JSON.stringify(isi), KAMIS);
@@ -219,15 +219,15 @@ test("obrolan: lanjutan percakapan memakai hari yang terakhir dibahas", () => {
     "[sudah dicatat] uang: Bensin (2026-12-23)").tanggal, "2026-12-23");
 });
 
-// Hitungannya di supabase/001_awal.sql. Di sini cukup dipastikan batas dan nama isiannya sampai ke sana.
+// Hitungannya di supabase/006_pengaman.sql. Di sini cukup dipastikan batas dan nama isiannya sampai ke sana.
 test("jatah harian dan pemakaian token dihitung database dengan batas yang benar", async () => {
   const db = dbPalsu({});
   db.jawaban = 49;
-  assert.equal(await pakaiJatah(db, "a", "2026-12-24"), 49);
-  await catatPemakaian(db, "a", "2026-12-24", 5000, true);
+  assert.equal(await pakaiJatah(db, "a", "2026-12-24", cadanganToken(false)), 49);
+  await catatPemakaian(db, "a", "2026-12-24", 5000, true, 20000);
   assert.deepEqual(db.dipanggil, [
-    ["pakai_jatah", { uid: "a", hari_ini: "2026-12-24", batas_pengguna: BATAS_PENGGUNA, batas_semua: BATAS_SEMUA, batas_token: BATAS_TOKEN }],
-    ["catat_pemakaian", { uid: "a", hari_ini: "2026-12-24", token_baru: 5000, gagal: true }]
+    ["pakai_jatah", { uid: "a", hari_ini: "2026-12-24", batas_pengguna: BATAS_PENGGUNA, batas_semua: BATAS_SEMUA, batas_token: BATAS_TOKEN, cadangan: 20000 }],
+    ["catat_pemakaian", { uid: "a", hari_ini: "2026-12-24", token_baru: 5000, gagal: true, cadangan: 20000 }]
   ]);
 });
 

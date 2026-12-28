@@ -27,12 +27,17 @@ export default async function handler(req, res) {
   }
 
   try {
+    const db = buatDb();
+    // Yang sudah pernah disalin tidak perlu membaca Firestore lagi
+    if (!semua && (await db.baca("pengguna", { id: "eq." + login.uid, dipindahkan: "not.is.null", select: "id" })).length > 0) {
+      return res.status(200).json({ disalin: false });
+    }
     if (getApps().length === 0) initializeApp({ credential: cert(akun) });
     if (semua) {
-      const jumlah = await pindahkanSemua(getFirestore(), buatDb());
+      const jumlah = await pindahkanSemua(getFirestore(), db);
       return res.status(jumlah.gagal > 0 ? 500 : 200).json({ ...jumlah, asal: await hitungAsal(getFirestore()) });
     }
-    const hasil = await pindahkan(getFirestore(), buatDb(), login.uid, login.terverifikasi);
+    const hasil = await pindahkan(getFirestore(), db, login.uid, login.terverifikasi);
     if (hasil === null) return res.status(403).json({ pesan: "Verifikasi emailmu dulu" });
     return res.status(200).json({ disalin: hasil });
   } catch (err) {

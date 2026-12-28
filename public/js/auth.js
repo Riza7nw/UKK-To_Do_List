@@ -52,7 +52,7 @@ function pesanError(kode) {
     "auth/email-already-in-use": "Email sudah terdaftar, silakan login.",
     "auth/invalid-email": "Format email tidak valid.",
     "auth/missing-email": "Isi email dulu.",
-    "auth/weak-password": "Password minimal 6 karakter.",
+    "auth/weak-password": "Password terlalu lemah, minimal 8 karakter.",
     "auth/invalid-credential": "Email atau password salah.",
     "auth/user-not-found": "Email atau password salah.",
     "auth/wrong-password": "Email atau password salah.",

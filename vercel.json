@@ -7,6 +7,13 @@
     { "source": "/dashboard.html", "destination": "/dashboard" }
   ],
   "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://aouvnuxthndltkokeolz.supabase.co wss://aouvnuxthndltkokeolz.supabase.co https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://apis.google.com https://api.coingecko.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src blob: https://todolist-5d913.firebaseapp.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" },
+      { "key": "X-Frame-Options", "value": "DENY" },
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+      { "key": "Permissions-Policy", "value": "microphone=(self), camera=(), geolocation=(), payment=(), usb=()" }
+    ] },
     { "source": "/pustaka/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
   ],
   "crons": [{ "path": "/api/pengingat", "schedule": "0 23 * * *" }],

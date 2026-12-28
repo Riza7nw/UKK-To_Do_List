@@ -8,6 +8,7 @@ const MAKS_LAMPIRAN = 4;
 const MAKS_UKURAN = 4200000;   // huruf base64 semuanya. Vercel menolak kiriman di atas 4,5 MB
 const MAKS_TEKS = 20000;       // huruf per dokumen
 const MAKS_HALAMAN = 20;       // tiap halaman PDF dibayar seperti satu gambar
+const MAKS_BONGKAR = 40;       // bagian PDF yang dibuka untuk menghitung halamannya. Lebih dari ini ditolak, supaya server tidak dibuat sibuk
 const AWALAN = { "image/jpeg": "/9j/", "image/png": "iVBORw0KGgo", "image/webp": "UklGR" };
 
 // Hasilnya { isi: [bagian pesan untuk AI] } atau { pesan: alasan ditolak }
@@ -40,7 +41,9 @@ export function hitungHalaman(pdf) {
   const HALAMAN = /\/Type\s*\/Page(?![a-z])/gi;
   const teks = pdf.toString("latin1");
   let banyak = (teks.match(HALAMAN) || []).length;
+  let dibongkar = 0;
   for (const cocok of teks.matchAll(/\/ObjStm[\s\S]{0,300}?stream\r?\n/g)) {
+    if (++dibongkar > MAKS_BONGKAR) return Infinity;
     const mulai = cocok.index + cocok[0].length;
     const akhir = teks.indexOf("endstream", mulai);
     try {

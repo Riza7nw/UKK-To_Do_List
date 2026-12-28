@@ -10,6 +10,8 @@ export const MAKS_PERCAKAPAN = 30; // pesan terakhir yang ikut dikirim sebagai k
 export const BATAS_PENGGUNA = 50; // permintaan per hari untuk satu akun
 export const BATAS_SEMUA = 100;   // permintaan per hari untuk semua akun, supaya saldo AI tidak terkuras
 export const BATAS_TOKEN = 1000000; // kata (token) AI per hari untuk semua akun, sekitar 13 dolar (kira-kira 65 pesan)
+const CADANGAN = 20000;           // token yang dipotong dulu sebelum AI menjawab, lalu diganti pemakaian aslinya
+const CADANGAN_LAMPIRAN = 100000;
 const MAKS_DATA = 8000;           // huruf ringkasan tugas dan uang
 
 const PILIHAN = {
@@ -899,12 +901,14 @@ function tanggalBenar(teks) {
 }
 
 // Kurangi jatah hari ini. Hasilnya sisa jatah pengguna, atau null jika sudah habis.
-// Dihitung oleh fungsi di supabase/001_awal.sql, di tabel yang tidak bisa dibuka pengguna.
-export function pakaiJatah(db, uid, hari) {
-  return db.panggil("pakai_jatah", { uid, hari_ini: hari, batas_pengguna: BATAS_PENGGUNA, batas_semua: BATAS_SEMUA, batas_token: BATAS_TOKEN });
+// Dihitung oleh fungsi di supabase/006_pengaman.sql, di tabel yang tidak bisa dibuka pengguna.
+export const cadanganToken = (adaLampiran) => (adaLampiran ? CADANGAN_LAMPIRAN : CADANGAN);
+
+export function pakaiJatah(db, uid, hari, cadangan) {
+  return db.panggil("pakai_jatah", { uid, hari_ini: hari, batas_pengguna: BATAS_PENGGUNA, batas_semua: BATAS_SEMUA, batas_token: BATAS_TOKEN, cadangan });
 }
 
 // Setelah AI menjawab: token yang terpakai dijumlahkan, dan jatah pengguna dikembalikan jika asistennya gagal
-export function catatPemakaian(db, uid, hari, token, gagal) {
-  return db.panggil("catat_pemakaian", { uid, hari_ini: hari, token_baru: token, gagal });
+export function catatPemakaian(db, uid, hari, token, gagal, cadangan) {
+  return db.panggil("catat_pemakaian", { uid, hari_ini: hari, token_baru: token, gagal, cadangan });
 }

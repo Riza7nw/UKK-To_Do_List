@@ -49,3 +49,10 @@ test("pertanyaan umum tidak dianggap penolakan atau catatan yang terlewat", () =
   assert.equal(mintaPanduan('{"balasan":"Belum bisa."}'), true);
   assert.equal(mintaPanduan('{"balasan":"Nol tidak bisa menjadi pembagi."}'), false);
 });
+
+test("lampiran: PDF berisi banyak sekali bagian padat ditolak tanpa dibuka semuanya", () => {
+  const bagian = Buffer.concat([Buffer.from("/ObjStm stream\n"), deflateSync(Buffer.alloc(4900000)), Buffer.from("endstream ")]);
+  const mulai = Date.now();
+  assert.ok(hitungHalaman(Buffer.concat(Array(500).fill(bagian))) > 20);
+  assert.ok(Date.now() - mulai < 5000);
+});

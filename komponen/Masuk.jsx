@@ -12,7 +12,7 @@ export default function Masuk() {
             <label htmlFor="email">Email</label>{" "}
             <input type="email" id="email" placeholder="nama@email.com" required />{" "}
             <label htmlFor="password">Password</label>{" "}
-            <input type="password" id="password" placeholder="Minimal 6 karakter" required />{" "}
+            <input type="password" id="password" placeholder="Password" required />{" "}
             <button type="button" id="btnLupa" className="link-lupa">Lupa password?</button>
             <p id="pesan" className="pesan-error" />
             <button type="submit" className="btn btn-primary btn-block">Masuk</button>
