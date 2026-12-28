@@ -16,7 +16,7 @@ export default function KartuTujuan({ uang }) {
         <button type="button" id="btnTujuanBaru" className="btn-kecil btn-edit" onClick={() => uang?.bukaFormulir("tujuan")}>+ Tujuan</button>
       </div>
       <p id="infoTujuan" className={berjalan.length > 0 ? "grafik-info" : "riwayat-kosong"}>
-        {berjalan.length > 0 ? "Dihitung dari semua kantong dan aset, " + uang.rupiahLayar(uang.kekayaan().total) + "."
+        {berjalan.length > 0 ? keterangan(berjalan, uang)
           : tercapai.length > 0 ? "Semua tujuanmu sudah tercapai 🎉" : "Lagi menabung untuk sesuatu? Tulis di sini, nanti kelihatan kapan kira-kira tercapai."}
       </p>
       <div id="daftarTujuan">{berjalan.map(baris)}</div>
@@ -30,9 +30,16 @@ export default function KartuTujuan({ uang }) {
   );
 }
 
+function keterangan(berjalan, uang) {
+  const pilihan = berjalan.filter((x) => x.sumber).length;
+  if (pilihan === berjalan.length) return "Dihitung dari kantong dan aset yang kamu pilih.";
+  return "Dihitung dari semua kantong dan aset, " + uang.rupiahLayar(uang.kekayaan().total) + (pilihan > 0 ? ", kecuali yang punya pilihan sendiri." : ".");
+}
+
 function Tujuan({ x, uang, terbuka, ketuk }) {
   const k = uang.kemajuan(x);
   const selesai = Boolean(x.tercapai);
+  const sumber = selesai ? "" : uang.kalimatSumber(x);
   const tenggat = selesai ? "" : uang.kalimatTenggat(x, k);
   return (
     <div className="transaksi aset tujuan">
@@ -41,6 +48,7 @@ function Tujuan({ x, uang, terbuka, ketuk }) {
         <strong>{x.nama}</strong>
         <small>{selesai ? uang.rupiahLayar(x.jumlah) + ", tercapai " + formatTanggal(x.tercapai) : "Sisa " + uang.rupiahLayar(k.sisa) + " dari " + uang.rupiahLayar(x.jumlah)}</small>
         {!selesai && <small className="tempo">{uang.kalimatPerkiraan(k)}</small>}
+        {sumber !== "" && <small className="tempo">{sumber}</small>}
         {tenggat !== "" && <small className={k.telat ? "tempo lewat" : "tempo"}>{tenggat}</small>}
       </div>
       {terbuka && (
@@ -69,7 +77,13 @@ export function DialogTujuan({ uang }) {
   const dialog = useRef(null);
   const [{ nomor, x }, setDibuka] = useState({ nomor: 0, x: null });   // form dibuat baru setiap dibuka, supaya isian lama tidak terbawa
 
+  const [sumber, setSumber] = useState([]);   // kosong = semua uang
+  const pilihan = uang?.daftarSumber(sumber) || [];
+  const ketuk = (id) => setSumber(sumber.includes(id) ? sumber.filter((s) => s !== id) : [...sumber, id]);
+
   useDiminta(uang, "tujuan", (isi) => {
+    const lama = isi?.sumber || [];
+    setSumber(uang.daftarSumber(lama).map((s) => s.id).filter((id) => lama.includes(id)));   // kantong yang sudah dihapus tidak ikut
     setDibuka({ nomor: nomor + 1, x: isi });
     tampilkanDialog(dialog.current);
   });
@@ -79,7 +93,7 @@ export function DialogTujuan({ uang }) {
     e.preventDefault();
     const { namaTujuan, jumlahTujuan, tenggatTujuan, tombol } = e.currentTarget.elements;
     tombol.disabled = true;
-    await uang.simpanTujuan({ nama: namaTujuan.value.trim(), jumlah: bacaRupiah(jumlahTujuan.value), tenggat: tenggatTujuan.value || null }, x, tutup);
+    await uang.simpanTujuan({ nama: namaTujuan.value.trim(), jumlah: bacaRupiah(jumlahTujuan.value), tenggat: tenggatTujuan.value || null, sumber: sumber.length > 0 ? sumber : null }, x, tutup);
     tombol.disabled = false;
   }
 
@@ -96,6 +110,15 @@ export function DialogTujuan({ uang }) {
         <input type="text" id="jumlahTujuan" className="kolom-jumlah" inputMode="numeric" placeholder="0" autoComplete="off" required defaultValue={tulisAngka(x?.jumlah)} onInput={saatKetikUang} />{" "}
         <label htmlFor="tenggatTujuan">Ingin tercapai sebelum (opsional)</label>{" "}
         <input type="date" id="tenggatTujuan" defaultValue={x?.tenggat || ""} />{" "}
+        {pilihan.length > 0 && (
+          <fieldset id="sumberTujuan" className="pilihan-sumber">
+            <legend>Uangnya dari</legend>
+            <button type="button" aria-pressed={sumber.length === 0} onClick={() => setSumber([])}>Semua uang</button>
+            {pilihan.map((s) => (
+              <button key={s.id} type="button" aria-pressed={sumber.includes(s.id)} onClick={() => ketuk(s.id)}>{s.ikon + " " + s.nama}</button>
+            ))}
+          </fieldset>
+        )}
         <button type="submit" name="tombol" className="btn btn-primary btn-block">Simpan</button>
       </form>
     </dialog>

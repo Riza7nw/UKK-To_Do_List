@@ -311,6 +311,8 @@ test("obrolan: tujuan tabungan dan kategori uang", () => {
   assert.equal(satu({ aksi: "tujuan", nama: "Laptop", jumlah: 5, tenggat: "2020-01-01" }).tenggat, null);
   assert.deepEqual([satu({ aksi: "tujuan", nama: "Laptop" }), satu({ aksi: "tujuan", nama: "", jumlah: 5 }), satu({ aksi: "ubahTujuan", nama: "Laptop" }), satu({ aksi: "hapusTujuan" })], [null, null, null, null]);
   assert.deepEqual(satu({ aksi: "ubahTujuan", nama: "Laptop", jumlahBaru: 9000000, hapusTenggat: true }).ubah, { jumlah: 9000000, tenggat: null });
+  assert.deepEqual(satu({ aksi: "tujuan", nama: "Laptop", jumlah: 5, dari: ["DANA", 7, ""] }).dari, ["DANA"]);
+  assert.deepEqual(satu({ aksi: "ubahTujuan", nama: "Laptop", dari: "semua" }).ubah, { dari: ["semua"] });
   assert.deepEqual([satu({ aksi: "buatKategori", nama: "Kucing", ikon: "🐱" }).ikon, satu({ aksi: "buatKategori", nama: "Kucing", ikon: "kucing" }).ikon, satu({ aksi: "buatKategori", nama: "Cinta", ikon: "❤️" }).ikon], ["🐱", "", "❤️"]);
   assert.deepEqual([satu({ aksi: "ubahKategori", nama: "Kucing", namaBaru: "Hewan" }).ubah, satu({ aksi: "ubahKategori", nama: "Kucing" }), satu({ aksi: "hapusKategori", nama: " " })], [{ nama: "Hewan" }, null, null]);
   const uang = { aksi: "uang", jenis: "keluar", jumlah: 5000, catatan: "Pakan" };

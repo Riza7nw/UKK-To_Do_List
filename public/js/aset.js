@@ -133,12 +133,22 @@ export function perkiraanHari(kurang, selisih30Hari) {
 }
 
 // ---------------- Tujuan tabungan ----------------
+// sumber = id kantong dan aset yang dihitung, contoh ["abc", "aset:BTC"]. null = semuanya.
+export function uangSumber(sumber, kantong, milik) {
+  return kantong.reduce((n, k) => n + (sumber.includes(k.id) ? k.saldo : 0), 0)
+    + milik.reduce((n, a) => n + (sumber.includes(idAset(a.kode)) ? a.nilai ?? 0 : 0), 0);
+}
+
 // Rata-rata uang yang bertambah per 30 hari, dari 60 hari terakhir. Baru mulai mencatat = dari 30 hari terakhir saja.
-export function lajuUang(transaksi, hariIni) {
+// Dengan sumber, uang yang dipindah masuk atau keluar dari sumber itu ikut dihitung.
+export function lajuUang(transaksi, hariIni, sumber = null) {
   const mulai = geserTanggal(hariIni, -59);
   const separuh = geserTanggal(hariIni, -29);
-  const adaBulanLalu = transaksi.some((t) => t.jenis !== "pindah" && !t.saldoAwal && t.tanggal >= mulai && t.tanggal < separuh);
-  return selisihUang(transaksi, mulai, hariIni) / (adaBulanLalu ? 2 : 1);
+  const dipakai = transaksi.filter((t) => !t.saldoAwal && t.tanggal >= mulai && t.tanggal <= hariIni
+    && (sumber === null ? t.jenis !== "pindah" : Object.keys(pengaruh(t)).some((id) => sumber.includes(id))));
+  const selisih = sumber === null ? selisihUang(dipakai, mulai, hariIni)
+    : dipakai.reduce((n, t) => n + Object.entries(pengaruh(t)).reduce((m, [id, x]) => m + (sumber.includes(id) ? x : 0), 0), 0);
+  return selisih / (dipakai.some((t) => t.tanggal < separuh) ? 2 : 1);
 }
 
 // perkiraan = tanggal tercapainya dengan laju itu, null jika uangnya tidak bertambah atau lebih dari 10 tahun lagi

@@ -2983,6 +2983,25 @@ body::after {
 }
 body.sinkron::after { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 
+/* tujuan tabungan: kantong dan aset yang dihitung */
+.pilihan-sumber { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; border: none; }
+.pilihan-sumber legend { padding: 0; margin-bottom: 8px; font-size: var(--ukuran-md); font-weight: 600; }
+.pilihan-sumber button {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 22px;
+  background: var(--panel-tipis);
+  color: var(--teks-pudar);
+  font: inherit;
+  font-size: var(--ukuran-md);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color .18s, color .18s;
+}
+.pilihan-sumber button[aria-pressed="true"] { background: var(--tinta); color: var(--teks-tombol); }
+
 /* tujuan tabungan: cincin kemajuan */
 .cincin        { flex: none; width: 52px; height: 52px; }
 .cincin circle { fill: none; stroke: var(--panel-fokus); stroke-width: 5; }

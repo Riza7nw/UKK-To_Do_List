@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hitungTujuan, lajuUang, DAFTAR_ASET, bacaHarga, bacaUnit, formatUnit, hitungKekayaan, hitungLevel, kodeAset, modalTerjual, nilaiUnit, pengaruhAset, perkiraanHari, selisihUang, susunAset, totalPerPeriode } from "../public/js/aset.js";
+import { hitungTujuan, lajuUang, uangSumber, DAFTAR_ASET, bacaHarga, bacaUnit, formatUnit, hitungKekayaan, hitungLevel, kodeAset, modalTerjual, nilaiUnit, pengaruhAset, perkiraanHari, selisihUang, susunAset, totalPerPeriode } from "../public/js/aset.js";
 import { KODE_ASET } from "../server/asisten.js";
 import { ringkasPeriode } from "../public/js/minggu.js";
 import { ringkasBulan } from "../public/js/uang.js";
@@ -91,4 +91,16 @@ test("tujuan tabungan: sisa, perkiraan, dan yang perlu disisihkan", () => {
   assert.deepEqual(hitungTujuan({ jumlah: 1000, tenggat: "2026-01-01" }, 5000, 5, "2026-12-29"), { sisa: 0, persen: 100, perkiraan: null, masihLama: false, perBulan: null, telat: false });
   assert.deepEqual([hitungTujuan({ jumlah: 9e9 }, 0, 5, "2026-12-29").masihLama, hitungTujuan({ jumlah: 9e9 }, 0, 5, "2026-12-29").perkiraan], [true, null]);
   assert.equal(hitungTujuan({ jumlah: 1000 }, -50, 5, "2026-12-29").persen, 0);
+});
+
+test("tujuan dari kantong tertentu: uang dan lajunya hanya dari sana", () => {
+  const kantong = [{ id: "a", saldo: 100 }, { id: "b", saldo: 2000 }], milik = [{ kode: "EMAS", nilai: 500 }, { kode: "BTC", nilai: null }];
+  assert.deepEqual([["a"], ["b", "aset:EMAS"], ["aset:BTC"], ["terhapus"]].map((s) => uangSumber(s, kantong, milik)), [100, 2500, 0, 0]);
+  const tr = [
+    { jenis: "masuk", kantong: "b", jumlah: 900, tanggal: "2026-12-20" }, { jenis: "keluar", kantong: "a", jumlah: 100, tanggal: "2026-12-21" },
+    { jenis: "pindah", kantong: "b", keKantong: "a", jumlah: 400, tanggal: "2026-12-22" }, { jenis: "pindah", kantong: "b", keKantong: "aset:EMAS", jumlah: 200, tanggal: "2026-12-23" },
+    { jenis: "masuk", kantong: "a", jumlah: 5000, saldoAwal: true, tanggal: "2026-12-23" }, { jenis: "masuk", kantong: "b", jumlah: 100, tanggal: "2026-11-10" }
+  ];
+  const laju = (sumber) => lajuUang(tr, "2026-12-29", sumber);
+  assert.deepEqual([laju(null), laju(["a"]), laju(["aset:EMAS"]), laju(["a", "b"]), laju(["b"])], [450, 300, 200, 350, 200]);
 });

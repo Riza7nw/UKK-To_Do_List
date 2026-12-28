@@ -120,7 +120,8 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── supabase/003_utang.sql → tabel utang piutang
 ├── supabase/004_kategori_tujuan.sql → tabel kategori uang dan tujuan tabungan
 ├── supabase/005_siaran.sql → memberi tahu perangkat lain setiap ada perubahan
-└── supabase/006_pengaman.sql → batas isi per akun dan jatah asisten
+├── supabase/006_pengaman.sql → batas isi per akun dan jatah asisten
+└── supabase/007_sumber_tujuan.sql → kantong dan aset yang dihitung untuk satu tujuan
 ```
 
 ## Struktur Database (Supabase)

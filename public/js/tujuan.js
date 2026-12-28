@@ -1,6 +1,6 @@
 // =========================================================
 // tujuan.js — tujuan tabungan di panel Keuangan dan lewat asisten
-// Tabel tujuan: { nama, jumlah, tenggat, tercapai }. Kemajuannya dihitung dari semua kantong dan aset (kekayaan.js).
+// Tabel tujuan: { nama, jumlah, tenggat, tercapai, sumber }. sumber = id kantong dan aset yang dihitung, null = semuanya (kekayaan.js).
 // tercapai = tanggal pertama kali uangnya cukup. Sejak itu tujuannya pindah ke riwayat, walau uangnya kemudian dipakai.
 // Tampilannya komponen/KartuTujuan.jsx.
 // =========================================================
@@ -8,7 +8,7 @@ import { hitungTujuan, lajuUang } from "./aset.js";
 import { cocokKata, formatTanggal, kunciTanggal } from "./bantu.js";
 import { doc, serverTimestamp } from "./basisdata.js";
 import { koleksiUang } from "./dompet.js";
-import { kekayaan, kekayaanSiap } from "./kekayaan.js";
+import { daftarSumber, kekayaanSiap, uangDari } from "./kekayaan.js";
 import { daftarkanAksi } from "./obrolan.js";
 import { rupiahLayar } from "./sensor.js";
 import { formatRupiah } from "./uang.js";
@@ -34,7 +34,7 @@ const hariIni = () => kunciTanggal(new Date());
 const refTujuan = (id) => doc(koleksiUang(alat.uid, "tujuan"), id);
 export const tujuanBerjalan = () => tujuan.filter((x) => !x.tercapai);
 export const tujuanTercapai = () => tujuan.filter((x) => x.tercapai).sort((a, b) => b.tercapai.localeCompare(a.tercapai));
-export const kemajuan = (x) => hitungTujuan(x, kekayaan().total, lajuUang(terbaru, hariIni()), hariIni());
+export const kemajuan = (x) => hitungTujuan(x, uangDari(x.sumber), lajuUang(terbaru, hariIni(), x.sumber || null), hariIni());
 
 // ---------------- Ditandai tercapai ----------------
 // Ditunggu sebentar, karena kantong dan aset datangnya terpisah
@@ -44,7 +44,7 @@ export function jadwalkanPeriksa() {
 }
 async function tandaiTercapai() {
   if (alat === null || !kekayaanSiap()) return;
-  const cukup = tujuanBerjalan().filter((x) => kekayaan().total >= x.jumlah);
+  const cukup = tujuanBerjalan().filter((x) => uangDari(x.sumber) >= x.jumlah);
   if (cukup.length === 0) return;
   try {
     await alat.tulis((batch) => cukup.forEach((x) => batch.update(refTujuan(x.id), { tercapai: hariIni() })));
@@ -68,10 +68,18 @@ export function kalimatTenggat(x, { perBulan }, rupiah = rupiahLayar) {
     : "Target " + formatTanggal(x.tenggat) + (perBulan === null ? "" : ", sisihkan " + rupiah(perBulan) + " per bulan");
 }
 
+// "Dari Bank dan Emas", kosong jika semuanya dihitung
+export function kalimatSumber(x) {
+  if (!x.sumber) return "";
+  const nama = daftarSumber(x.sumber).filter((s) => x.sumber.includes(s.id)).map((s) => s.nama);
+  if (nama.length === 0) return "Kantongnya sudah dihapus, pilih lagi lewat Edit";
+  return "Dari " + (nama.length > 3 ? nama.slice(0, 2).join(", ") + ", dan " + (nama.length - 2) + " lainnya" : nama.join(", ").replace(/, ([^,]*)$/, " dan $1"));
+}
+
 // Untuk asisten, hanya jika pengguna mengizinkan datanya dilihat
 export const dataTujuan = () => tujuanBerjalan().slice(0, 10).map((x) => {
   const k = kemajuan(x);
-  return x.nama + " " + formatRupiah(x.jumlah) + ", " + k.persen + "%, sisa " + formatRupiah(k.sisa) + (k.perkiraan ? ", perkiraan tercapai " + namaBulan(k.perkiraan) : "") + (x.tenggat ? ", target " + x.tenggat : "");
+  return x.nama + " " + formatRupiah(x.jumlah) + ", " + k.persen + "%, sisa " + formatRupiah(k.sisa) + (k.perkiraan ? ", perkiraan tercapai " + namaBulan(k.perkiraan) : "") + (x.tenggat ? ", target " + x.tenggat : "") + (x.sumber ? ", dihitung " + kalimatSumber(x).toLowerCase() : "");
 }).join("; ");
 
 // ---------------- Mengubah data. Hasilnya { salah } atau { batalkan } ----------------
@@ -93,7 +101,9 @@ async function ubah(x, ubahan) {
   const baru = { ...x, ...ubahan };
   const salah = periksa(baru, x.id);
   if (salah !== "") return { salah };
-  if (x.tercapai && baru.jumlah > x.jumlah) ubahan = { ...ubahan, tercapai: null };   // jumlahnya dinaikkan, jadi berjalan lagi
+  // Jumlahnya dinaikkan, atau kantong yang baru dipilih isinya belum cukup → berjalan lagi
+  const gantiSumber = "sumber" in ubahan && JSON.stringify(ubahan.sumber) !== JSON.stringify(x.sumber ?? null);
+  if (x.tercapai && (baru.jumlah > x.jumlah || (gantiSumber && uangDari(baru.sumber) < baru.jumlah))) ubahan = { ...ubahan, tercapai: null };
   await alat.tulis((batch) => batch.update(refTujuan(x.id), ubahan));
   const semula = Object.fromEntries(Object.keys(ubahan).map((kolom) => [kolom, x[kolom] ?? null]));
   return { x: baru, batalkan: () => alat.tulis((batch) => batch.update(refTujuan(x.id), semula)) };
@@ -116,11 +126,36 @@ daftarkanAksi({ tujuan: tambahLewatObrolan, ubahTujuan: ubahLewatObrolan, hapusT
 
 function rincian(x) {
   const k = kemajuan(x);
-  return [k.sisa > 0 && "Sisa " + formatRupiah(k.sisa), kalimatPerkiraan(k), kalimatTenggat(x, k, formatRupiah)].filter(Boolean).join(" · ");
+  return [k.sisa > 0 && "Sisa " + formatRupiah(k.sisa), kalimatPerkiraan(k), kalimatTenggat(x, k, formatRupiah), kalimatSumber(x)].filter(Boolean).join(" · ");
 }
 
-async function tambahLewatObrolan({ nama, jumlah, tenggat }) {
-  const isi = { nama, jumlah, tenggat };
+// Nama yang disebut → id sumbernya. Hasilnya null = semuanya, undefined = ada yang tidak ditemukan.
+function cariSumber(dari) {
+  const ada = daftarSumber();
+  const id = new Set();
+  for (const nama of dari) {
+    const kecil = nama.toLowerCase();
+    const persis = ada.filter((s) => s.nama.toLowerCase() === kecil);
+    const cocok = persis.length > 0 ? persis
+      : kecil === "semua kantong" ? ada.filter((s) => !s.id.startsWith("aset:"))
+      : kecil === "semua aset" ? ada.filter((s) => s.id.startsWith("aset:"))
+      : kecil.startsWith("semua") ? null : ada.filter((s) => cocokKata(nama, s.nama));
+    if (cocok === null) return null;
+    if (cocok.length === 0) return undefined;
+    cocok.forEach((s) => id.add(s.id));
+  }
+  return [...id];
+}
+// Kantong yang disebut tidak ada → pengguna memilih sendiri
+const pilihSumber = (lanjut) => ({
+  judul: "Uangnya dihitung dari mana?",
+  pilihan: [...daftarSumber().map((s) => ({ teks: s.ikon + " " + s.nama, pilih: () => lanjut([s.id]) })), { teks: "Semua uang", pilih: () => lanjut(null) }]
+});
+
+async function tambahLewatObrolan({ nama, jumlah, tenggat, dari }, terpilih) {
+  const sumber = terpilih !== undefined ? terpilih : dari ? cariSumber(dari) : null;
+  if (sumber === undefined) return pilihSumber((id) => tambahLewatObrolan({ nama, jumlah, tenggat }, id));
+  const isi = { nama, jumlah, tenggat, sumber };
   const hasil = await tambah(isi);
   if (hasil.salah) return { gagal: true, judul: hasil.salah };
   return { judul: "🎯 " + nama + " " + formatRupiah(jumlah), rincian: rincian(isi), batalkan: hasil.batalkan };
@@ -133,8 +168,11 @@ function denganTujuan(nama, daftar, kerja) {
   return { judul: "Tujuan yang mana?", pilihan: cocok.slice(0, 6).map((x) => ({ teks: x.nama + " " + formatRupiah(x.jumlah), pilih: async () => kerja(x) })) };
 }
 
-async function ubahLewatObrolan({ nama, ubah: ubahan }) {
-  return denganTujuan(nama, tujuan, async (x) => {
+async function ubahLewatObrolan({ nama, ubah: { dari, ...ubahan } }) {
+  return denganTujuan(nama, tujuan, async function kerja(x, terpilih) {
+    const sumber = terpilih !== undefined ? terpilih : dari && cariSumber(dari);
+    if (dari && sumber === undefined) return pilihSumber((id) => kerja(x, id));
+    if (dari) ubahan = { ...ubahan, sumber };
     const hasil = await ubah(x, ubahan);
     if (hasil.salah) return { gagal: true, judul: hasil.salah };
     return { judul: "✏️ " + hasil.x.nama + " " + formatRupiah(hasil.x.jumlah), rincian: rincian(hasil.x), batalkan: hasil.batalkan };

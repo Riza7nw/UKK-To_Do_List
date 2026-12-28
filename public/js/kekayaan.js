@@ -3,7 +3,7 @@
 // Disimpan di users/{uid}: aset { BTC: { unit, modal } }, rekorUang, dan capaianLevel { 3: "2026-12-25" }
 // =========================================================
 import { adaDokumen, db } from "./basisdata.js";
-import { DAFTAR_ASET, formatUnit, hitungKekayaan, hitungLevel, idAset, modalTerjual, nilaiUnit } from "./aset.js";
+import { DAFTAR_ASET, formatUnit, hitungKekayaan, hitungLevel, idAset, kodeAset, modalTerjual, nilaiUnit, uangSumber } from "./aset.js";
 import { cocokkanKantong, formatTanggal, kunciTanggal } from "./bantu.js";
 import { formatRupiah } from "./uang.js";
 import { hargaTerakhir, muatHarga, saatHargaBerubah } from "./harga.js";
@@ -38,6 +38,15 @@ export function terimaKantong(daftarKantong, sudahTermuat) {
 }
 
 export const kekayaan = () => hitungKekayaan(kantong || [], profil?.aset, hargaTerakhir().harga);
+// ---------------- Sumber uang untuk tujuan tabungan, lihat tujuan.js ----------------
+export const uangDari = (sumber) => sumber ? uangSumber(sumber, kantong || [], milikSaya()) : kekayaan().total;
+// Yang bisa dipilih: semua kantong dan aset yang dimiliki, ditambah aset yang sudah terpilih walau sedang habis
+export function daftarSumber(terpilih = []) {
+  const kode = new Set([...milikSaya().map((a) => a.kode), ...terpilih.map(kodeAset).filter(Boolean)]);
+  return [...(kantong || []).map((k) => ({ id: k.id, nama: k.nama, ikon: k.ikon })),
+    ...[...kode].map((x) => ({ id: idAset(x), nama: DAFTAR_ASET[x].nama, ikon: DAFTAR_ASET[x].ikon }))];
+}
+
 export const unitDimiliki = (kode) => profil?.aset?.[kode]?.unit || 0;
 // Kantong, aset, dan harganya sudah termuat, jadi totalnya bisa dipercaya
 export const kekayaanSiap = () => kantong !== null && profil !== null && kekayaan().lengkap;

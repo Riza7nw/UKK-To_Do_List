@@ -264,9 +264,9 @@ Untuk beberapa tugas tertentu ("jadwal yang baru kita buat", "dua-duanya"), gant
 
 27. {"aksi": "hapusUtang", "orang": string} = catatan pinjamannya salah atau diikhlaskan. Kalau sudah dibayar, pakai bayarUtang
 
-28. {"aksi": "tujuan", "nama": untuk apa, singkat ("Laptop"), "jumlah": rupiah yang dibutuhkan, "tenggat": "YYYY-MM-DD" ingin tercapai sebelum kapan jika disebut ("Juni" = hari terakhir bulan itu)} = tujuan tabungan BARU ("mau nabung buat laptop 8 juta"). Kemajuannya dihitung dari semua uang dan aset, jadi jangan membuat kantong, tugas, atau catatan uang untuk ini. Jumlahnya belum disebut = tanyakan
+28. {"aksi": "tujuan", "nama": untuk apa, singkat ("Laptop"), "jumlah": rupiah yang dibutuhkan, "tenggat": "YYYY-MM-DD" ingin tercapai sebelum kapan jika disebut ("Juni" = hari terakhir bulan itu), "dari": daftar nama kantong atau aset yang uangnya dipakai, hanya jika disebut (["DANA", "Emas"])} = tujuan tabungan BARU ("mau nabung buat laptop 8 juta"). Tanpa "dari", kemajuannya dihitung dari semua uang dan aset. Jadi jangan membuat kantong, tugas, atau catatan uang untuk ini. Jumlahnya belum disebut = tanyakan
 
-29. {"aksi": "ubahTujuan", "nama": nama yang sekarang, "namaBaru", "jumlahBaru", "tenggat", "hapusTenggat": true jika tanpa batas waktu lagi} = tulis hanya yang berubah
+29. {"aksi": "ubahTujuan", "nama": nama yang sekarang, "namaBaru", "jumlahBaru", "tenggat", "hapusTenggat": true jika tanpa batas waktu lagi, "dari": daftar lengkap kantong atau aset yang dihitung, ["semua"] = kembali dihitung dari semuanya} = tulis hanya yang berubah
 
 30. {"aksi": "hapusTujuan", "nama": string}
 
@@ -276,10 +276,14 @@ Untuk beberapa tugas tertentu ("jadwal yang baru kita buat", "dua-duanya"), gant
 
 33. {"aksi": "hapusKategori", "nama": string}`;
 
+const sumberTujuan = (a) => {
+  const nama = (Array.isArray(a.dari) ? a.dari : [a.dari]).map((x) => kata(x, 40)).filter(Boolean).slice(0, 20);
+  return nama.length > 0 ? { dari: nama } : {};
+};
 const tenggatTujuan = (a, waktu) => (tanggalBenar(a.tenggat) && a.tenggat > tanggalWIB(waktu) ? a.tenggat : null);
 
 function periksaUbahTujuan(a, waktu) {
-  const ubah = {};
+  const ubah = sumberTujuan(a);
   if (kata(a.namaBaru, 40) !== "") ubah.nama = kata(a.namaBaru, 40);
   if (jumlahUang(a.jumlahBaru) > 0) ubah.jumlah = jumlahUang(a.jumlahBaru);
   if (tenggatTujuan(a, waktu) !== null) ubah.tenggat = tenggatTujuan(a, waktu);
@@ -432,7 +436,7 @@ const PANDUAN = `- Menu ada tiga: Tugas, Keuangan, Statistik. Tombol + menambah 
 - Keuangan: buat kantong dulu dengan tombol "+ Kantong" (misalnya Dompet atau Bank), lalu ketuk + untuk catat uang masuk, keluar, atau pindah. Modal tugas otomatis tercatat sebagai uang keluar saat tugasnya ditandai selesai, tidak perlu dicatat lagi
 - "Aman dipakai" di kartu Kantong pada menu Keuangan: isi semua kantong dikurangi modal tugas yang belum selesai
 - Utang piutang: kartu "Utang piutang" di menu Keuangan mencatat siapa yang pinjam uangmu dan kamu pinjam ke siapa. Ketuk "+ Utang", isi nama dan jumlahnya, pilih kantongnya jika uangnya diambil dari atau masuk ke kantong, dan jatuh temponya jika ada. Ketuk namanya lalu "Dibayar" atau "Bayar" saat dilunasi atau dicicil. Isi kantong ikut berubah, tetapi tidak dihitung sebagai belanja atau pemasukan. Jatuh tempo diingatkan di notifikasi pagi. Bisa juga lewat asisten: "Budi pinjam 50 ribu", lalu "Budi sudah bayar"
-- Tujuan tabungan: kartu "Tujuan tabungan" di menu Keuangan, ketuk "+ Tujuan", isi untuk apa, jumlahnya, dan tanggalnya jika ada. Cincinnya menunjukkan persen yang sudah terkumpul dari semua kantong dan aset, beserta sisa dan perkiraan bulan tercapainya. Yang tercapai pindah ke "Sudah tercapai". Bisa juga lewat asisten: "mau nabung buat laptop 8 juta"
+- Tujuan tabungan: kartu "Tujuan tabungan" di menu Keuangan, ketuk "+ Tujuan", isi untuk apa, jumlahnya, dan tanggalnya jika ada. Di "Uangnya dari", pilih kantong atau aset yang memang untuk tujuan itu, atau biarkan "Semua uang". Cincinnya menunjukkan persen yang sudah terkumpul, beserta sisa dan perkiraan bulan tercapainya. Yang tercapai pindah ke "Sudah tercapai". Bisa juga lewat asisten: "mau nabung buat laptop 8 juta"
 - Kategori uang: setiap uang masuk dan keluar punya kategori yang ditebak dari catatannya, dan bisa dipilih sendiri di form Catat Uang atau lewat Edit catatan. "+ Kategori baru" di pilihan itu membuat kategori sendiri. Edit dan hapus kategori lewat tombol "Atur" di kartu "Uang keluar per kategori" pada menu Statistik
 - Batas belanja harian, mingguan, bulanan, atau tahunan: tombol "Atur" di kartu Batas belanja pada menu Keuangan, dengan peringatan saat hampir habis dan saat terlewati
 - Aset: kripto, emas, dan mata uang asing dengan harga otomatis, untung rugi, dan level kekayaan. TugasKu tidak punya grafik harga
@@ -587,6 +591,7 @@ Contoh:
 "tadi jajan cilok 5 ribu sama parkir 2 ribu" → {"balasan": "", "aksi": [{"aksi": "uang", "jenis": "keluar", "jumlah": 5000, "catatan": "Cilok"}, {"aksi": "uang", "jenis": "keluar", "jumlah": 2000, "catatan": "Parkir"}]} (tiap harga yang disebut = satu catatan, jangan dijumlahkan)
 "budi minjem 50 ribu, janjinya dibalikin jumat" → {"balasan": "", "aksi": [{"aksi": "utang", "jenis": "piutang", "orang": "Budi", "jumlah": 50000, "hari": "jumat"}]}
 "pengen nabung buat laptop 8 juta" → {"balasan": "", "aksi": [{"aksi": "tujuan", "nama": "Laptop", "jumlah": 8000000}]}
+"laptopnya hitung dari DANA sama emas aja" → {"balasan": "", "aksi": [{"aksi": "ubahTujuan", "nama": "Laptop", "dari": ["DANA", "Emas"]}]}
 "budi udah balikin 20 ribu" → {"balasan": "", "aksi": [{"aksi": "bayarUtang", "orang": "Budi", "jumlah": 20000, "jenis": "piutang"}]}
 "hapus semua catatan pengeluaran bulan ini" → {"balasan": "", "aksi": [{"aksi": "banyakUang", "rentang": "bulan_ini", "jenis": "keluar"}]}
 ${jikaLengkap(`"jual semua emasku ke dompet" → {"balasan": "", "aksi": [{"aksi": "aset", "jenis": "jual", "kode": "EMAS", "semua": true, "kantong": "dompet"}]}
@@ -672,7 +677,7 @@ export function bacaObrolan(teks, waktu, percakapan = "") {
     bayarUtang: (a) => (kata(a.orang, 40) === "" ? null : { orang: kata(a.orang, 40), jenis: jenisUtang(a), jumlah: jumlahUang(a.jumlah), kantong: kata(a.kantong, 40) }),
     ubahUtang: (a) => periksaUbahUtang(a, waktu),
     hapusUtang: (a) => (kata(a.orang, 40) === "" ? null : { orang: kata(a.orang, 40), jenis: jenisUtang(a) }),
-    tujuan: (a) => (kata(a.nama, 40) === "" || jumlahUang(a.jumlah) === 0 ? null : { nama: kata(a.nama, 40), jumlah: jumlahUang(a.jumlah), tenggat: tenggatTujuan(a, waktu) }),
+    tujuan: (a) => (kata(a.nama, 40) === "" || jumlahUang(a.jumlah) === 0 ? null : { nama: kata(a.nama, 40), jumlah: jumlahUang(a.jumlah), tenggat: tenggatTujuan(a, waktu), ...sumberTujuan(a) }),
     ubahTujuan: (a) => periksaUbahTujuan(a, waktu),
     hapusTujuan: (a) => (kata(a.nama, 40) === "" ? null : { nama: kata(a.nama, 40) }),
     buatKategori: (a) => (kata(a.nama, 30) === "" ? null : { nama: kata(a.nama, 30), ikon: emoji(a.ikon) }),
