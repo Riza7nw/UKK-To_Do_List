@@ -5,7 +5,7 @@
 // fungsi yang diekspor di sini, dan digambar ulang setiap umumkan() dipanggil.
 // =========================================================
 import { adaDokumen, db } from "./basisdata.js";
-import { cocokKata, cocokkanKantong, formatTanggal, kunciTanggal, waktuCatat } from "./bantu.js";
+import { cocokKata, cocokkanKantong, formatTanggal, geserTanggal, kunciTanggal, waktuCatat } from "./bantu.js";
 import { bacaFilePindahan, bacaPersen, formatRupiah, pengaruh, periksaBatas, ringkasBulan } from "./uang.js";
 import { siapkanAsisten } from "./asisten.js";
 import { buatPenghubung } from "./penghubung.js";
@@ -15,6 +15,8 @@ import { PERIODE, bacaPeriode, belanjaPeriode } from "./minggu.js";
 import { DAFTAR_ASET, SATU_UNIT, formatUnit, kodeAset, pengaruhAset } from "./aset.js";
 import { kekayaan, siapkanKekayaan, terimaKantong, terimaProfil, unitDimiliki } from "./kekayaan.js";
 import { buangTransaksi, gantiTransaksi, kabariBatas, koleksiUang, tulisTransaksi, salinDokumen } from "./dompet.js";
+import { dataKategori, kategoriCatatan, kategoriDisebut, lihatKategori, punyaKategori, siapkanBaru, siapkanKategori, terimaKategori } from "./kategori.js";
+import { dataTujuan, jadwalkanPeriksa, lihatTujuan, siapkanTujuan, terimaTerbaru, terimaTujuan } from "./tujuan.js";
 import { dataUtang, lihatUtang, sesuaikanUtang, siapkanUtang, terimaUtang } from "./utang.js";
 import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast } from "./umum.js";
 import {
@@ -23,6 +25,8 @@ import {
 
 export * from "./kekayaan.js";
 export * from "./utang.js";
+export * from "./kategori.js";
+export * from "./tujuan.js";
 
 const PER_MUAT = 200;   // jumlah transaksi yang diambil sekali muat
 
@@ -42,7 +46,7 @@ let berhentiRiwayat = null;      // penghenti onSnapshot riwayat yang lama
 // 0. HUBUNGAN DENGAN TAMPILAN
 // =========================================================
 let siap = false;                // sudah ada data yang termuat
-// Form yang bisa dibuka: "uang", "kantong", "aset", "catatan", "level", "utang", atau "bayarUtang"
+// Form yang bisa dibuka: "uang", "kantong", "aset", "catatan", "level", "utang", "bayarUtang", "kategori", atau "tujuan"
 export const { pantau, umumkan, bukaFormulir, formulirDiminta } = buatPenghubung();
 
 export const sudahSiap = () => siap;
@@ -58,7 +62,20 @@ export { rupiahLayar, tampilkanToast };
 // =========================================================
 bukaHalaman((u) => {
   user = u;
-  siapkanKekayaan(user.uid, simpan, umumkan);
+  siapkanKekayaan(user.uid, simpan, () => { jadwalkanPeriksa(); umumkan(); });
+  siapkanKategori({ uid: user.uid, tulis, transaksi: semuaTransaksi });
+  siapkanTujuan({ uid: user.uid, tulis });
+  for (const [nama, terima] of [["kategori", terimaKategori], ["tujuan", terimaTujuan]]) {
+    onSnapshot(koleksiUang(user.uid, nama), (snap) => {
+      terima(bacaDokumen(snap));
+      umumkan();
+    }, gagalMuat);
+  }
+  // Untuk memperkirakan kapan tujuan tabungan tercapai
+  onSnapshot(query(koleksiUang(user.uid, "transaksi"), where("tanggal", ">=", geserTanggal(kunciTanggal(new Date()), -59))), (snap) => {
+    terimaTerbaru(bacaDokumen(snap));
+    umumkan();
+  }, gagalMuat);
   siapkanUtang({ uid: user.uid, tulis, periksa: periksaTransaksi, kantong: semuaKantong });
   onSnapshot(koleksiUang(user.uid, "utang"), (snap) => {
     terimaUtang(bacaDokumen(snap));
@@ -134,7 +151,7 @@ export function saatAsistenMengisi(aksi) {
 function isiDariAsisten(t) {
   const dari = cocokkanKantong(t.kantong, kantong);
   const ke = t.keKantong === "" ? "" : cocokkanKantong(t.keKantong, kantong);
-  isiFormUang({ ...t, kantong: dari, keKantong: ke });
+  isiFormUang({ ...t, kategori: null, kantong: dari, keKantong: ke });
 
   if (kantong.length === 0) return "Buat kantong dulu.";
   return dari !== "" && (t.jenis !== "pindah" || ke !== "") ? "" : "Pilih juga kantongnya.";
@@ -142,14 +159,17 @@ function isiDariAsisten(t) {
 
 // lama = catatan yang diedit, atau null untuk catatan baru.
 // tutup() menutup formnya, dipanggil sebelum pesan berhasil supaya pesannya tidak ikut tertutup.
-export async function simpanUang(t, lama, tutup) {
-  const salah = periksaTransaksi(t, lama);
+// kategoriBaru = { nama, ikon } jika kategorinya dibuat sekalian, atau null
+export async function simpanUang(t, lama, tutup, kategoriBaru = null) {
+  const baru = kategoriBaru && siapkanBaru(kategoriBaru);
+  const salah = periksaTransaksi(t, lama) ?? baru?.salah ?? null;
   if (salah !== null) {
     tampilkanToast(salah, true);
     return;
   }
+  if (baru) t.kategori = baru.id;
   if (lama !== null) {
-    if (await simpan((batch) => gantiTransaksi(batch, user.uid, lama.id, lama, t, idKantong()))) {
+    if (await simpan((batch) => { baru?.tulis(batch); gantiTransaksi(batch, user.uid, lama.id, lama, t, idKantong()); })) {
       tutup();
       tampilkanToast("Catatan diperbarui ✏️");
     }
@@ -157,7 +177,7 @@ export async function simpanUang(t, lama, tutup) {
   }
 
   const peringatan = peringatanBatas(t);   // dihitung sebelum catatannya masuk ke daftar
-  if (!await simpan((batch) => tulisTransaksi(batch, user.uid, null, t, idKantong()))) return;
+  if (!await simpan((batch) => { baru?.tulis(batch); tulisTransaksi(batch, user.uid, null, t, idKantong()); })) return;
   tutup();
   bukaHalamanRiwayat(1);   // supaya catatan baru terlihat
   tampilkanToast({ masuk: "Uang masuk", keluar: "Uang keluar", pindah: "Pindah kantong" }[t.jenis] + " dicatat ✅" + peringatan);
@@ -174,7 +194,9 @@ daftarkanAksi({
 // Ringkasan untuk asisten, dikirim hanya jika pengguna mengizinkannya. Jumlahnya dihitung di sini supaya tidak salah hitung.
 daftarkanData(() => {
   const utang = dataUtang() && "Utang piutang yang belum lunas: " + dataUtang();
-  if (kantong.length === 0) return ["Uang: belum ada kantong", utang].filter(Boolean).join("\n");
+  const tujuan = dataTujuan() && "Tujuan tabungan: " + dataTujuan();
+  const [perKategori, kategoriSendiri] = dataKategori();
+  if (kantong.length === 0) return ["Uang: belum ada kantong", utang, tujuan].filter(Boolean).join("\n");
   const { aset } = kekayaan();
   const namaKantong = (id) => kantong.find((k) => k.id === id)?.nama || "?";
   const total = ["hari_ini", "minggu_ini", "bulan_ini"].map((rentang) => {
@@ -185,9 +207,11 @@ daftarkanData(() => {
   const belanja = batasBelanja > 0 && belanjaIni();
   return ["Saldo: " + kantong.map((k) => k.nama + " " + formatRupiah(k.saldo) + (k.target ? " (target " + formatRupiah(k.target) + ")" : "")).join("; "),
     "Uang: " + total.join("; "),
+    perKategori && "Keluar bulan ini per kategori: " + perKategori,
+    kategoriSendiri && "Kategori buatan pengguna: " + kategoriSendiri,
     belanja && "Batas belanja " + batasPeriode + " " + formatRupiah(batasBelanja) + ", terpakai " + formatRupiah(belanja.keluar) + ", sampai " + belanja.sampai,
     aset.length > 0 && "Aset: " + aset.map((a) => a.nama + " " + formatUnit(a.unit) + " " + DAFTAR_ASET[a.kode].satuan + (a.nilai === null ? "" : " senilai " + formatRupiah(a.nilai))).join("; "),
-    utang,
+    utang, tujuan,
     "Catatan uang terbaru:", ...transaksi.slice(0, 15).map((t) => "- " + t.tanggal + " " + t.jenis + " " + formatRupiah(t.jumlah) + " " + namaCatatan(t).slice(0, 60) + " (" + namaKantong(t.kantong) + ")")
   ].filter(Boolean).join("\n");
 });
@@ -206,12 +230,14 @@ async function catatLewatObrolan(u, dari = cocokkanKantong(u.kantong, kantong), 
 
   const t = { jenis: u.jenis, jumlah: u.jumlah, kantong: dari, tanggal: u.tanggal, catatan: u.catatan };
   if (t.jenis === "pindah") t.keKantong = ke;
+  const kategori = u.kategori && t.jenis !== "pindah" ? kategoriDisebut(u.kategori, t.jenis) : null;
+  if (kategori) t.kategori = kategori.id;
   const salah = periksaTransaksi(t);
   if (salah !== null) return { gagal: true, judul: "Belum dicatat: " + uangnya, rincian: salah };
 
   const peringatan = peringatanBatas(t);   // dihitung sebelum catatannya masuk ke daftar
   const ref = doc(koleksiUang(user.uid, "transaksi"));
-  await tulis((batch) => tulisTransaksi(batch, user.uid, ref.id, t, idKantong()));
+  await tulis((batch) => { kategori?.tulis(batch); tulisTransaksi(batch, user.uid, ref.id, t, idKantong()); });
   bukaHalamanRiwayat(1);
   if (peringatan !== "") kabariBatas(user);
 
@@ -219,10 +245,10 @@ async function catatLewatObrolan(u, dari = cocokkanKantong(u.kantong, kantong), 
     + (t.jenis === "pindah" ? " ke " + cariKantong(ke).nama : "");
   return {
     judul: "✅ " + (t.catatan ? t.catatan + " " : "") + formatRupiah(t.jumlah),
-    rincian: tempat + " · " + formatTanggal(t.tanggal) + peringatan,
+    rincian: tempat + " · " + formatTanggal(t.tanggal) + (kategori?.nama ? " · " + kategori.nama : "") + peringatan,
     batalkan: async () => {
       // Sudah dihapus dari Riwayat → jangan mengembalikan uangnya dua kali
-      if (await adaDokumen(ref)) await tulis((batch) => buangTransaksi(batch, user.uid, ref.id, t, idKantong()));
+      if (await adaDokumen(ref)) await tulis((batch) => { buangTransaksi(batch, user.uid, ref.id, t, idKantong()); kategori?.batal(batch, ref.id); });
     }
   };
 }
@@ -262,6 +288,8 @@ async function simpanUbahan(id, ubah, pilihan = {}) {
 
   const baru = { jenis: t.jenis, jumlah: t.jumlah, kantong: t.kantong, keKantong: t.keKantong || null, tanggal: t.tanggal, catatan: t.catatan,
                  ...ubah, ...pilihan };
+  const kategori = ubah.kategori && baru.jenis !== "pindah" ? kategoriDisebut(ubah.kategori, baru.jenis) : null;
+  baru.kategori = kategori ? kategori.id : t.kategori ?? null;
   for (const kolom of ["kantong", "keKantong"]) {
     if (ubah[kolom] && !pilihan[kolom]) baru[kolom] = cocokkanKantong(ubah[kolom], kantong);
     if (kolom === "keKantong" && baru.jenis !== "pindah") baru.keKantong = null;
@@ -274,14 +302,14 @@ async function simpanUbahan(id, ubah, pilihan = {}) {
   if (salah !== null) return { gagal: true, judul: "Belum diubah", rincian: salah };
 
   const lama = Object.fromEntries(Object.keys(baru).map((kolom) => [kolom, t[kolom] ?? null]));
-  await tulis((batch) => gantiTransaksi(batch, user.uid, id, t, baru, idKantong()));
+  await tulis((batch) => { kategori?.tulis(batch); gantiTransaksi(batch, user.uid, id, t, baru, idKantong()); });
   if (baru.jenis === "keluar") kabariBatas(user);
   return {
     judul: "✏️ " + namaCatatan(baru) + " " + formatRupiah(baru.jumlah),
-    rincian: tempatCatatan(baru) + " · " + formatTanggal(baru.tanggal) + (baru.jumlah === t.jumlah ? "" : " · Sebelumnya " + formatRupiah(t.jumlah)),
+    rincian: tempatCatatan(baru) + " · " + formatTanggal(baru.tanggal) + (kategori?.nama ? " · " + kategori.nama : "") + (baru.jumlah === t.jumlah ? "" : " · Sebelumnya " + formatRupiah(t.jumlah)),
     batalkan: async () => {
       const kini = transaksi.find((x) => x.id === id);
-      if (kini) await tulis((batch) => gantiTransaksi(batch, user.uid, id, kini, lama, idKantong()));
+      if (kini) await tulis((batch) => { gantiTransaksi(batch, user.uid, id, kini, lama, idKantong()); kategori?.batal(batch, id); });
     }
   };
 }
@@ -464,6 +492,8 @@ async function aturBatasLewatObrolan({ jumlah = batasBelanja, periode = batasPer
 
 async function lihatUang({ tentang }) {
   if (tentang === "utang") return lihatUtang();
+  if (tentang === "tujuan") return lihatTujuan();
+  if (tentang === "kategori") return lihatKategori();
   if (tentang === "batas_belanja") {
     if (batasBelanja === 0) return { judul: "Belum ada batas belanja", rincian: "Coba bilang \"batas belanja 500 ribu per minggu\"." };
     return { judul: "Batas belanja " + PERIODE[batasPeriode].ini, rincian: kalimatBatas() };
@@ -660,7 +690,7 @@ export function pilihanRiwayat() {
 
 export function cariRiwayat(pilihan, cari) {
   return transaksi.filter((t) => (pilihan === "" || pilihan === "jenis:" + t.jenis || t.kantong === pilihan || t.keKantong === pilihan)
-    && (cari === "" || (t.catatan + " " + namaKantong(t.kantong)).toLowerCase().includes(cari)));
+    && (cari === "" || (t.catatan + " " + namaKantong(t.kantong) + (punyaKategori(t) ? " " + kategoriCatatan(t).nama : "")).toLowerCase().includes(cari)));
 }
 
 // Hanya sebagian catatan yang diambil. true = mungkin masih ada yang lebih lama.
@@ -697,6 +727,7 @@ export function isiRincian(t) {
   const isi = [["Jenis", jenis]];
   if (t.jenis === "pindah") isi.push(["Dari", namaKantong(t.kantong)], ["Ke", namaKantong(t.keKantong)]);
   else isi.push([aset === null ? "Kantong" : "Aset", namaKantong(t.kantong)]);
+  if (punyaKategori(t)) isi.push(["Kategori", kategoriCatatan(t).ikon + " " + kategoriCatatan(t).nama]);
 
   if (aset !== null && aset.unit !== 0) {
     const unit = Math.abs(aset.unit);
@@ -783,6 +814,7 @@ async function pindahkanData(data) {
 function render() {
   siap = true;
   terimaKantong(kantong, kantongTermuat);
+  jadwalkanPeriksa();
   hitungUlangBatas();
 }
 

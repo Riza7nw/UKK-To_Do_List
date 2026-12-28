@@ -108,6 +108,24 @@ let timerToast;
 const toast = document.getElementById("toast");   // disimpan, karena bisa ikut terbuang bersama dialog yang dihapus
 
 // batalkan (opsional) = fungsi untuk tombol "Batalkan" di dalam toast
+// Simpan dari form: kerja() menghasilkan { salah } atau { batalkan }. Setelah berhasil ada tombol Batalkan.
+export async function jalankan(kerja, tutup, pesan) {
+  try {
+    const hasil = await kerja();
+    if (hasil.salah) return tampilkanToast(hasil.salah, true);
+    tutup();
+    tampilkanToast(pesan(hasil), false, async () => {
+      try {
+        await hasil.batalkan();
+      } catch (err) {
+        tampilkanToast("Gagal membatalkan: " + err.message, true);
+      }
+    });
+  } catch (err) {
+    tampilkanToast("Gagal menyimpan: " + err.message, true);
+  }
+}
+
 export function tampilkanToast(teks, error = false, batalkan = null) {
   // <dialog> selalu paling depan, jadi toast dipindah ke dalamnya selama dialog terbuka
   (document.querySelector("dialog[open]") || document.body).appendChild(toast);

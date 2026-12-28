@@ -2974,6 +2974,12 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
 .aset-rincian p  { color: var(--teks-pudar); font-size: var(--ukuran-sm); }
 .aset-rincian .aksi { display: flex; justify-content: flex-start; gap: 4px; margin: 4px 0 0 -8px; }
 .aset small.tempo { display: block; }
+
+/* tujuan tabungan: cincin kemajuan */
+.cincin        { flex: none; width: 52px; height: 52px; }
+.cincin circle { fill: none; stroke: var(--panel-fokus); stroke-width: 5; }
+.cincin .cincin-isi { stroke: var(--tinta); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset .9s cubic-bezier(.22, 1, .36, 1); }
+.cincin text   { fill: currentColor; font-size: 11.5px; font-weight: var(--tebal); text-anchor: middle; }
 .aset small.lewat { color: var(--merah); }
 .info-harga      { margin-top: 10px; color: var(--teks-pudar); font-size: var(--ukuran-xs); }
 .pilihan-dua     { grid-template-columns: repeat(2, 1fr); }

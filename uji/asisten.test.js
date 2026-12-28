@@ -305,6 +305,19 @@ test("obrolan: tugas yang hanya punya jam tidak perlu ditanyakan ulang", () => {
   assert.match(susunPerintahObrolan(KAMIS), /satu aksi uang sendiri/);
 });
 
+test("obrolan: tujuan tabungan dan kategori uang", () => {
+  const satu = (a) => bacaObrolan(JSON.stringify({ balasan: "", aksi: [a] }), KAMIS)?.aksi[0] ?? null;
+  assert.deepEqual(satu({ aksi: "tujuan", nama: "Laptop", jumlah: 8000000, tenggat: "2027-06-30" }), { aksi: "tujuan", nama: "Laptop", jumlah: 8000000, tenggat: "2027-06-30" });
+  assert.equal(satu({ aksi: "tujuan", nama: "Laptop", jumlah: 5, tenggat: "2020-01-01" }).tenggat, null);
+  assert.deepEqual([satu({ aksi: "tujuan", nama: "Laptop" }), satu({ aksi: "tujuan", nama: "", jumlah: 5 }), satu({ aksi: "ubahTujuan", nama: "Laptop" }), satu({ aksi: "hapusTujuan" })], [null, null, null, null]);
+  assert.deepEqual(satu({ aksi: "ubahTujuan", nama: "Laptop", jumlahBaru: 9000000, hapusTenggat: true }).ubah, { jumlah: 9000000, tenggat: null });
+  assert.deepEqual([satu({ aksi: "buatKategori", nama: "Kucing", ikon: "🐱" }).ikon, satu({ aksi: "buatKategori", nama: "Kucing", ikon: "kucing" }).ikon, satu({ aksi: "buatKategori", nama: "Cinta", ikon: "❤️" }).ikon], ["🐱", "", "❤️"]);
+  assert.deepEqual([satu({ aksi: "ubahKategori", nama: "Kucing", namaBaru: "Hewan" }).ubah, satu({ aksi: "ubahKategori", nama: "Kucing" }), satu({ aksi: "hapusKategori", nama: " " })], [{ nama: "Hewan" }, null, null]);
+  const uang = { aksi: "uang", jenis: "keluar", jumlah: 5000, catatan: "Pakan" };
+  assert.deepEqual([satu({ ...uang, kategori: "Kucing" }).kategori, "kategori" in satu(uang)], ["Kucing", false]);
+  assert.deepEqual(satu({ aksi: "ubahUang", cari: "pakan", kategori: "Kucing" }).ubah, { kategori: "Kucing" });
+});
+
 test("obrolan: utang piutang", () => {
   const satu = (a) => bacaObrolan(JSON.stringify({ balasan: "", aksi: [a] }), KAMIS)?.aksi[0] ?? null;
   assert.deepEqual(satu({ aksi: "utang", jenis: "piutang", orang: "Budi", jumlah: 50000, hari: "jumat" }),

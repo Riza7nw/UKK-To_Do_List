@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bacaFilePindahan, bacaRupiah, formatRupiah, hitungKekurangan, pengaruh, ringkasBulan, bacaPersen, periksaBatas, belanjaPerKategori, kategoriBelanja, uangBebas, ringkasUtang, sisaUtang, urutkanUtang } from "../public/js/uang.js";
+import { kategoriTransaksi, pilihanKategori, bacaFilePindahan, bacaRupiah, formatRupiah, hitungKekurangan, pengaruh, ringkasBulan, bacaPersen, periksaBatas, belanjaPerKategori, kategoriBelanja, uangBebas, ringkasUtang, sisaUtang, urutkanUtang } from "../public/js/uang.js";
 
 test("format dan baca rupiah", () => {
   assert.equal(formatRupiah(1250000), "Rp1.250.000");
@@ -75,6 +75,17 @@ test("uang keluar per kategori: terbesar dulu, pindah dan saldo awal tidak ikut"
     { ikon: "🛵", nama: "Transport", jumlah: 50000, catatan: ["Bensin"] },
     { ikon: "🍜", nama: "Makan dan minum", jumlah: 20000, catatan: ["Es teh", "Cilok"] }
   ]);
+});
+
+test("kategori sendiri: dipilih, ditebak dari namanya, dan kembali otomatis setelah dihapus", () => {
+  const sendiri = [{ id: "k1", ikon: "🐱", nama: "Kucing" }];
+  const nama = (t, daftar = sendiri) => kategoriTransaksi({ jenis: "keluar", catatan: "", ...t }, daftar).nama;
+  assert.deepEqual([nama({ catatan: "Pakan", kategori: "k1" }), nama({ catatan: "Makan kucing" }), nama({ catatan: "Makan kucing" }, []), nama({ catatan: "Cilok", kategori: "k1" }, [])],
+    ["Kucing", "Kucing", "Makan dan minum", "Makan dan minum"]);
+  assert.deepEqual([nama({ catatan: "Cilok", kategori: "Hiburan" }), nama({}), nama({ jenis: "masuk", catatan: "Gaji" }), nama({ jenis: "masuk", catatan: "dari ibu" }), nama({ jenis: "masuk", kategori: "Hiburan" })],
+    ["Hiburan", "Lainnya", "Gaji dan usaha", "Uang saku", "Lainnya"]);
+  assert.deepEqual(pilihanKategori("masuk", sendiri).map((k) => k.id), ["k1", "Gaji dan usaha", "Uang saku", "Lainnya"]);
+  assert.deepEqual(belanjaPerKategori([{ jenis: "keluar", jumlah: 5, catatan: "Pakan", kategori: "k1", tanggal: "2026-12-29" }], "2026-12-29", "2026-12-29", sendiri), [{ ikon: "🐱", nama: "Kucing", jumlah: 5, catatan: ["Pakan"] }]);
 });
 
 test("uang bebas setelah disisihkan untuk tugas", () => {

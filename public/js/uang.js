@@ -4,7 +4,7 @@
 // Semua jumlah dalam rupiah bulat.
 // =========================================================
 
-import { bandingkanWaktu } from "./bantu.js";
+import { bandingkanWaktu, cocokKata } from "./bantu.js";
 
 // 150000 → "Rp150.000"
 export function formatRupiah(jumlah) {
@@ -76,7 +76,8 @@ export const urutkanUtang = (daftar) => [...daftar].sort((a, b) => (a.jatuhTempo
 
 // ---------------- Kategori belanja, ditebak dari catatannya ----------------
 // Yang pertama cocok dipakai, jadi yang kata-katanya paling khusus ditulis lebih dulu.
-const KATEGORI = [
+const denganPola = (daftar) => daftar.map(([ikon, nama, kata]) => ({ ikon, nama, pola: new RegExp("(?<![\\p{L}\\p{N}])(" + kata + ")(nya)?(?![\\p{L}\\p{N}])", "iu") }));
+const KATEGORI = denganPola([
   ["📱", "Pulsa dan tagihan", "pulsa|kuota|paket data|internet|wi-?fi|listrik|token|pdam|air galon|galon|tagihan|kos|kost|kontrakan|sewa|cicilan|angsuran|pajak|bpjs|asuransi|gas elpiji|elpiji|langganan"],
   ["🎮", "Hiburan", "game|games|gim|diamond|mobile legends|mlbb|ff|free fire|roblox|steam|nonton|bioskop|film|netflix|spotify|youtube|konser|karaoke|liburan|wisata|jalan-jalan|main|nongkrong|billiard|futsal"],
   ["📚", "Sekolah", "sekolah|kuliah|kampus|spp|ukt|les|kursus|buku|pulpen|pensil|penghapus|penggaris|alat tulis|atk|fotokopi|fotocopy|print|ngeprint|jilid|seragam|tugas|praktikum|pkl|ujian|kas kelas|uang kas|study tour"],
@@ -85,7 +86,11 @@ const KATEGORI = [
   ["🎁", "Berbagi", "sedekah|infak|infaq|zakat|donasi|sumbangan|kado|hadiah|patungan|traktir|nraktir|kondangan|ortu|orang tua|ibu|ayah|adik|kakak"],
   ["🍜", "Makan dan minum", "makan|makanan|minum|minuman|jajan|sarapan|nasi|mie|mi|bakso|soto|sate|ayam|geprek|seblak|cilok|cireng|batagor|siomay|martabak|gorengan|roti|kue|donat|snack|camilan|cemilan|es|kopi|ngopi|teh|susu|jus|boba|air|buah|warteg|kantin|cafe|kafe|resto|restoran|gofood|grabfood|shopeefood|mcd|kfc|pizza|burger|indomie|warung|sayur|beras|telur|telor"],
   ["🛍️", "Belanja", "belanja|baju|kaos|celana|jaket|sepatu|sandal|tas|topi|jilbab|kerudung|skincare|sabun|sampo|shampoo|parfum|makeup|potong rambut|cukur|pangkas|laundry|shopee|tokopedia|lazada|tiktok shop|indomaret|alfamart|supermarket|pasar|hp|handphone|laptop|charger|casing|kabel|headset|earphone"]
-].map(([ikon, nama, kata]) => ({ ikon, nama, pola: new RegExp("(?<![\\p{L}\\p{N}])(" + kata + ")(nya)?(?![\\p{L}\\p{N}])", "iu") }));
+]);
+const KATEGORI_MASUK = denganPola([
+  ["💼", "Gaji dan usaha", "gaji|gajian|upah|honor|bonus|thr|lembur|jualan|jual|penjualan|laku|untung|laba|orderan|proyek|freelance|komisi"],
+  ["👛", "Uang saku", "uang saku|saku|uang jajan|jajan|dikasih|kiriman|beasiswa|hadiah|kado|angpau|ortu|orang tua|ibu|ayah|mama|papa|bapak|nenek|kakek|kakak|om|tante"]
+]);
 const LAINNYA = { ikon: "📦", nama: "Lainnya" };
 
 export function kategoriBelanja(catatan) {
@@ -93,18 +98,30 @@ export function kategoriBelanja(catatan) {
   return { ikon, nama };
 }
 
+// Kategori yang bisa dipilih: buatan pengguna dulu, lalu bawaan. sendiri = [{ id, ikon, nama }]
+export const pilihanKategori = (jenis, sendiri = []) => [...sendiri, ...(jenis === "masuk" ? KATEGORI_MASUK : KATEGORI), LAINNYA]
+  .map(({ id, ikon, nama }) => ({ id: id || nama, ikon, nama }));
+
+// Yang dipilih pengguna. Belum dipilih atau sudah dihapus = ditebak dari catatannya, kategori buatan sendiri lebih dulu.
+export function kategoriTransaksi({ jenis, catatan, kategori }, sendiri = []) {
+  const pilihan = pilihanKategori(jenis, sendiri);
+  const tebakan = sendiri.find((k) => cocokKata(k.nama, catatan || ""))
+    || (jenis === "masuk" ? KATEGORI_MASUK : KATEGORI).find((k) => k.pola.test(catatan || "")) || LAINNYA;
+  return (kategori && pilihan.find((k) => k.id === kategori)) || pilihan.find((k) => k.id === (tebakan.id || tebakan.nama));
+}
+
 // Uang keluar pada mulai <= tanggal <= sampai, per kategori dari yang terbesar: [{ ikon, nama, jumlah, catatan }]
 // catatan = sampai 3 catatan berbeda yang paling besar, supaya jelas isinya apa
-export function belanjaPerKategori(transaksi, mulai, sampai) {
+export function belanjaPerKategori(transaksi, mulai, sampai, sendiri = []) {
   const hasil = new Map();
   transaksi.filter((t) => t.jenis === "keluar" && !t.saldoAwal && t.tanggal >= mulai && t.tanggal <= sampai)
     .sort((a, b) => b.jumlah - a.jumlah)
     .forEach((t) => {
-      const k = kategoriBelanja(t.catatan);
-      const isi = hasil.get(k.nama) || { ...k, jumlah: 0, catatan: [] };
+      const { ikon, nama } = kategoriTransaksi(t, sendiri);
+      const isi = hasil.get(nama) || { ikon, nama, jumlah: 0, catatan: [] };
       isi.jumlah += t.jumlah;
       if (t.catatan && isi.catatan.length < 3 && !isi.catatan.includes(t.catatan)) isi.catatan.push(t.catatan);
-      hasil.set(k.nama, isi);
+      hasil.set(nama, isi);
     });
   return [...hasil.values()].sort((a, b) => b.jumlah - a.jumlah);
 }

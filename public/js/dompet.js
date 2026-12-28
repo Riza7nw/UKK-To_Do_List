@@ -2,6 +2,7 @@
 // dompet.js — menyimpan transaksi
 // Tabel kantong:   { nama, ikon, target, saldo, createdAt }
 //        transaksi: { jenis, jumlah, kantong, keKantong, tanggal, catatan, tugas, createdAt }
+//        kategori: id kategori buatan sendiri atau nama kategori bawaan, kosong = ditebak, lihat kategori.js
 //        utang: id utang piutangnya, lihat utang.js
 //        pengguna.aset, lihat aset.js
 // Transaksi dan saldo kantong selalu ditulis dalam satu batch: berhasil semua atau gagal semua.

@@ -11,7 +11,7 @@ import { buangTransaksi, gantiTransaksi, koleksiUang, tulisTransaksi } from "./d
 import { daftarkanAksi } from "./obrolan.js";
 import { rupiahLayar } from "./sensor.js";
 import { formatRupiah, ringkasUtang, sisaUtang, urutkanUtang } from "./uang.js";
-import { tampilkanKonfirmasi, tampilkanToast } from "./umum.js";
+import { jalankan, tampilkanKonfirmasi, tampilkanToast } from "./umum.js";
 
 let alat = null;   // dari keuangan.js: { uid, tulis, simpan, periksa, kantong() }
 let utang = [];
@@ -142,23 +142,6 @@ export const dataUtang = () => belumLunas().slice(0, 15).map((u) => (u.jenis ===
   + " sisa " + formatRupiah(sisaUtang(u)) + (u.jatuhTempo ? " jatuh tempo " + u.jatuhTempo : "")).join("; ");
 
 // ---------------- Dari form ----------------
-async function jalankan(kerja, tutup, pesan) {
-  try {
-    const hasil = await kerja();
-    if (hasil.salah) return tampilkanToast(hasil.salah, true);
-    tutup();
-    tampilkanToast(pesan(hasil), false, async () => {
-      try {
-        await hasil.batalkan();
-      } catch (err) {
-        tampilkanToast("Gagal membatalkan: " + err.message, true);
-      }
-    });
-  } catch (err) {
-    tampilkanToast("Gagal menyimpan: " + err.message, true);
-  }
-}
-
 // lama = utang yang diedit, atau null untuk yang baru
 export async function simpanUtang(isi, kantong, lama, tutup) {
   if (isi.orang === "") return tampilkanToast("Isi nama orangnya dulu", true);

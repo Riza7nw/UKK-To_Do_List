@@ -5,6 +5,7 @@
 //   modal = rupiah yang dipakai untuk membelinya, untuk menghitung untung atau rugi
 // Di transaksi, aset ditulis sebagai kantong "aset:BTC". Membeli = pindah dari kantong ke aset.
 // =========================================================
+import { geserTanggal } from "./bantu.js";
 import { pengaruh } from "./uang.js";
 
 export const SATU_UNIT = 1e8;
@@ -129,4 +130,26 @@ export function hitungLevel(total) {
 // Berapa hari lagi sampai, dengan laju 30 hari terakhir. null = belum bisa diperkirakan.
 export function perkiraanHari(kurang, selisih30Hari) {
   return selisih30Hari > 0 && kurang > 0 ? Math.ceil(kurang / (selisih30Hari / 30)) : null;
+}
+
+// ---------------- Tujuan tabungan ----------------
+// Rata-rata uang yang bertambah per 30 hari, dari 60 hari terakhir. Baru mulai mencatat = dari 30 hari terakhir saja.
+export function lajuUang(transaksi, hariIni) {
+  const mulai = geserTanggal(hariIni, -59);
+  const separuh = geserTanggal(hariIni, -29);
+  const adaBulanLalu = transaksi.some((t) => t.jenis !== "pindah" && !t.saldoAwal && t.tanggal >= mulai && t.tanggal < separuh);
+  return selisihUang(transaksi, mulai, hariIni) / (adaBulanLalu ? 2 : 1);
+}
+
+// perkiraan = tanggal tercapainya dengan laju itu, null jika uangnya tidak bertambah atau lebih dari 10 tahun lagi
+// perBulan = yang perlu disisihkan supaya sempat sebelum tenggat, dibulatkan ke atas ke ribuan
+export function hitungTujuan({ jumlah, tenggat }, modal, laju, hariIni) {
+  const sisa = Math.max(0, jumlah - modal);
+  const persen = sisa === 0 ? 100 : Math.max(0, Math.floor(modal / jumlah * 100));
+  const hari = perkiraanHari(sisa, laju);
+  const masihLama = hari !== null && hari > 3650;
+  const perkiraan = hari === null || masihLama ? null : geserTanggal(hariIni, hari);
+  const sampaiTenggat = tenggat ? Math.round((Date.parse(tenggat) - Date.parse(hariIni)) / 864e5) : 0;
+  const perBulan = sisa > 0 && sampaiTenggat > 0 ? Math.min(sisa, Math.ceil(sisa / Math.max(1, sampaiTenggat / 30) / 1000) * 1000) : null;
+  return { sisa, persen, perkiraan, masihLama, perBulan, telat: sisa > 0 && Boolean(tenggat) && (tenggat < hariIni || masihLama || (perkiraan !== null && perkiraan > tenggat)) };
 }

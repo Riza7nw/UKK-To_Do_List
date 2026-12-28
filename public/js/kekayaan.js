@@ -39,6 +39,8 @@ export function terimaKantong(daftarKantong, sudahTermuat) {
 
 export const kekayaan = () => hitungKekayaan(kantong || [], profil?.aset, hargaTerakhir().harga);
 export const unitDimiliki = (kode) => profil?.aset?.[kode]?.unit || 0;
+// Kantong, aset, dan harganya sudah termuat, jadi totalnya bisa dipercaya
+export const kekayaanSiap = () => kantong !== null && profil !== null && kekayaan().lengkap;
 const milikSaya = () => kekayaan().aset;
 saatHargaBerubah(() => { jadwalkanRekor(); kabari(); });
 export const hargaSekarang = (kode) => hargaTerakhir().harga[kode];

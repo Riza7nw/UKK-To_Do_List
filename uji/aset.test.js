@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DAFTAR_ASET, bacaHarga, bacaUnit, formatUnit, hitungKekayaan, hitungLevel, kodeAset, modalTerjual, nilaiUnit, pengaruhAset, perkiraanHari, selisihUang, susunAset, totalPerPeriode } from "../public/js/aset.js";
+import { hitungTujuan, lajuUang, DAFTAR_ASET, bacaHarga, bacaUnit, formatUnit, hitungKekayaan, hitungLevel, kodeAset, modalTerjual, nilaiUnit, pengaruhAset, perkiraanHari, selisihUang, susunAset, totalPerPeriode } from "../public/js/aset.js";
 import { KODE_ASET } from "../server/asisten.js";
 import { ringkasPeriode } from "../public/js/minggu.js";
 import { ringkasBulan } from "../public/js/uang.js";
@@ -78,4 +78,17 @@ test("semua aset punya harga dan dikenal asisten", () => {
   assert.deepEqual(Object.keys(harga).sort(), Object.keys(DAFTAR_ASET).sort());
   assert.deepEqual([...KODE_ASET].sort(), Object.keys(DAFTAR_ASET).sort());
   assert.equal(nilaiUnit(bacaUnit("100"), harga.ONDO), 284369);
+});
+
+test("tujuan tabungan: sisa, perkiraan, dan yang perlu disisihkan", () => {
+  const t = (jenis, jumlah, tanggal, lain) => ({ jenis, jumlah, tanggal, ...lain });
+  const baru = [t("masuk", 900, "2026-12-20"), t("keluar", 300, "2026-12-29"), t("masuk", 9999, "2026-12-01", { saldoAwal: true })];
+  assert.equal(lajuUang(baru, "2026-12-29"), 600);
+  assert.equal(lajuUang([...baru, t("masuk", 200, "2026-11-10"), t("masuk", 5000, "2026-10-01")], "2026-12-29"), 400);
+  assert.deepEqual(hitungTujuan({ jumlah: 8000000, tenggat: "2027-02-27" }, 2000000, 600000, "2026-12-29"),
+    { sisa: 6000000, persen: 25, perkiraan: "2027-10-25", masihLama: false, perBulan: 3000000, telat: true });
+  assert.deepEqual(hitungTujuan({ jumlah: 1000, tenggat: null }, 999, 0, "2026-12-29"), { sisa: 1, persen: 99, perkiraan: null, masihLama: false, perBulan: null, telat: false });
+  assert.deepEqual(hitungTujuan({ jumlah: 1000, tenggat: "2026-01-01" }, 5000, 5, "2026-12-29"), { sisa: 0, persen: 100, perkiraan: null, masihLama: false, perBulan: null, telat: false });
+  assert.deepEqual([hitungTujuan({ jumlah: 9e9 }, 0, 5, "2026-12-29").masihLama, hitungTujuan({ jumlah: 9e9 }, 0, 5, "2026-12-29").perkiraan], [true, null]);
+  assert.equal(hitungTujuan({ jumlah: 1000 }, -50, 5, "2026-12-29").persen, 0);
 });

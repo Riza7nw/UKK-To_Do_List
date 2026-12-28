@@ -24,6 +24,7 @@ const server = {
   kantong: [{ pengguna: "u", id: "k1", nama: "Dompet", saldo: 1000, created_at: "2026-12-01T00:00:00+00:00" }],
   transaksi: Array.from({ length: 1500 }, (_, i) => ({ pengguna: "u", id: "t" + String(i).padStart(4, "0"), jenis: "masuk", jumlah: 1, kantong: "k1", tanggal: i < 1490 ? "2026-01-01" : "2026-12-" + (i - 1470) })),
   obrolan: Array.from({ length: 7 }, (_, i) => ({ pengguna: "u", id: "o" + i, judul: "Chat " + i, disematkan: false, diubah: 1000 + i, pesan: [{ waktu: i, dari: "aku", teks: "isi " + i }] })),
+  kategori: [], tujuan: [],
   utang: [{ pengguna: "u", id: "h1", jenis: "piutang", orang: "Budi", jumlah: 50000, terbayar: 0, jatuh_tempo: "2027-01-01", created_at: "2026-12-01T00:00:00+00:00" }],
   diminta: [], tolak: null, jeda: 0
 };

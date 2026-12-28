@@ -73,7 +73,7 @@ export default function PanelStatistik() {
           <p className="grafik-info"><span className="legenda batang-masuk" /> Masuk <b id="legendaMasuk">{siap && rupiah(periode.masuk)}</b> <span className="legenda batang-keluar" /> Keluar <b id="legendaKeluar">{siap && rupiah(periode.keluar)}</b></p>
           <Grafik id="grafikUang" jenis={["masuk", "keluar"]} format={rupiah} {...grafik} />
         </section>
-        <IsiBelanja daftar={siap ? belanjaPerKategori(data.transaksi, periode.mulai, periode.sampai) : []} nama={siap ? namaPeriode(jenis, daftar, nomor) : ""} rupiah={rupiah} siap={siap} />
+        <IsiBelanja daftar={siap ? belanjaPerKategori(data.transaksi, periode.mulai, periode.sampai, data.kategori) : []} nama={siap ? namaPeriode(jenis, daftar, nomor) : ""} rupiah={rupiah} siap={siap} />
         <section className="card">
           <h2>Total kekayaan</h2>
           <p className="grafik-info" id="infoKekayaan">{siap && infoKekayaan(kekayaan, per)}</p>
@@ -144,12 +144,18 @@ function Grafik({ id, daftar, rentang: periode, jenis, format, angka, dipilih, s
   );
 }
 
+// Dialognya di DialogKeuangan.jsx
+const aturKategori = async () => (await import(/* turbopackIgnore: true */ "/js/keuangan.js")).bukaFormulir("kategori");
+
 function IsiBelanja({ daftar, nama, rupiah, siap }) {
   const jumlah = daftar.reduce((n, k) => n + k.jumlah, 0);
   return (
     <section className="card">
-      <h2>Uang keluar untuk apa</h2>
-      <p className="grafik-info" id="infoBelanja">{siap && (daftar.length === 0 ? nama + " belum ada uang keluar." : nama + ". Dikelompokkan otomatis dari catatannya.")}</p>
+      <div className="list-header">
+        <h2>Uang keluar per kategori</h2>
+        <button type="button" id="btnAturKategori" className="btn-kecil btn-edit" onClick={aturKategori}>Atur</button>
+      </div>
+      <p className="grafik-info" id="infoBelanja">{siap && (daftar.length === 0 ? nama + " belum ada uang keluar." : nama + ". Salah kategori? Edit catatannya di Riwayat.")}</p>
       <ul id="isiBelanja" className="isi-kekayaan">
         {daftar.map((k) => (
           <li key={k.nama}>

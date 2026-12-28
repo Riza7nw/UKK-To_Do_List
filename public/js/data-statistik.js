@@ -15,6 +15,7 @@ import { doc, onSnapshot } from "./basisdata.js";
 let tugas = [];
 let transaksi = [];      // semuanya, karena statistik tahunan melihat beberapa tahun ke belakang
 let kantong = [];
+let kategori = [];       // buatan pengguna
 let aset;                // users/{uid}.aset
 let siap = false;        // tugas atau transaksi sudah termuat
 let potret = null;       // semua data saat ini. Selalu objek baru, supaya React tahu ada yang berubah
@@ -30,7 +31,7 @@ export function pantauStatistik(aksi) {
 function umumkan() {
   if (!siap) return;
   potret = {
-    tugas, transaksi, kantong, aset,
+    tugas, transaksi, kantong, kategori, aset,
     harga: hargaTerakhir().harga,
     disensor: sedangDisensor(),
     rupiah: rupiahLayar,
@@ -52,6 +53,11 @@ bukaHalaman((user) => {
 
   onSnapshot(koleksiUang(user.uid, "kantong"), (snap) => {
     kantong = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+    umumkan();
+  }, gagalMuat);
+
+  onSnapshot(koleksiUang(user.uid, "kategori"), (snap) => {
+    kategori = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
     umumkan();
   }, gagalMuat);
 

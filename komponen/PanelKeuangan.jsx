@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { formatTanggal } from "../public/js/bantu.js";
 import { bacaPersen, bacaRupiah, butuhModal, formatRupiah, uangBebas } from "../public/js/uang.js";
 import { PERIODE } from "../public/js/minggu.js";
+import KartuTujuan from "./KartuTujuan";
 import KartuUtang from "./KartuUtang";
 import { bisaDibuka, saatKetikUang, tulisAngka, useKeuangan } from "./useData";
 
@@ -24,6 +25,7 @@ export default function PanelKeuangan() {
       <div className="grid-utama dua-kolom">
         <div className="kolom-uang">
           <KartuKantong uang={uang} />
+          <KartuTujuan uang={uang} />
           <KartuUtang uang={uang} />
           <KartuAset uang={uang} />
         </div>

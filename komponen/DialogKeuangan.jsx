@@ -4,9 +4,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DAFTAR_ASET, LEVEL, bacaUnit, formatUnit, nilaiUnit } from "../public/js/aset.js";
 import { formatTanggal, kunciTanggal } from "../public/js/bantu.js";
 import { bacaRupiah, formatRupiah } from "../public/js/uang.js";
+import DialogKategori from "./DialogKategori";
 import DialogUtang from "./DialogUtang";
+import { DialogTujuan } from "./KartuTujuan";
 import Lama from "./Lama";
 import PilihanKantong from "./PilihanKantong";
+import PilihanKategori, { BARU } from "./PilihanKategori";
 import { saatKetikUang, tampilkanDialog, tulisAngka, useDiminta, useKeuangan } from "./useData";
 
 const hariIni = () => kunciTanggal(new Date());
@@ -21,6 +24,8 @@ export default function DialogKeuangan() {
       <DialogLevel uang={uang} />
       <DialogKantong uang={uang} />
       <DialogUtang uang={uang} />
+      <DialogTujuan uang={uang} />
+      <DialogKategori uang={uang} />
     </>
   );
 }
@@ -34,12 +39,16 @@ function DialogUang({ uang }) {
   const lama = useRef(null);   // catatan yang sedang diedit, null = catatan baru
   const [mengedit, setMengedit] = useState(false);
   const [jenis, setJenis] = useState("keluar");
+  const [kategori, setKategori] = useState("");   // "" = otomatis
+  const [catatan, setCatatan] = useState("");     // untuk menebak kategorinya
   const [sibuk, setSibuk] = useState(false);
 
   // Kolomnya diisi langsung, supaya isian yang belum disimpan tidak hilang saat datanya berubah
   function isiKolom(t) {
     const kolom = form.current.elements;
     setJenis(t.jenis);
+    setKategori(t.kategori || "");
+    setCatatan(t.catatan);
     kolom.jumlah.value = tulisAngka(t.jumlah);
     kolom.catatan.value = t.catatan;
     kolom.tanggal.value = t.tanggal;
@@ -73,17 +82,22 @@ function DialogUang({ uang }) {
       jumlah: bacaRupiah(kolom.jumlah.value),
       kantong: kolom.dariKantong.value,
       tanggal: kolom.tanggal.value || hariIni(),
-      catatan: kolom.catatan.value.trim()
+      catatan: kolom.catatan.value.trim(),
+      kategori: null
     };
     if (jenis === "pindah") t.keKantong = kolom.keKantong.value;
+    else if (kategori !== BARU) t.kategori = kategori || null;
+    const kategoriBaru = jenis !== "pindah" && kategori === BARU ? { nama: kolom.namaKategoriBaru.value.trim(), ikon: kolom.ikonKategoriBaru.value } : null;
     setSibuk(true);
     await uang.simpanUang(t, lama.current, () => {
       if (lama.current === null) {
         kolom.jumlah.value = "";
         kolom.catatan.value = "";
+        setKategori("");
+        setCatatan("");
       }
       dialog.current.close();
-    });
+    }, kategoriBaru);
     setSibuk(false);
   }
 
@@ -110,7 +124,8 @@ function DialogUang({ uang }) {
           <select id="keKantong"><PilihanKantong modul={uang} kosong="Pilih kantong" /></select>
         </div>
         <label htmlFor="catatan">Catatan</label>{" "}
-        <input type="text" id="catatan" maxLength={100} placeholder="Contoh: Makan siang" />{" "}
+        <input type="text" id="catatan" maxLength={100} placeholder="Contoh: Makan siang" onInput={(e) => setCatatan(e.currentTarget.value)} />{" "}
+        {jenis !== "pindah" && <PilihanKategori uang={uang} jenis={jenis} catatan={catatan} nilai={kategori} setNilai={setKategori} />}
         <label htmlFor="tanggal">Tanggal</label>{" "}
         <input type="date" id="tanggal" />{" "}
         <button type="submit" id="btnCatat" className="btn btn-primary btn-block" disabled={sibuk}>{mengedit ? "Simpan" : "Catat"}</button>

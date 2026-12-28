@@ -58,6 +58,12 @@ export function kunciTanggal(tanggal) {
   return tanggal.toLocaleDateString("en-CA");
 }
 
+// "2026-12-29", 3 → "2027-01-01". Boleh minus.
+export function geserTanggal(kunci, hari) {
+  const [tahun, bulan, tanggal] = kunci.split("-").map(Number);
+  return kunciTanggal(new Date(tahun, bulan - 1, tanggal + hari));
+}
+
 // Id kantong dari nama yang disebut ke asisten. Dicocokkan di sini supaya daftar kantong tidak
 // perlu dikirim ke AI. Tidak disebut dan kantongnya cuma satu → kantong itu. "" = harus dipilih sendiri.
 export function cocokkanKantong(nama, kantong) {
