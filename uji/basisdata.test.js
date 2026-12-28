@@ -97,6 +97,21 @@ test("satu paket: langsung tampil, dan bentuknya sesuai fungsi simpan", async ()
   assert.deepEqual((await getDoc(profil)).data().aset, { BTC: { unit: 0.3, modal: 50 } });
 });
 
+test("yang dihapus permanen bisa dikembalikan persis seperti semula", async () => {
+  const { salinDokumen } = await import("../public/js/dompet.js");
+  const ref = doc(kol("tasks"), "0001"), semula = terakhir("tugas")["0001"];
+  const kembalikan = await salinDokumen([ref, doc(kol("tasks"), "tidak-ada")]);
+  const batch = writeBatch(db);
+  batch.delete(ref);
+  await batch.commit();
+  assert.equal(terakhir("tugas")["0001"], undefined);
+  await kembalikan();
+  const [p, ...lain] = dikirim();
+  assert.deepEqual([lain.length, p.aksi, p.tabel, p.id, p.data.judul, p.data.created_at], [0, "baru", "tugas", "0001", semula.judul, "2026-12-01T00:00:00.000Z"]);
+  assert.ok(!("id" in p.data) && !("pengguna" in p.data));   // jika ikut, database menolaknya
+  assert.equal(terakhir("tugas")["0001"].judul, semula.judul);
+});
+
 test("profil: perangkat digabung dan dibuang satu per satu", async () => {
   await setDoc(profil, { pengingat: true, perangkat: { p1: { endpoint: "a" } } }, { merge: true });
   await setDoc(profil, { perangkat: { p2: { endpoint: "b" } } }, { merge: true });

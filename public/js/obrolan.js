@@ -3,7 +3,7 @@
 // Di sini hanya data dan aturannya. Yang menggambar komponen/ObrolanAsisten.jsx.
 // Alurnya: pesan → /api/asisten → daftar aksi → app.js / keuangan.js yang menyimpannya → kartu hasil.
 // Kartu hasil selalu ditulis dari data yang benar-benar tersimpan, bukan dari kata-kata AI.
-// Ringkasan tugas dan uang ikut dikirim ke AI hanya jika pengguna mengizinkannya (users/{uid}.asistenLihatData).
+// Ringkasan tugas dan uang ikut dikirim ke AI, kecuali pengguna mematikannya (users/{uid}.asistenLihatData).
 // Tiap percakapan satu dokumen, users/{uid}/obrolan/{id}: { judul, disematkan, diubah, pesan }. Isi pesan:
 //   { waktu, dari: "aku" | "asisten", teks, lampiran: [nama] }   (isi lampirannya di simpan-lampiran.js)
 //   { waktu, dari: "kartu", judul, rincian, gagal, daftar, keadaan, sebutan }
@@ -60,7 +60,7 @@ const sesi = new Map();     // id → tampilan yang ditinggalkan, supaya tombol 
 let tergambar = null;       // riwayat yang sedang tampil di layar
 let sibuk = false;          // pesan sedang dijawab atau dikerjakan
 let izinTermuat = false;
-let izin;                   // true / false = jawaban pengguna, undefined = belum ditanya
+let izin;                   // true / false = dikirim atau tidak, undefined = pengguna belum diberi tahu
 
 // ---------------- Yang tampil di layar ----------------
 // Berurutan dari atas ke bawah. Butir yang berubah selalu diganti objek baru, supaya React hanya menggambar yang itu.
@@ -131,16 +131,13 @@ function dataUntukAsisten() {
   }).filter(Boolean).join("\n\n");
 }
 
-// Ditanyakan sekali. Tidak masuk riwayat, supaya tidak ikut dibaca AI.
-function tanyaIzin() {
-  if (!izinTermuat || izin !== undefined || butir.some((b) => b.jenis === "izin")) return;
+// Data dilihat asisten sejak awal, tanpa ditanya. Pengguna diberi tahu sekali, beserta cara mematikannya.
+// Yang dulu menjawab "Jangan" tetap tidak dikirim.
+function kabariData() {
+  if (!izinTermuat || izin !== undefined) return;
+  aturIzinData(true);
   tambah("izin");
   tampilkan({ gulir: "bawah" });
-}
-
-export function jawabIzin(nilai) {
-  aturIzinData(nilai);
-  kabari(nilai ? "Sip! Coba tanya \"kerjain yang mana dulu?\"" : "Oke, datamu tidak dikirim");
 }
 
 daftarkanAksi({
@@ -161,11 +158,7 @@ bukaHalaman((u) => {
     if (!data && snap.metadata?.fromCache) return;   // perangkat baru: tunggu jawaban server
     izinTermuat = true;
     izin = (data || {}).asistenLihatData;
-    if (izin !== undefined && butir.some((b) => b.jenis === "izin")) {   // sudah dijawab di perangkat lain
-      buangJenis("izin");
-      tampilkan();
-    }
-    if (dialog.open && !sibuk) tanyaIzin();
+    if (dialog.open && !sibuk) kabariData();
   }, (err) => console.warn("Izin data tidak termuat:", err));
 
   onSnapshot(koleksi(), (snap) => {
@@ -206,7 +199,7 @@ function pakai(id, isi) {
     butir = isi.butir;
     tergambar = riwayat;
     buangJenis("izin");
-    tanyaIzin();
+    kabariData();
     tampilkan({ gulir: "bawah" });
   } else if (dialog.open) gambarRiwayat();
   else umumkan();
@@ -340,7 +333,7 @@ function gambarRiwayat() {
       tambah("gelembung", { dari: r.dari, teks: r.teks });
     }
   });
-  tanyaIzin();
+  kabariData();
   tampilkan({ gulir: "bawah" });
 }
 

@@ -115,8 +115,3 @@ export function formatWaktuDekat(t, sekarang) {
   return (teks || formatTanggal(t.deadline)) + (t.jam ? ", " + formatJam(t.jam) : "");
 }
 
-// Kartu obrolan yang meminta persetujuan dulu. kerja() mengembalikan kartu hasilnya.
-export const tanyaYakin = (judul, rincian, daftar, teksYa, kerja) => ({
-  judul, rincian, daftar,
-  pilihan: [{ teks: teksYa, pilih: kerja }, { teks: "Jangan", pilih: async () => ({ judul: "Tidak jadi. Tidak ada yang berubah" }) }]
-});

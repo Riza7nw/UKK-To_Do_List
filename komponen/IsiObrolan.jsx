@@ -157,15 +157,11 @@ function Kartu({ b, modul }) {
   );
 }
 
-function Izin({ modul }) {
+function Izin() {
   return (
     <div className="kartu-obrolan kartu-izin">
-      <strong>Boleh asisten melihat datamu?</strong>
-      <p>Supaya bisa memberi saran, ringkasan tugas dan uangmu ikut dikirim ke layanan AI setiap kamu mengirim pesan. Bisa diubah kapan saja, cukup bilang &quot;jangan lihat dataku&quot;.</p>
-      <div className="kartu-pilihan">
-        <button type="button" className="btn-kecil btn-edit" onClick={() => modul.jawabIzin(true)}>Boleh</button>
-        <button type="button" className="btn-kecil btn-edit" onClick={() => modul.jawabIzin(false)}>Jangan</button>
-      </div>
+      <strong>Asisten bisa melihat tugas dan uangmu</strong>
+      <p>Supaya sarannya pas, ringkasannya ikut dikirim ke layanan AI setiap kamu mengirim pesan. Tidak mau? Bilang saja &quot;jangan lihat dataku&quot;.</p>
     </div>
   );
 }

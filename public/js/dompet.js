@@ -10,11 +10,26 @@ import { db } from "./basisdata.js";
 import { pengaruh } from "./uang.js";
 import { pengaruhAset } from "./aset.js";
 import {
-  collection, doc, increment, serverTimestamp
+  collection, doc, getDoc, increment, serverTimestamp, writeBatch
 } from "./basisdata.js";
 
 export function koleksiUang(uid, nama) {
   return collection(db, "users", uid, nama);
+}
+
+// Dipanggil sebelum menghapus. Hasilnya fungsi untuk mengembalikan semuanya persis seperti semula.
+export async function salinDokumen(daftarRef) {
+  const salinan = await Promise.all(daftarRef.map(async (ref) => {
+    const { id, pengguna, ...data } = (await getDoc(ref)).data() || {};   // keduanya diisi server
+    return { ref, data };
+  }));
+  return async () => {
+    for (let i = 0; i < salinan.length; i += 400) {
+      const batch = writeBatch(db);
+      salinan.slice(i, i + 400).filter((s) => Object.keys(s.data).length > 0).forEach((s) => batch.set(s.ref, s.data));
+      await batch.commit();
+    }
+  };
 }
 
 // idKantong = kantong yang masih ada. Kantong yang sudah dihapus dilewati,

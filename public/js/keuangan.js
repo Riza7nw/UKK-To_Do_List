@@ -5,7 +5,7 @@
 // fungsi yang diekspor di sini, dan digambar ulang setiap umumkan() dipanggil.
 // =========================================================
 import { adaDokumen, db } from "./basisdata.js";
-import { cocokKata, cocokkanKantong, formatTanggal, kunciTanggal, tanyaYakin, waktuCatat } from "./bantu.js";
+import { cocokKata, cocokkanKantong, formatTanggal, kunciTanggal, waktuCatat } from "./bantu.js";
 import { bacaFilePindahan, bacaPersen, formatRupiah, pengaruh, periksaBatas, ringkasBulan } from "./uang.js";
 import { siapkanAsisten } from "./asisten.js";
 import { buatPenghubung } from "./penghubung.js";
@@ -14,7 +14,7 @@ import { rupiahLayar, sedangDisensor, siapkanSensor } from "./sensor.js";
 import { PERIODE, bacaPeriode, belanjaPeriode } from "./minggu.js";
 import { DAFTAR_ASET, SATU_UNIT, formatUnit, kodeAset, pengaruhAset } from "./aset.js";
 import { kekayaan, siapkanKekayaan, terimaKantong, terimaProfil, unitDimiliki } from "./kekayaan.js";
-import { buangTransaksi, gantiTransaksi, kabariBatas, koleksiUang, tulisTransaksi } from "./dompet.js";
+import { buangTransaksi, gantiTransaksi, kabariBatas, koleksiUang, tulisTransaksi, salinDokumen } from "./dompet.js";
 import { dataUtang, lihatUtang, sesuaikanUtang, siapkanUtang, terimaUtang } from "./utang.js";
 import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast } from "./umum.js";
 import {
@@ -300,7 +300,7 @@ async function hapusLewatObrolan(dicari) {
   });
 }
 
-// ---------------- Banyak catatan sekaligus. Selalu ditanyakan dulu ----------------
+// ---------------- Banyak catatan sekaligus ----------------
 const NAMA_RENTANG = { hari_ini: "hari ini", kemarin: "kemarin", minggu_ini: "minggu ini", bulan_ini: "bulan ini", tahun_ini: "tahun ini", semua: "" };
 
 function batasRentang(rentang) {
@@ -325,13 +325,11 @@ async function hapusBanyakLewatObrolan({ rentang, jenis, cari }) {
   const baris = daftar.slice(0, MAKS_PILIHAN).map((t) => ({ teks: namaCatatan(t) + " " + formatRupiah(t.jumlah), rincian: formatTanggal(t.tanggal) }));
   if (daftar.length > baris.length) baris.push({ teks: "dan " + (daftar.length - baris.length) + " lainnya" });
   const lagi = belumLengkap(mulai) ? " Ini baru " + transaksi.length + " catatan terbaru. Ulangi untuk yang lebih lama." : "";
-  return tanyaYakin(("Hapus " + daftar.length + " catatan uang " + NAMA_RENTANG[rentang]).trim() + "?", "Saldo kantong dihitung ulang seolah catatan ini tidak pernah ada." + lagi,
-    baris, "Ya, hapus", () => hapusBanyak(daftar.map((t) => t.id)));
+  const hasil = await hapusBanyak(daftar, NAMA_RENTANG[rentang]);
+  return hasil.gagal ? hasil : { ...hasil, rincian: hasil.rincian + lagi, daftar: baris };
 }
 
-async function hapusBanyak(ids) {
-  const daftar = transaksi.filter((t) => ids.includes(t.id));
-  if (daftar.length === 0) return CATATAN_HILANG;
+async function hapusBanyak(daftar, kapan) {
   // Pembelian aset tidak boleh hilang jika penjualannya masih ada
   const berkurang = {};
   daftar.map(pengaruhAset).filter(Boolean).forEach((a) => { berkurang[a.kode] = (berkurang[a.kode] || 0) + a.unit; });
@@ -340,8 +338,8 @@ async function hapusBanyak(ids) {
   }
   await tulisBertahap(daftar, tulisHapus);
   return {
-    judul: "🗑️ " + daftar.length + " catatan uang dihapus",
-    rincian: "Saldo dihitung ulang",
+    judul: ("🗑️ " + daftar.length + " catatan uang " + kapan).trim() + " dihapus",
+    rincian: "Saldo dihitung ulang.",
     batalkan: () => kembalikanBanyak(daftar)
   };
 }
@@ -437,26 +435,18 @@ async function ubahKantongLewatObrolan({ nama, ubah }, id = cocokkanKantong(nama
   };
 }
 
-// Kantong tidak punya Sampah, jadi selalu ditanyakan dulu
 async function hapusKantongLewatObrolan({ nama, semua }, id = cocokkanKantong(nama, kantong)) {
   if (kantong.length === 0) return BELUM_ADA_KANTONG;
-  if (semua) {
-    const daftar = [...kantong];
-    return tanyaYakin("Hapus semua kantong (" + daftar.length + ")?", "Saldonya hilang dari total uangmu dan kantongnya TIDAK BISA dikembalikan. Riwayat transaksinya tetap ada.",
-      daftar.map((k) => ({ teks: k.ikon + " " + k.nama, rincian: formatRupiah(k.saldo) })), "Ya, hapus semua", async () => {
-        await tulis((batch) => daftar.filter((k) => cariKantong(k.id)).forEach((k) => batch.delete(doc(koleksiUang(user.uid, "kantong"), k.id))));
-        return { judul: "🗑️ " + daftar.length + " kantong dihapus" };
-      });
-  }
-  const k = cariKantong(id);
-  if (!k) return tanyaKantong("Kantong mana yang dihapus?", kantong, (idBaru) => hapusKantongLewatObrolan({ nama }, idBaru));
+  const daftar = semua ? [...kantong] : [cariKantong(id)].filter(Boolean);
+  if (daftar.length === 0) return tanyaKantong("Kantong mana yang dihapus?", kantong, (idBaru) => hapusKantongLewatObrolan({ nama }, idBaru));
+  const semuaRef = daftar.map((k) => doc(koleksiUang(user.uid, "kantong"), k.id));
+  const kembalikan = await salinDokumen(semuaRef);
+  await tulis((batch) => semuaRef.forEach((ref) => batch.delete(ref)));
   return {
-    judul: "Hapus kantong \"" + k.nama + "\"?",
-    rincian: pesanHapusKantong(k),
-    pilihan: [{ teks: "Ya, hapus", pilih: async () => {
-      await tulis((batch) => batch.delete(doc(koleksiUang(user.uid, "kantong"), id)));
-      return { judul: "🗑️ Kantong " + k.nama + " dihapus" };
-    } }, { teks: "Jangan", pilih: async () => ({ judul: "Kantong " + k.nama + " tidak jadi dihapus" }) }]
+    judul: "🗑️ " + (semua ? daftar.length + " kantong" : "Kantong " + daftar[0].nama) + " dihapus",
+    rincian: "Saldonya tidak lagi dihitung di total uangmu. Riwayatnya tetap ada.",
+    daftar: daftar.map((k) => ({ teks: k.ikon + " " + k.nama, rincian: formatRupiah(k.saldo) })),
+    batalkan: kembalikan
   };
 }
 

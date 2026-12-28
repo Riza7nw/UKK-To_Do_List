@@ -5,7 +5,7 @@
 // bertanda saldoAwal: mengubah isi kantong, tetapi bukan belanja atau pemasukan.
 // Tampilannya komponen/KartuUtang.jsx dan komponen/DialogUtang.jsx.
 // =========================================================
-import { cocokKata, formatTanggal, formatWaktuDekat, kunciTanggal, tanyaYakin } from "./bantu.js";
+import { cocokKata, formatTanggal, formatWaktuDekat, kunciTanggal } from "./bantu.js";
 import { adaDokumen, doc, getDoc, increment, serverTimestamp } from "./basisdata.js";
 import { buangTransaksi, gantiTransaksi, koleksiUang, tulisTransaksi } from "./dompet.js";
 import { daftarkanAksi } from "./obrolan.js";
@@ -234,11 +234,10 @@ async function ubahLewatObrolan({ orang, jenis, ubah: ubahan }) {
 }
 
 async function hapusLewatObrolan({ orang, jenis }) {
-  return denganUtang(orang, jenis, true, (u) => tanyaYakin("Hapus catatan utang " + u.orang + "?", "Isi kantong dan Riwayat tidak berubah. Jika sudah dibayar, bilang saja \"" + u.orang + " sudah bayar\".",
-    [{ teks: keteranganUtang(u), rincian: formatRupiah(u.jumlah) }], "Ya, hapus", async () => {
-      const { batalkan } = await hapus(u);
-      return { judul: "🗑️ Catatan utang " + u.orang + " dihapus", batalkan };
-    }));
+  return denganUtang(orang, jenis, true, async (u) => {
+    const { batalkan } = await hapus(u);
+    return { judul: "🗑️ Catatan utang " + u.orang + " dihapus", rincian: keteranganUtang(u) + " " + formatRupiah(u.jumlah) + " · Isi kantong tidak berubah", batalkan };
+  });
 }
 
 export function lihatUtang() {

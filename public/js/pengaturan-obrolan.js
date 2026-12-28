@@ -2,7 +2,6 @@
 // pengaturan-obrolan.js — mengubah tema, penutup nominal, dan pengingat, membuka halaman,
 // serta keluar dari akun lewat obrolan asisten
 // =========================================================
-import { tanyaYakin } from "./bantu.js";
 import { aturIzinData, daftarkanAksi, izinData } from "./obrolan.js";
 import { aturSensor, sedangDisensor } from "./sensor.js";
 import { keluar } from "./umum.js";
@@ -12,10 +11,10 @@ const NAMA_TEMA = { terang: "selalu terang", gelap: "selalu gelap", otomatis: "m
 
 daftarkanAksi({
   pengaturan: aturLewatObrolan, buka: bukaLewatObrolan,
-  keluar: async () => tanyaYakin("Keluar dari TugasKu?", "Kamu bisa masuk lagi kapan saja.", [], "Ya, keluar", async () => {
+  keluar: async () => {
     await keluar();
     return { judul: "Sampai jumpa 👋" };
-  })
+  }
 });
 
 const NAMA_HALAMAN = { tugas: "Tugas", papan: "Papan", kalender: "Kalender", keuangan: "Keuangan", statistik: "Statistik" };

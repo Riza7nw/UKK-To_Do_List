@@ -7,7 +7,7 @@
 import { db, tambahTugas, tungguTerkirim } from "./basisdata.js";
 import {
   bandingkanWaktu, cekTerlambat, cocokKata, cocokkanKantong, diSampah, formatJam, formatTanggal, formatWaktuDekat, kunciTanggal,
-  sedangDikerjakan, sudahLewat, tanyaYakin
+  sedangDikerjakan, sudahLewat
 } from "./bantu.js";
 import { buatPenghubung } from "./penghubung.js";
 import { berulang, buatPenerus, hitungRuntutan, jadwalUlang, teksUlang } from "./ulang.js";
@@ -18,7 +18,7 @@ import { rupiahLayar, siapkanSensor } from "./sensor.js";
 import { siapkanAsisten } from "./asisten.js";
 import { daftarkanAksi, daftarkanData } from "./obrolan.js";
 import { bukaFokus, siapkanFokus } from "./fokus.js";
-import { buangTransaksi, kabariBatas, koleksiUang, tulisTransaksi } from "./dompet.js";
+import { buangTransaksi, kabariBatas, koleksiUang, salinDokumen, tulisTransaksi } from "./dompet.js";
 import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast } from "./umum.js";
 import {
   collection, doc, getDoc, onSnapshot,
@@ -402,7 +402,7 @@ async function hapusLewatObrolan({ judul, permanen }) {
   if (permanen) {
     const sampah = semuaTugas.filter(diSampah);
     const asal = sampah.some((t) => cocokKata(judul, t.judul)) ? sampah : semuaTugas;
-    return pilihTugas(judul, asal, "Yang mana yang dihapus permanen?", async (id) => tanyaBanyak("buang", [cariTugas(id)]));
+    return pilihTugas(judul, asal, "Yang mana yang dihapus permanen?", async (id) => (cariTugas(id) ? ubahBanyak("buang", [cariTugas(id)]) : TIDAK_ADA));
   }
   const pemilik = pemilikLangkah(judul);
   if (pemilik) return ubahLangkahLewatObrolan({ judul: pemilik.judul, langkah: [judul], lakukan: "hapus" });
@@ -493,16 +493,17 @@ async function banyakLewatObrolan({ lakukan, yang, kategori, judul, ...ubah }) {
     const pemilik = kena.length === 0 && ["selesai", "belum", "hapus"].includes(lakukan) ? pemilikLangkah(judul[0]) : null;
     if (pemilik) return ubahLangkahLewatObrolan({ judul: pemilik.judul, langkah: judul, lakukan });
     if (kena.length === 0) return { gagal: true, judul: "Tugasnya tidak ditemukan", rincian: judul.join(", ") };
-    return tanyaBanyak(lakukan, kena.sort(bandingkanWaktu), ubah);
+    return ubahBanyak(lakukan, kena.sort(bandingkanWaktu), ubah);
   }
   const cocok = saringTugas(yang);
   const hasil = semuaTugas.filter((t) => YANG_BISA[lakukan](t) && cocok(t) && (!kategori || t.kategori === kategori)
     && (lakukan !== "buang" || yang === "semua" || diSampah(t) === (yang === "sampah")));
   if (hasil.length === 0) return { gagal: true, judul: yang === "sampah" || lakukan === "pulihkan" ? "Sampahnya sudah kosong" : "Tidak ada tugas yang cocok" };
-  return tanyaBanyak(lakukan, hasil.sort(bandingkanWaktu), ubah);
+  return ubahBanyak(lakukan, hasil.sort(bandingkanWaktu), ubah);
 }
 
-function tanyaBanyak(lakukan, daftar, ubah = {}) {
+// Langsung dikerjakan. Yang berubah ditulis di kartunya, dan semuanya bisa dibatalkan.
+async function ubahBanyak(lakukan, daftar, ubah = {}) {
   let tertahan = 0;
   if (lakukan === "selesai") {
     const siap = daftar.filter((t) => sisaLangkah(t).length === 0);
@@ -510,38 +511,28 @@ function tanyaBanyak(lakukan, daftar, ubah = {}) {
     if (siap.length === 0) return { gagal: true, judul: "Belum bisa diselesaikan", rincian: "Semuanya masih punya langkah yang belum dicentang." };
     daftar = siap;
   }
-  const n = daftar.length + " tugas";
   const modal = daftar.reduce((jumlah, t) => jumlah + (t.modal > 0 && cariKantong(t.modalKantong) ? t.modal : 0), 0);
-  const [judul, rincian] = {
-    hapus: ["Hapus " + n + "?", "Masuk ke Sampah dan masih bisa dipulihkan."],
-    buang: ["Hapus permanen " + n + "?", "Hilang selamanya dan TIDAK BISA dikembalikan."],
-    pulihkan: ["Pulihkan " + n + "?", ""],
-    selesai: ["Tandai " + n + " selesai?", [modal > 0 ? "Modal " + formatRupiah(modal) + " ikut dicatat keluar." : "",
-      tertahan > 0 ? tertahan + " tugas dilewati karena langkahnya belum beres." : ""].filter(Boolean).join(" ")],
-    belum: ["Kembalikan " + n + " menjadi belum selesai?", ""],
-    geser: ["Pindahkan " + n + "?", ubah.deadline ? "Ke " + formatTanggal(ubah.deadline) : Math.abs(ubah.geserHari) + " hari " + (ubah.geserHari > 0 ? "lebih lambat" : "lebih awal")]
-  }[lakukan];
   const baris = daftar.slice(0, MAKS_BARIS_OBROLAN).map((t) => ({
     teks: t.judul, rincian: t.selesai ? "Selesai" : t.deadline ? formatWaktuDekat(t, new Date()) : "Tanpa tanggal"
   }));
   if (daftar.length > baris.length) baris.push({ teks: "dan " + (daftar.length - baris.length) + " lainnya" });
-  const ya = { hapus: "Ya, hapus", buang: "Ya, hapus permanen", pulihkan: "Ya, pulihkan" }[lakukan] || "Ya";
-  return tanyaYakin(judul, rincian, baris, ya, () => kerjakanBanyak(lakukan, daftar.map((t) => t.id), ubah));
+  const hasil = await kerjakanBanyak(lakukan, daftar, ubah);
+  const rincian = [hasil.rincian, lakukan === "selesai" && modal > 0 && "Modal " + formatRupiah(modal) + " ikut dicatat keluar",
+    tertahan > 0 && tertahan + " tugas dilewati karena langkahnya belum beres"].filter(Boolean).join(". ");
+  return { ...hasil, rincian, daftar: baris };
 }
 
-// Yang sudah berubah selagi ditanyakan (misalnya dari perangkat lain) dilewati
-async function kerjakanBanyak(lakukan, idTugas, ubah) {
+async function kerjakanBanyak(lakukan, daftar, ubah) {
   const ada = (ids) => ids.map(cariTugas).filter(Boolean);
-  const daftar = ada(idTugas).filter(YANG_BISA[lakukan]);
-  if (daftar.length === 0) return TIDAK_ADA;
   const n = daftar.length + " tugas";
   const ids = daftar.map((t) => t.id);
   const sampah = (dihapus) => tulisBanyak(ada(ids), (batch, t) =>
     batch.update(dokumenTugas(t.id), { dihapus: dihapus, dihapusPada: dihapus ? serverTimestamp() : null }));
 
   if (lakukan === "buang") {
+    const kembalikan = await salinDokumen(ids.map(dokumenTugas));
     await tulisBanyak(daftar, (batch, t) => batch.delete(dokumenTugas(t.id)));
-    return { judul: "🗑️ " + n + " dihapus permanen" };
+    return { judul: "🗑️ " + n + " dihapus permanen", batalkan: kembalikan };
   }
   if (lakukan === "hapus" || lakukan === "pulihkan") {
     const dihapus = lakukan === "hapus";
@@ -584,15 +575,9 @@ async function fokusLewatObrolan({ judul, menit }) {
   return pilihTugas(judul, tugasAktif(), "Fokus ke tugas yang mana?", async (id) => {
     const t = cariTugas(id);
     if (!t || t.selesai || diSampah(t)) return TIDAK_ADA;
-    return {
-      judul: "🎯 Fokus: " + t.judul,
-      rincian: menit > 0 ? menit + " menit" : "Lamanya dipilih setelah ini",
-      pilihan: [{ teks: "Mulai", pilih: async () => {
-        document.getElementById("dialogObrolan").close();
-        bukaFokus(t, Math.round(menit * 60));
-        return { judul: "🎯 Mode fokus dibuka", rincian: t.judul };
-      } }, { teks: "Nanti saja", pilih: async () => ({ judul: "Fokusnya belum dimulai" }) }]
-    };
+    document.getElementById("dialogObrolan").close();
+    bukaFokus(t, Math.round(menit * 60));
+    return { judul: "🎯 Fokus: " + t.judul, rincian: menit > 0 ? menit + " menit" : "" };
   });
 }
 
@@ -609,9 +594,7 @@ const barisLangkah = (s) => ({ teks: s.teks, rincian: s.jam ? formatJam(s.jam) :
 
 async function ubahLangkahLewatObrolan({ judul, langkah, jamLangkah, lakukan = "tambah" }) {
   if (lakukan === "tambah" && !tugasAktif().some((t) => cocokKata(judul, t.judul))) {
-    const baru = langkahDariAsisten({ langkah, jamLangkah });
-    return tanyaYakin("Tugas \"" + judul + "\" belum ada", "Buat baru dengan " + baru.length + " langkah ini?", baru.map(barisLangkah), "Ya, buat",
-      () => catatTugas({ judul, deskripsi: "", prioritas: "sedang", kategori: "Lainnya", deadline: null, jam: null, ulang: "tidak", modal: 0, kantong: "", langkah, jamLangkah }));
+    return catatTugas({ judul, deskripsi: "", prioritas: "sedang", kategori: "Lainnya", deadline: null, jam: null, ulang: "tidak", modal: 0, kantong: "", langkah, jamLangkah });
   }
   return pilihTugas(judul, tugasAktif(), "Langkahnya untuk tugas yang mana?", async (id) => {
     const t = cariTugas(id);
