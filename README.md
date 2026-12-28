@@ -28,6 +28,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 - **Statistik** harian, mingguan, bulanan, atau tahunan — tugas selesai, terlambat, uang masuk dan keluar, serta kekayaan selama 7 hari, 6 minggu, 6 bulan, atau 5 tahun terakhir.
 - **Uang keluar per kategori** — dikelompokkan otomatis dari catatannya, di menu Statistik.
 - **Aman dipakai** — isi kantong setelah disisihkan untuk modal tugas yang belum selesai.
+- **Utang piutang** — siapa yang pinjam uangmu dan kamu pinjam ke siapa, bisa dicicil, dengan jatuh tempo yang diingatkan tiap pagi. Isi kantong ikut berubah, tetapi tidak dihitung sebagai belanja atau pemasukan.
 - **Jadwal ulang** — semua tugas terlambat dipindah sekali ketuk, dan bisa dibatalkan.
 - **Runtutan** — tugas berulang yang selesai tepat waktu berturut-turut diberi tanda 🔥.
 - **Mode fokus** — hitung mundur untuk satu tugas dengan lama yang bebas diatur, nada dering dan getaran, serta notifikasi saat waktunya habis walau layar dikunci.

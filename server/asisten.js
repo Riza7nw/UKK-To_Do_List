@@ -186,7 +186,7 @@ function periksaUang(data, waktu) {
 
 // ---------------- Obrolan ----------------
 const TENTANG = ["tugas_hari_ini", "tugas_besok", "tugas_minggu_ini", "tugas_terlambat", "tugas_semua", "tugas_tanpa_tanggal", "tugas_selesai", "tugas_sampah", "tugas_prioritas",
-  "saldo", "aset", "uang_hari_ini", "uang_minggu_ini", "uang_bulan_ini", "batas_belanja"];
+  "saldo", "aset", "uang_hari_ini", "uang_minggu_ini", "uang_bulan_ini", "batas_belanja", "utang"];
 const MAKS_AKSI = 10;
 const PENGAKUAN = /(?<!\b(?:kalau|jika|setelah|yang) )\b(sudah|udah|telah|berhasil)\s+(ku|di|ter|aku |saya )\s?(catat|simpan|hapus|sembunyi|tambah|pindah|ubah|tandai|ganti|buat|jual|beli|pulih|atur|aktif|nyala|mati)/i;
 
@@ -249,7 +249,34 @@ Untuk beberapa tugas tertentu ("jadwal yang baru kita buat", "dua-duanya"), gant
 
 22. {"aksi": "keluar"} = logout dari akun
 
-23. {"aksi": "cari", "kata": 2 sampai 6 kata kunci umum} = jawabannya perlu informasi dari internet: berita, alasan harga naik atau turun, harga atau grafik terkini, jadwal acara, atau hal lain yang berubah-ubah. Aplikasi yang mencari dan menyusun jawabannya, jadi "balasan" "". Pesan lanjutan ("coba cari lagi", "yang terbaru") = kata kuncinya diambil dari percakapan. Jangan masukkan nama orang terdekat, jumlah uang, atau isi data pengguna ke kata kunci. Pengetahuan umum yang tidak berubah dijawab langsung tanpa mencari`;
+23. {"aksi": "cari", "kata": 2 sampai 6 kata kunci umum} = jawabannya perlu informasi dari internet: berita, alasan harga naik atau turun, harga atau grafik terkini, jadwal acara, atau hal lain yang berubah-ubah. Aplikasi yang mencari dan menyusun jawabannya, jadi "balasan" "". Pesan lanjutan ("coba cari lagi", "yang terbaru") = kata kuncinya diambil dari percakapan. Jangan masukkan nama orang terdekat, jumlah uang, atau isi data pengguna ke kata kunci. Pengetahuan umum yang tidak berubah dijawab langsung tanpa mencari
+
+24. {"aksi": "utang", "jenis": "piutang" (orang lain pinjam uang pengguna) atau "utang" (pengguna yang pinjam atau berutang), "orang": nama orang atau tempatnya, "jumlah": rupiah, "kantong": jika disebut, "jatuhTempo": "YYYY-MM-DD" janji dibayarnya jika disebut, "hari" dan "angkaTanggal" seperti pada aksi tugas, "catatan": untuk apa jika disebut} = pinjaman BARU. "Dipinjam", "ngutangin", "minjemin", "kasbon", dan "nalangin" termasuk ini. Cukup satu aksi ini, jangan ditambah aksi uang, karena isi kantongnya sudah ikut diubah. Kantong yang disebut selalu ditulis, walau tidak ada di DATA
+
+25. {"aksi": "bayarUtang", "orang": string, "jumlah": hanya jika disebut (tidak disebut = lunas), "kantong": jika disebut, "jenis": seperti di atas jika jelas} = pinjaman yang sudah ada dibayar, dicicil, atau lunas ("Budi udah bayar utangnya", "aku balikin uang Sinta 20 ribu"), bukan aksi uang
+
+26. {"aksi": "ubahUtang", "orang": string, "orangBaru", "jumlahBaru", "jatuhTempo", "hari", "angkaTanggal", "catatanBaru"} = tulis hanya yang berubah
+
+27. {"aksi": "hapusUtang", "orang": string} = catatan pinjamannya salah atau diikhlaskan. Kalau sudah dibayar, pakai bayarUtang`;
+
+const JENIS_UTANG = ["piutang", "utang"];
+const jenisUtang = (a) => (JENIS_UTANG.includes(a.jenis) ? a.jenis : "");
+const tempoUtang = (a, waktu) => hitungDeadline({ ...a, deadline: a.jatuhTempo }, "tidak", null, waktu);
+
+function periksaUtang(a, waktu) {
+  const isi = { jenis: jenisUtang(a), orang: kata(a.orang, 40), jumlah: jumlahUang(a.jumlah) };
+  if (isi.jenis === "" || isi.orang === "" || isi.jumlah === 0) return null;
+  return { ...isi, kantong: kata(a.kantong, 40), jatuhTempo: tempoUtang(a, waktu), catatan: kata(a.catatan, 100) };
+}
+
+function periksaUbahUtang(a, waktu) {
+  const ubah = {};
+  if (kata(a.orangBaru, 40) !== "") ubah.orang = kata(a.orangBaru, 40);
+  if (jumlahUang(a.jumlahBaru) > 0) ubah.jumlah = jumlahUang(a.jumlahBaru);
+  if (tempoUtang(a, waktu) !== null) ubah.jatuhTempo = tempoUtang(a, waktu);
+  if (kata(a.catatanBaru, 100) !== "") ubah.catatan = kata(a.catatanBaru, 100);
+  return kata(a.orang, 40) === "" || berisi(ubah) === null ? null : { orang: kata(a.orang, 40), jenis: jenisUtang(a), ubah };
+}
 
 const JAM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const berisi = (isi) => (Object.keys(isi).length > 0 ? isi : null);
@@ -366,6 +393,7 @@ const PANDUAN = `- Menu ada tiga: Tugas, Keuangan, Statistik. Tombol + menambah 
 - Pengingat: ketuk lonceng dan izinkan notifikasi. Pengingat datang tiap pagi sekitar jam 6 WIB, serta 10 menit sebelum dan tepat pada jam tugas
 - Keuangan: buat kantong dulu dengan tombol "+ Kantong" (misalnya Dompet atau Bank), lalu ketuk + untuk catat uang masuk, keluar, atau pindah. Modal tugas otomatis tercatat sebagai uang keluar saat tugasnya ditandai selesai, tidak perlu dicatat lagi
 - "Aman dipakai" di kartu Kantong pada menu Keuangan: isi semua kantong dikurangi modal tugas yang belum selesai
+- Utang piutang: kartu "Utang piutang" di menu Keuangan mencatat siapa yang pinjam uangmu dan kamu pinjam ke siapa. Ketuk "+ Utang", isi nama dan jumlahnya, pilih kantongnya jika uangnya diambil dari atau masuk ke kantong, dan jatuh temponya jika ada. Ketuk namanya lalu "Dibayar" atau "Bayar" saat dilunasi atau dicicil. Isi kantong ikut berubah, tetapi tidak dihitung sebagai belanja atau pemasukan. Jatuh tempo diingatkan di notifikasi pagi. Bisa juga lewat asisten: "Budi pinjam 50 ribu", lalu "Budi sudah bayar"
 - Batas belanja harian, mingguan, bulanan, atau tahunan: tombol "Atur" di kartu Batas belanja pada menu Keuangan, dengan peringatan saat hampir habis dan saat terlewati
 - Aset: kripto, emas, dan mata uang asing dengan harga otomatis, untung rugi, dan level kekayaan. TugasKu tidak punya grafik harga
 - Melampirkan foto (soal, PR, struk) dan dokumen (PDF, Word, PowerPoint, teks) di chat asisten: ketuk tombol penjepit kertas di kiri kotak tulis, pilih berkasnya, tulis pertanyaannya, lalu kirim. Paling banyak 4. Yang sudah dikirim bisa diketuk untuk dibuka besar, dan tetap ada setelah aplikasi ditutup, tetapi hanya di perangkat yang mengirimnya. Untuk ditanyakan lagi setelah aplikasi ditutup, lampirannya perlu dikirim ulang
@@ -516,6 +544,8 @@ Contoh:
 "les diundur jam 5, terus hapus tugas renang" → {"balasan": "", "aksi": [{"aksi": "ubahTugas", "judul": "les", "jam": "17:00"}, {"aksi": "hapusTugas", "judul": "renang"}]}
 "hapus semua tugas yang sudah selesai" → {"balasan": "", "aksi": [{"aksi": "banyakTugas", "lakukan": "hapus", "yang": "selesai"}]}
 "tadi jajan cilok 5 ribu sama parkir 2 ribu" → {"balasan": "", "aksi": [{"aksi": "uang", "jenis": "keluar", "jumlah": 5000, "catatan": "Cilok"}, {"aksi": "uang", "jenis": "keluar", "jumlah": 2000, "catatan": "Parkir"}]} (tiap harga yang disebut = satu catatan, jangan dijumlahkan)
+"budi minjem 50 ribu, janjinya dibalikin jumat" → {"balasan": "", "aksi": [{"aksi": "utang", "jenis": "piutang", "orang": "Budi", "jumlah": 50000, "hari": "jumat"}]}
+"budi udah balikin 20 ribu" → {"balasan": "", "aksi": [{"aksi": "bayarUtang", "orang": "Budi", "jumlah": 20000, "jenis": "piutang"}]}
 "hapus semua catatan pengeluaran bulan ini" → {"balasan": "", "aksi": [{"aksi": "banyakUang", "rentang": "bulan_ini", "jenis": "keluar"}]}
 ${jikaLengkap(`"jual semua emasku ke dompet" → {"balasan": "", "aksi": [{"aksi": "aset", "jenis": "jual", "kode": "EMAS", "semua": true, "kantong": "dompet"}]}
 "aku sudah punya 100 dolar" → {"balasan": "", "aksi": [{"aksi": "aset", "jenis": "beli", "kode": "USD", "banyak": 100, "sudahPunya": true}]}
@@ -554,7 +584,7 @@ export function rapikanPercakapan(pesan) {
 }
 
 // AI sedang bergumam sendiri atau berhenti di tengah jalan, jadi bukan jawaban untuk pengguna
-const GUMAM = /(\.\.\.|…)\s*$|\b(the user|let me|i need to|i should|this is a)\b|\bpengguna (minta|meminta|bilang|bertanya|ingin)\b/i;
+const GUMAM = /(\.\.\.|…)\s*$|\b(the user|let me|i need to|i should|this is a)\b|\bsaya akan (menjawab|membalas)\b|\balat lain\b|\bpengguna (minta|meminta|bilang|bertanya|ingin)\b/i;
 
 // Hasilnya { balasan, aksi }, dan aksi yang isinya salah dibuang. null = tidak bisa dipakai.
 // percakapan = yang dikirim ke AI, untuk memeriksa hari yang disebut pengguna
@@ -596,12 +626,17 @@ export function bacaObrolan(teks, waktu, percakapan = "") {
     buatKantong: (a) => periksaKantong(a, true),
     ubahKantong: (a) => periksaKantong(a, false),
     hapusKantong: (a) => (a.semua === true ? { nama: "", semua: true } : kata(a.nama, 40) === "" ? null : { nama: kata(a.nama, 40) }),
+    utang: (a) => periksaUtang(a, waktu),
+    bayarUtang: (a) => (kata(a.orang, 40) === "" ? null : { orang: kata(a.orang, 40), jenis: jenisUtang(a), jumlah: jumlahUang(a.jumlah), kantong: kata(a.kantong, 40) }),
+    ubahUtang: (a) => periksaUbahUtang(a, waktu),
+    hapusUtang: (a) => (kata(a.orang, 40) === "" ? null : { orang: kata(a.orang, 40), jenis: jenisUtang(a) }),
     aset: (a) => periksaAset(a, waktu),
     batas: periksaBatas,
     pengaturan: periksaPengaturan
   };
   let aksi = [];
   satukanLangkah(data);
+  satukanUtang(data);
   if (hapusTebakan(data.aksi, percakapan)) return { balasan: "Yang mana yang mau dihapus? Sebutkan namanya ya.", aksi: [] };
   luruskanBanyak(data.aksi, percakapan);
   luruskanHari(data.aksi, waktu, percakapan);
@@ -634,7 +669,21 @@ function hapusTebakan(aksi, percakapan) {
   const terbaru = percakapan.toLowerCase();
   const disebut = (nama) => kata(nama, 100).toLowerCase().split(/[^\p{L}\d]+/u).some((k) => k.length > 2 && terbaru.includes(k));
   return /\b(itu|tadi)\b/.test(terbaru) && (Array.isArray(aksi) ? aksi : [])
-    .some((a) => ["hapusTugas", "hapusUang", "hapusKantong"].includes(a?.aksi) && kata(a.judul || a.cari || a.nama, 100) !== "" && !disebut(a.judul || a.cari || a.nama));
+    .some((a) => ["hapusTugas", "hapusUang", "hapusKantong", "hapusUtang"].includes(a?.aksi) && kata(a.judul || a.cari || a.nama || a.orang, 100) !== "" && !disebut(a.judul || a.cari || a.nama || a.orang));
+}
+
+// Uang yang dipinjam atau dibayar kadang ditulis juga sebagai aksi uang. Dibuang, supaya isi kantong tidak berubah dua kali.
+function satukanUtang(data) {
+  if (!Array.isArray(data.aksi)) return;
+  const utang = data.aksi.filter((a) => ["utang", "bayarUtang"].includes(a?.aksi));
+  data.aksi = data.aksi.filter((a) => {
+    if (a?.aksi !== "uang") return true;
+    const catatan = kata(a.catatan, 100).toLowerCase();
+    const kembar = utang.find((u) => (!u.jumlah || jumlahUang(u.jumlah) === jumlahUang(a.jumlah)) && /pinjam|pinjem|minjem|utang|kasbon/.test(catatan));
+    if (!kembar) return true;
+    kembar.kantong ||= a.kantong;
+    return false;
+  });
 }
 
 // Tugas baru dan langkahnya kadang ditulis sebagai dua aksi. Disatukan, supaya langkahnya pasti masuk ke tugas yang baru.
@@ -682,8 +731,13 @@ function luruskanHari(aksi, waktu, percakapan) {
     baru.filter((a) => JAM.test(a.jam) && !a.deadline && !a.hari && !adaAngka(a.angkaTanggal))
       .forEach((a) => { a.deadline = tanggalWIB(waktu, a.jam > jamWIB(waktu) ? 0 : 1); });
   }
-  if (baru.length !== 1 || hari.length !== 1) return;
+  if (hari.length !== 1) return;
   const selisih = { besok: 1, lusa: 2 }[hari[0]];
+  // Janji bayar utang: jika AI menulis tanggal, harinya harus sama dengan yang disebut
+  const janji = daftar.filter((a) => ["utang", "ubahUtang"].includes(a?.aksi) && a.jatuhTempo);
+  if (janji.length === 1 && selisih) Object.assign(janji[0], { jatuhTempo: tanggalWIB(waktu, selisih), hari: null, angkaTanggal: null });
+  else if (janji.length === 1 && NAMA_HARI.indexOf(hari[0]) > 0) Object.assign(janji[0], { hari: hari[0], angkaTanggal: null });
+  if (baru.length !== 1) return;
   if (selisih) Object.assign(baru[0], { deadline: tanggalWIB(waktu, selisih), hari: null, angkaTanggal: null });
   else if (NAMA_HARI.indexOf(hari[0]) > 0 && !baru[0].deadline && !baru[0].hari) baru[0].hari = hari[0];   // "minggu" bisa berarti pekan
 }

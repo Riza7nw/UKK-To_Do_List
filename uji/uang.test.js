@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bacaFilePindahan, bacaRupiah, formatRupiah, hitungKekurangan, pengaruh, ringkasBulan, bacaPersen, periksaBatas, belanjaPerKategori, kategoriBelanja, uangBebas } from "../public/js/uang.js";
+import { bacaFilePindahan, bacaRupiah, formatRupiah, hitungKekurangan, pengaruh, ringkasBulan, bacaPersen, periksaBatas, belanjaPerKategori, kategoriBelanja, uangBebas, ringkasUtang, sisaUtang, urutkanUtang } from "../public/js/uang.js";
 
 test("format dan baca rupiah", () => {
   assert.equal(formatRupiah(1250000), "Rp1.250.000");
@@ -80,4 +80,12 @@ test("uang keluar per kategori: terbesar dulu, pindah dan saldo awal tidak ikut"
 test("uang bebas setelah disisihkan untuk tugas", () => {
   const t = [{ modal: 200, modalKantong: "a", selesai: false }, { modal: 50, modalKantong: "a", selesai: true }, { modal: 100, modalKantong: null, selesai: false }];
   assert.deepEqual(uangBebas(t, 150), { sisihan: 200, bebas: -50, jumlahTugas: 1 });
+});
+
+test("utang piutang: sisa, ringkasan, dan urutannya", () => {
+  const u = [{ id: "a", jenis: "piutang", jumlah: 100, terbayar: 30, dibuat: 1 }, { id: "b", jenis: "utang", jumlah: 50, terbayar: 50, jatuhTempo: "2026-01-01", dibuat: 2 },
+    { id: "c", jenis: "utang", jumlah: 40, dibuat: 3 }, { id: "d", jenis: "piutang", jumlah: 10, terbayar: 0, jatuhTempo: "2025-01-01", dibuat: 4 }];
+  assert.deepEqual([...u.map(sisaUtang), sisaUtang({ jumlah: 10, terbayar: -5 })], [70, 0, 40, 10, 10]);
+  assert.deepEqual(ringkasUtang(u), { kembali: 80, bayar: 40 });
+  assert.deepEqual(urutkanUtang(u).map((x) => x.id), ["d", "b", "c", "a"]);
 });

@@ -15,12 +15,14 @@ import { PERIODE, bacaPeriode, belanjaPeriode } from "./minggu.js";
 import { DAFTAR_ASET, SATU_UNIT, formatUnit, kodeAset, pengaruhAset } from "./aset.js";
 import { kekayaan, siapkanKekayaan, terimaKantong, terimaProfil, unitDimiliki } from "./kekayaan.js";
 import { buangTransaksi, gantiTransaksi, kabariBatas, koleksiUang, tulisTransaksi } from "./dompet.js";
+import { dataUtang, lihatUtang, sesuaikanUtang, siapkanUtang, terimaUtang } from "./utang.js";
 import { bukaHalaman, tampilkanKonfirmasi, tampilkanToast } from "./umum.js";
 import {
   doc, limit, onSnapshot, orderBy, query, serverTimestamp, where, writeBatch
 } from "./basisdata.js";
 
 export * from "./kekayaan.js";
+export * from "./utang.js";
 
 const PER_MUAT = 200;   // jumlah transaksi yang diambil sekali muat
 
@@ -40,7 +42,7 @@ let berhentiRiwayat = null;      // penghenti onSnapshot riwayat yang lama
 // 0. HUBUNGAN DENGAN TAMPILAN
 // =========================================================
 let siap = false;                // sudah ada data yang termuat
-// Form yang bisa dibuka: "uang", "kantong", "aset", "catatan", atau "level"
+// Form yang bisa dibuka: "uang", "kantong", "aset", "catatan", "level", "utang", atau "bayarUtang"
 export const { pantau, umumkan, bukaFormulir, formulirDiminta } = buatPenghubung();
 
 export const sudahSiap = () => siap;
@@ -57,6 +59,11 @@ export { rupiahLayar, tampilkanToast };
 bukaHalaman((u) => {
   user = u;
   siapkanKekayaan(user.uid, simpan, umumkan);
+  siapkanUtang({ uid: user.uid, tulis, periksa: periksaTransaksi, kantong: semuaKantong });
+  onSnapshot(koleksiUang(user.uid, "utang"), (snap) => {
+    terimaUtang(bacaDokumen(snap));
+    umumkan();
+  }, gagalMuat);
   onSnapshot(koleksiUang(user.uid, "kantong"), (snap) => {
     kantong = bacaDokumen(snap).sort((a, b) => a.dibuat - b.dibuat);
     kantongTermuat = true;
@@ -166,7 +173,8 @@ daftarkanAksi({
 
 // Ringkasan untuk asisten, dikirim hanya jika pengguna mengizinkannya. Jumlahnya dihitung di sini supaya tidak salah hitung.
 daftarkanData(() => {
-  if (kantong.length === 0) return "Uang: belum ada kantong";
+  const utang = dataUtang() && "Utang piutang yang belum lunas: " + dataUtang();
+  if (kantong.length === 0) return ["Uang: belum ada kantong", utang].filter(Boolean).join("\n");
   const { aset } = kekayaan();
   const namaKantong = (id) => kantong.find((k) => k.id === id)?.nama || "?";
   const total = ["hari_ini", "minggu_ini", "bulan_ini"].map((rentang) => {
@@ -179,6 +187,7 @@ daftarkanData(() => {
     "Uang: " + total.join("; "),
     belanja && "Batas belanja " + batasPeriode + " " + formatRupiah(batasBelanja) + ", terpakai " + formatRupiah(belanja.keluar) + ", sampai " + belanja.sampai,
     aset.length > 0 && "Aset: " + aset.map((a) => a.nama + " " + formatUnit(a.unit) + " " + DAFTAR_ASET[a.kode].satuan + (a.nilai === null ? "" : " senilai " + formatRupiah(a.nilai))).join("; "),
+    utang,
     "Catatan uang terbaru:", ...transaksi.slice(0, 15).map((t) => "- " + t.tanggal + " " + t.jenis + " " + formatRupiah(t.jumlah) + " " + namaCatatan(t).slice(0, 60) + " (" + namaKantong(t.kantong) + ")")
   ].filter(Boolean).join("\n");
 });
@@ -361,6 +370,7 @@ const tugasDibukaLagi = (t) => tugasAsal(t)?.selesai === false;
 function tulisKembali(batch, { id, dibuat, ...t }) {
   tulisTransaksi(batch, user.uid, id, t, idKantong());
   if (t.createdAt) batch.update(doc(koleksiUang(user.uid, "transaksi"), id), { createdAt: t.createdAt });   // urutannya di Riwayat tetap
+  sesuaikanUtang(batch, t, 1);
   const asal = tugasAsal(t);
   if (asal) batch.update(doc(koleksiUang(user.uid, "tasks"), asal.id), { modalTercatat: { jumlah: t.jumlah, kantong: t.kantong } });
 }
@@ -463,6 +473,7 @@ async function aturBatasLewatObrolan({ jumlah = batasBelanja, periode = batasPer
 }
 
 async function lihatUang({ tentang }) {
+  if (tentang === "utang") return lihatUtang();
   if (tentang === "batas_belanja") {
     if (batasBelanja === 0) return { judul: "Belum ada batas belanja", rincian: "Coba bilang \"batas belanja 500 ribu per minggu\"." };
     return { judul: "Batas belanja " + PERIODE[batasPeriode].ini, rincian: kalimatBatas() };
@@ -684,15 +695,15 @@ export function tulisanJumlah(t, idPilihan) {
 
 export const tempatCatatan = (t) => t.jenis === "pindah" ? namaKantong(t.kantong) + " → " + namaKantong(t.keKantong) : namaKantong(t.kantong);
 
-// Catatan aset dan modal tugas terikat dengan data lain, jadi hanya bisa dihapus lalu dicatat ulang
+// Catatan aset, modal tugas, dan utang terikat dengan data lain, jadi hanya bisa dihapus lalu dicatat ulang
 export function bisaDiedit(t) {
-  return pengaruhAset(t) === null && !t.tugas && Boolean(cariKantong(t.kantong)) && (t.jenis !== "pindah" || Boolean(cariKantong(t.keKantong)));
+  return pengaruhAset(t) === null && !t.tugas && !t.utang && Boolean(cariKantong(t.kantong)) && (t.jenis !== "pindah" || Boolean(cariKantong(t.keKantong)));
 }
 
 // Isi kartu rincian: [label, isi]. Yang tidak dimiliki catatan ini tidak ditampilkan.
 export function isiRincian(t) {
   const aset = pengaruhAset(t);
-  const jenis = aset !== null ? (aset.unit < 0 ? "Jual aset" : "Tambah aset") : t.saldoAwal ? (t.catatan === "Penyesuaian saldo" ? t.catatan : "Saldo awal") : NAMA_JENIS[t.jenis];
+  const jenis = aset !== null ? (aset.unit < 0 ? "Jual aset" : "Tambah aset") : t.utang ? "Utang piutang" : t.saldoAwal ? (t.catatan === "Penyesuaian saldo" ? t.catatan : "Saldo awal") : NAMA_JENIS[t.jenis];
   const isi = [["Jenis", jenis]];
   if (t.jenis === "pindah") isi.push(["Dari", namaKantong(t.kantong)], ["Ke", namaKantong(t.keKantong)]);
   else isi.push([aset === null ? "Kantong" : "Aset", namaKantong(t.kantong)]);
@@ -725,6 +736,7 @@ function sudahDijual(t) {
 
 function tulisHapus(batch, t) {
   buangTransaksi(batch, user.uid, t.id, t, idKantong());
+  sesuaikanUtang(batch, t, -1);
   if (t.tugas && tugas.some((x) => x.id === t.tugas)) {   // supaya "Batal selesai" tidak mengembalikan uangnya dua kali
     batch.update(doc(koleksiUang(user.uid, "tasks"), t.tugas), { modalTercatat: null });
   }

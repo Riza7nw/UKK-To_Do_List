@@ -1,7 +1,7 @@
 // =========================================================
 // basisdata.js — menyimpan dan membaca data di Supabase, dipakai halaman setelah login
 // Nama fungsinya mengikuti Firestore (onSnapshot, writeBatch, ...), jadi panel tidak perlu tahu databasenya.
-//   users/{uid} → tabel pengguna, users/{uid}/tasks → tugas, .../kantong → kantong, .../transaksi → transaksi,
+//   users/{uid} → tabel pengguna, users/{uid}/tasks → tugas, .../kantong → kantong, .../transaksi → transaksi, .../utang → utang,
 //   .../obrolan → obrolan (isi percakapannya, kolom pesan, baru diambil getDoc saat dibuka)
 // Semua baris milik pengguna dimuat ke perangkat. Perubahan langsung tampil, lalu dikirim ke server.
 // Tanpa internet data terakhir masih bisa dilihat, tetapi tidak bisa diubah.
@@ -12,8 +12,8 @@ import { ALAMAT, KUNCI, keKolom, keNama } from "./kolom.js";
 export { auth };
 export const db = {};
 
-const TABEL = { tasks: "tugas", kantong: "kantong", transaksi: "transaksi", obrolan: "obrolan" };
-const DAFTAR = ["tugas", "kantong", "transaksi", "obrolan"];
+const TABEL = { tasks: "tugas", kantong: "kantong", transaksi: "transaksi", obrolan: "obrolan", utang: "utang" };
+const DAFTAR = ["tugas", "kantong", "transaksi", "obrolan", "utang"];
 const PILIH = { obrolan: "&select=pengguna,id,judul,disematkan,diubah" };   // tanpa isinya, supaya tetap cepat dimuat
 const OBROLAN_DISALIN = 5;     // percakapan terbaru yang isinya bisa dibuka tanpa internet
 const WAKTU = ["created_at", "updated_at", "selesai_pada", "dihapus_pada"];

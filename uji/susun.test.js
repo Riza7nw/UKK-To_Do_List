@@ -34,3 +34,14 @@ test("jam lebih awal disebut lebih dulu, beserta modalnya", () => {
   const p = susunPesan([t("Bebas", "2026-12-24"), t("Meeting", "2026-12-24", { jam: "15:00", modal: 150000 }), t("Piket", "2026-12-24", { jam: "07:00" })], PAGI);
   assert.equal(p.isi, "Hari ini: 07.00 Piket, 15.00 Meeting (modal Rp150.000), +1 lagi");
 });
+
+test("utang yang jatuh tempo ikut diingatkan, juga saat tidak ada tugas", () => {
+  const u = (orang, jatuhTempo, lain) => ({ jenis: "piutang", orang, jumlah: 50000, terbayar: 0, jatuhTempo, ...lain });
+  const utang = [u("Budi", "2026-12-24", { terbayar: 20000 }), u("Sinta", "2026-12-25", { jenis: "utang" }), u("Lunas", "2026-12-24", { terbayar: 50000 })];
+  const isi = "Budi bayar ke kamu Rp30.000, jatuh tempo hari ini\nBayar ke Sinta Rp50.000, jatuh tempo besok";
+  assert.deepEqual(susunPesan([], PAGI, utang), { judul: "Utang jatuh tempo", isi, lencana: 0 });
+  const p = susunPesan([t("A", "2026-12-24")], PAGI, utang);
+  assert.equal(p.judul, "1 deadline hari ini");
+  assert.ok(p.isi.endsWith(isi));
+  assert.equal(susunPesan([], PAGI, [utang[2]]), null);
+});

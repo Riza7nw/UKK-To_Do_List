@@ -10,7 +10,8 @@ export async function ingatkan(db, profil, waktu, kirim) {
   }
 
   const tugas = await db.baca("tugas", { pengguna: "eq." + profil.id, deadline: "lte." + tanggalWIB(waktu, 1) });
-  const pesan = susunPesan(tugas, waktu);
+  const utang = await db.baca("utang", { pengguna: "eq." + profil.id, jatuh_tempo: ["gte." + tanggalWIB(waktu, -1), "lte." + tanggalWIB(waktu, 1)] });
+  const pesan = susunPesan(tugas, waktu, utang);
   if (pesan === null) return 0;
   return kirimKePerangkat(db, profil, pesan, kirim, 12 * 60 * 60);
 }

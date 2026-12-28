@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DAFTAR_ASET, LEVEL, bacaUnit, formatUnit, nilaiUnit } from "../public/js/aset.js";
 import { formatTanggal, kunciTanggal } from "../public/js/bantu.js";
 import { bacaRupiah, formatRupiah } from "../public/js/uang.js";
+import DialogUtang from "./DialogUtang";
 import Lama from "./Lama";
 import PilihanKantong from "./PilihanKantong";
 import { saatKetikUang, tampilkanDialog, tulisAngka, useDiminta, useKeuangan } from "./useData";
@@ -19,6 +20,7 @@ export default function DialogKeuangan() {
       <DialogCatatan uang={uang} />
       <DialogLevel uang={uang} />
       <DialogKantong uang={uang} />
+      <DialogUtang uang={uang} />
     </>
   );
 }

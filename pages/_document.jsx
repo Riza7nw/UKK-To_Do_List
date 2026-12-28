@@ -10,7 +10,7 @@ const MASUK = { kelas: "auth-page", firebase: ["app", "auth"], js: ["akun", "ban
 const APLIKASI = {
   kelas: "memuat",
   firebase: ["app", "auth"],
-  js: ["akun", "basisdata", "kolom", "umum", "penghubung", "app", "keuangan", "kekayaan", "aset", "harga", "data-statistik", "bantu", "uang", "dompet", "sensor", "asisten",
+  js: ["akun", "basisdata", "kolom", "umum", "penghubung", "app", "keuangan", "kekayaan", "aset", "harga", "data-statistik", "bantu", "uang", "dompet", "utang", "sensor", "asisten",
     "suara", "obrolan", "percakapan", "lampiran", "simpan-lampiran", "pengaturan-obrolan", "pengingat", "kunci-notifikasi", "dering", "libur", "ulang", "ringkasan", "minggu", "fokus"],
   jalankan: ["panel", "app", "keuangan", "pengaturan-obrolan", "data-statistik"]
 };

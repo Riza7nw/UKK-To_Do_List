@@ -62,6 +62,18 @@ export function uangBebas(tugas, totalKantong) {
   return { sisihan, bebas: totalKantong - sisihan, jumlahTugas: perlu.length };
 }
 
+// ---------------- Utang piutang ----------------
+export const sisaUtang = (u) => Math.max(0, u.jumlah - Math.max(0, u.terbayar || 0));
+
+// { kembali: uangku yang masih di orang lain, bayar: yang masih harus kubayar }
+export function ringkasUtang(daftar) {
+  const total = (jenis) => daftar.filter((u) => u.jenis === jenis).reduce((jumlah, u) => jumlah + sisaUtang(u), 0);
+  return { kembali: total("piutang"), bayar: total("utang") };
+}
+
+// Jatuh tempo terdekat dulu, yang tanpa tanggal di bawah, lalu yang terbaru dicatat
+export const urutkanUtang = (daftar) => [...daftar].sort((a, b) => (a.jatuhTempo || "9999").localeCompare(b.jatuhTempo || "9999") || b.dibuat - a.dibuat);
+
 // ---------------- Kategori belanja, ditebak dari catatannya ----------------
 // Yang pertama cocok dipakai, jadi yang kata-katanya paling khusus ditulis lebih dulu.
 const KATEGORI = [

@@ -3,6 +3,7 @@
 // Nama file diawali "_" agar tidak menjadi alamat publik di Vercel.
 // =========================================================
 
+import { sisaUtang } from "../public/js/uang.js";
 import { bandingkanWaktu, formatJam } from "../public/js/bantu.js";
 
 // Tanggal di Indonesia (WIB) dalam format field deadline: "2026-12-24"
@@ -12,7 +13,8 @@ export function tanggalWIB(waktu, tambahHari = 0) {
 }
 
 // Hasilnya null jika tidak ada yang perlu diingatkan hari ini
-export function susunPesan(tugas, waktu) {
+// utang = yang jatuh temponya kemarin, hari ini, atau besok. Yang kemarin disebut sekali lagi, lalu tidak lagi.
+export function susunPesan(tugas, waktu, utang = []) {
   const kemarin = tanggalWIB(waktu, -1);
   const hariIni = tanggalWIB(waktu);
   const besok = tanggalWIB(waktu, 1);
@@ -25,7 +27,7 @@ export function susunPesan(tugas, waktu) {
   // Tugas terlambat hanya memicu pengingat sehari setelah deadline-nya, supaya tidak
   // muncul terus setiap pagi. Jumlahnya tetap disebut bila ada pengingat lain.
   const baruTerlambat = terlambat.some((t) => t.deadline === kemarin);
-  if (untukHariIni.length === 0 && untukBesok.length === 0 && !baruTerlambat) return null;
+  if (untukHariIni.length === 0 && untukBesok.length === 0 && !baruTerlambat) return pesanUtang(utang, kemarin, hariIni);
 
   const baris = [];
   if (untukHariIni.length > 0) baris.push("Hari ini: " + daftarJudul(untukHariIni));
@@ -39,7 +41,21 @@ export function susunPesan(tugas, waktu) {
     judul = untukBesok.length + " deadline besok";
   }
 
+  const tentangUtang = pesanUtang(utang, kemarin, hariIni);
+  if (tentangUtang !== null) baris.push(tentangUtang.isi);
+
   return { judul: judul, isi: baris.join("\n"), lencana: untukHariIni.length + terlambat.length };
+}
+
+function pesanUtang(utang, kemarin, hariIni) {
+  const daftar = utang.filter((u) => sisaUtang(u) > 0);
+  if (daftar.length === 0) return null;
+  const isi = daftar.slice(0, 3).map((u) => {
+    const kapan = u.jatuhTempo === hariIni ? "hari ini" : u.jatuhTempo === kemarin ? "kemarin" : "besok";
+    return (u.jenis === "piutang" ? u.orang + " bayar ke kamu" : "Bayar ke " + u.orang) + " Rp" + sisaUtang(u).toLocaleString("id-ID") + ", jatuh tempo " + kapan;
+  });
+  if (daftar.length > 3) isi.push("+" + (daftar.length - 3) + " utang lagi");
+  return { judul: "Utang jatuh tempo", isi: isi.join("\n"), lencana: 0 };
 }
 
 // "15.00 Meeting (modal Rp150.000), Latihan soal, +2 lagi"

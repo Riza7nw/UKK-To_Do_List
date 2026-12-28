@@ -11,7 +11,7 @@ const APPLE = "https://web.push.apple.com/";
 
 function palsu(perangkat, tugas) {
   const pengguna = [{ id: "u", pengingat: true, perangkat }];
-  return { pengguna, db: dbPalsu({ pengguna, tugas: tugas.map((t) => ({ ...t, pengguna: "u" })) }) };
+  return { pengguna, db: dbPalsu({ utang: [], pengguna, tugas: tugas.map((t) => ({ ...t, pengguna: "u" })) }) };
 }
 const TUGAS = [{ judul: "Laporan", deadline: "2026-12-24", selesai: false }];
 

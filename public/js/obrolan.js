@@ -495,7 +495,7 @@ export function kirimCepat(teks) {
   kirim();
 }
 
-const kunciAksi = (aksi) => [aksi.aksi, aksi.jumlah || String(aksi.judul || aksi.nama || aksi.cari || aksi.kode || "").toLowerCase(), aksi.lakukan, aksi.yang || aksi.rentang].join(" ");
+const kunciAksi = (aksi) => [aksi.aksi, aksi.jumlah || String(aksi.judul || aksi.nama || aksi.cari || aksi.kode || aksi.orang || "").toLowerCase(), aksi.lakukan, aksi.yang || aksi.rentang].join(" ");
 
 function aturPilihan(bolehDipilih) {
   butir = butir.map((b) => (b.kunci && b.pilihan ? { ...b, mati: !bolehDipilih(b.kunci) } : b));
@@ -518,7 +518,7 @@ async function kerjakan(aksi) {
   const nama = aksi.aksi === "lihat" ? (aksi.tentang.startsWith("tugas") ? "lihatTugas" : "lihatUang") : aksi.aksi;
   const nomor = tambah("kartu", { kunci: kunciAksi(aksi), versi: 0 });   // belum terlihat sampai ada hasilnya
   const entri = catat({ dari: "kartu", judul: "", keadaan: "belum dicatat",
-                        sebutan: nama + ": " + ([aksi.judul].flat().join(", ") || aksi.catatan || aksi.tentang || aksi.nama || aksi.cari || aksi.kode || [aksi.lakukan, aksi.yang || aksi.rentang].filter(Boolean).join(" ")) + sebutanLangkah(aksi) + sebutanWaktu(aksi) });
+                        sebutan: nama + ": " + ([aksi.judul].flat().join(", ") || aksi.catatan || aksi.tentang || aksi.nama || aksi.cari || aksi.kode || aksi.orang || [aksi.lakukan, aksi.yang || aksi.rentang].filter(Boolean).join(" ")) + sebutanLangkah(aksi) + sebutanWaktu(aksi) });
   await gambarHasil(nomor, () => penangan[nama](aksi), entri);
 }
 
