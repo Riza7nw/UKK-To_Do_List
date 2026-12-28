@@ -78,7 +78,7 @@ export default function PanelTugas() {
   } else if (pakaiPapan) {
     isi = <Papan modul={tugas} list={list} />;
   } else {
-    isi = isiDaftar(tugas, list.slice((halaman - 1) * PER_HALAMAN, halaman * PER_HALAMAN), dikelompokkan(saring, tampilan));
+    isi = isiDaftar(tugas, list, (halaman - 1) * PER_HALAMAN, dikelompokkan(saring, tampilan));
   }
   const jumlahSelesai = semua.filter((t) => t.selesai && !diSampah(t)).length;
 
@@ -285,12 +285,19 @@ class WadahTugas extends Component {
   }
 }
 
-function isiDaftar(modul, potongan, berkelompok) {
+function isiDaftar(modul, list, mulai, berkelompok) {
+  const potongan = list.slice(mulai, mulai + PER_HALAMAN);
   return potongan.flatMap((t, i) => {
     const kartu = <KartuTugas key={t.id} modul={modul} t={t} berkelompok={berkelompok} />;
     const nomor = kelompok(t);
     if (!berkelompok || (i > 0 && kelompok(potongan[i - 1]) === nomor)) return [kartu];
-    return [<h3 key={"kelompok-" + nomor} className={"kelompok kelompok-" + nomor}>{KELOMPOK[nomor]}</h3>, kartu];
+    const judul = <h3 key={"kelompok-" + nomor} className={"kelompok kelompok-" + nomor}>{KELOMPOK[nomor]}</h3>;
+    if (nomor !== 0) return [judul, kartu];
+    return [
+      <div key="kelompok-0" className="baris-kelompok">
+        {judul}
+        <button type="button" id="btnJadwalUlang" className="btn-kecil btn-edit" onClick={() => modul.jadwalkanUlang(list.filter((x) => kelompok(x) === 0))}>Jadwal ulang</button>
+      </div>, kartu];
   });
 }
 

@@ -10,7 +10,7 @@ import {
   sedangDikerjakan, sudahLewat, tanyaYakin
 } from "./bantu.js";
 import { buatPenghubung } from "./penghubung.js";
-import { berulang, buatPenerus, teksUlang } from "./ulang.js";
+import { berulang, buatPenerus, hitungRuntutan, jadwalUlang, teksUlang } from "./ulang.js";
 import { aturLencana } from "./pengingat.js";
 import { formatRupiah, hitungKekurangan } from "./uang.js";
 import { ringkasTugas } from "./ringkasan.js";
@@ -34,6 +34,7 @@ let sapaan = "Halo!";
 let semuaTugas = [];    // semua tugas milik user (dari Supabase)
 let kantong = [];       // kantong uang dari halaman Keuangan
 let kekurangan = {};    // kekurangan modal tiap tugas, contoh: { "0003": 50000 }
+let digantikan = new Map();   // id tugas → tugas berulang sebelumnya, untuk menghitung runtutan
 let halaman = 1;        // halaman daftar yang sedang dibuka
 let siap = false;       // menjadi true setelah tugasnya termuat (yang pertama datang tidak perlu animasi)
 let kartuTerbuka = null; // id tugas yang rinciannya sedang dibuka
@@ -53,6 +54,8 @@ export const semuaKantong = () => kantong;
 export const cariKantong = (id) => kantong.find((k) => k.id === id);
 export const cariTugas = (id) => semuaTugas.find((t) => t.id === id);
 export const kurangModal = (id) => kekurangan[id];
+export const runtutan = (t) => berulang(t) && t.deadline ? hitungRuntutan(t, digantikan, waktuSelesai) : 0;
+const waktuSelesai = (t) => (t.selesaiPada || t.updatedAt ? new Date((t.selesaiPada || t.updatedAt).toMillis()) : null);
 export const kartuDibuka = () => kartuTerbuka;
 export const langkahDibuka = (id) => langkahTerbuka[id] === true;
 export const halamanDaftar = () => halaman;
@@ -81,6 +84,7 @@ function perbarui() {
   const hariIni = kunciTanggal(new Date());
   jumlahTerlambat = hitungTerlambat();
   kekurangan = hitungKekurangan(semuaTugas, kantong);
+  digantikan = new Map(semuaTugas.filter((t) => t.penerus).map((t) => [t.penerus, t]));
   aturLencana(tugasAktif().filter((t) => t.deadline && t.deadline <= hariIni).length);
   penghubung.umumkan();
 }
@@ -1025,6 +1029,24 @@ export async function pindahDeadline(id, tanggal) {
     }
   } catch (err) {
     tampilkanToast("Gagal memindahkan deadline: " + err.message, true);
+  }
+}
+
+// Tombol "Jadwal ulang" di kelompok Terlambat
+export async function jadwalkanUlang(daftar) {
+  const sekarang = new Date();
+  const lama = daftar.map((t) => ({ id: t.id, deadline: t.deadline, baru: jadwalUlang(t, sekarang) }));
+  const tulis = (daftar, tanggal) => tulisBanyak(daftar, (batch, t) => batch.update(dokumenTugas(t.id), { deadline: tanggal(t), updatedAt: serverTimestamp() }));
+  // Yang sudah dihapus atau dipindah lagi sesudahnya tidak ikut dikembalikan
+  const batalkan = () => tulis(lama.filter((t) => cariTugas(t.id)?.deadline === t.baru), (t) => t.deadline)
+    .catch((err) => tampilkanToast("Gagal membatalkan: " + err.message, true));
+  try {
+    await tulis(lama, (t) => t.baru);
+    const hari = new Set(lama.map((t) => t.baru));
+    const ke = hari.size === 1 ? " ke " + formatWaktuDekat({ deadline: lama[0].baru }, sekarang).toLowerCase() : "";
+    tampilkanToast(lama.length + " tugas dijadwalkan ulang" + ke, false, batalkan);
+  } catch (err) {
+    tampilkanToast("Gagal menjadwalkan ulang: " + err.message, true);
   }
 }
 

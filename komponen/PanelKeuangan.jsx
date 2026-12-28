@@ -2,7 +2,7 @@
 // form dan dialognya di DialogKeuangan.jsx.
 import { useLayoutEffect, useRef, useState } from "react";
 import { formatTanggal } from "../public/js/bantu.js";
-import { bacaPersen, bacaRupiah, butuhModal, formatRupiah } from "../public/js/uang.js";
+import { bacaPersen, bacaRupiah, butuhModal, formatRupiah, uangBebas } from "../public/js/uang.js";
 import { PERIODE } from "../public/js/minggu.js";
 import { bisaDibuka, saatKetikUang, tulisAngka, useKeuangan } from "./useData";
 
@@ -126,6 +126,7 @@ function FormBatas({ uang, awal, buka, inputBatas, tutup }) {
 function KartuKantong({ uang }) {
   const [terbuka, setTerbuka] = useState(null);   // kantong yang tombol Edit dan Hapus-nya sedang tampil
   const kantong = uang?.semuaKantong() || [];
+  const sisa = uangBebas(uang?.semuaTugas() || [], kantong.reduce((jumlah, k) => jumlah + k.saldo, 0));
 
   async function pilihFile(e) {
     const input = e.currentTarget;
@@ -141,6 +142,10 @@ function KartuKantong({ uang }) {
         <button type="button" id="btnKantongBaru" className="btn-kecil btn-edit" onClick={() => uang?.bukaFormulir("kantong")}>+ Kantong</button>
       </div>
       <p id="kantongKosong" className={kantong.length > 0 ? "riwayat-kosong tersembunyi" : "riwayat-kosong"}>Belum ada kantong. Buat satu dulu, misalnya "Transport" atau "Jajan".</p>
+      <p id="uangBebas" className={sisa.jumlahTugas > 0 ? "grafik-info" : "tersembunyi"}>
+        {sisa.jumlahTugas > 0 && (sisa.bebas < 0 ? "Uangmu kurang " + uang.rupiahLayar(-sisa.bebas) + " untuk " + sisa.jumlahTugas + " tugas."
+          : "Aman dipakai " + uang.rupiahLayar(sisa.bebas) + ", setelah disisihkan untuk " + sisa.jumlahTugas + " tugas.")}
+      </p>
       <div id="daftarKantong" className="daftar-kantong">
         {kantong.map((k) => <Kantong key={k.id} k={k} uang={uang} terbuka={terbuka === k.id} ketuk={() => setTerbuka(terbuka === k.id ? null : k.id)} />)}
       </div>

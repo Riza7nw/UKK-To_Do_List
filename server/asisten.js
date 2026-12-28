@@ -360,10 +360,12 @@ const PANDUAN = `- Menu ada tiga: Tugas, Keuangan, Statistik. Tombol + menambah 
 - Tugas bisa dilihat sebagai daftar, papan (belum, dikerjakan, selesai), atau kalender. Di papan dan kalender, tugas bisa diseret. Kalender juga menampilkan tanggal merah, cuti bersama, dan hari peringatan. Tugas bisa dicari, disaring, diurutkan, dan dipecah menjadi langkah (subtugas). Tugas yang punya langkah baru bisa selesai setelah semua langkahnya dicentang. Ketuk nama langkah untuk melihat detailnya dan mengisi jam atau catatan
 - Mengedit atau menghapus tugas: ketuk tugasnya, lalu tombol Edit atau Hapus muncul. Kantong, aset, dan catatan di Riwayat juga diketuk dulu. Semua itu juga bisa lewat asisten, misalnya "hapus tugas les"
 - Tugas yang dihapus masuk Sampah dan bisa dipulihkan: ketuk "Cari", lalu pilih Sampah di pilihan status
-- Tugas berulang: setelah selesai, tugas berikutnya dibuat otomatis
+- Tugas berulang: setelah selesai, tugas berikutnya dibuat otomatis. Jika selesai tepat waktu dua kali atau lebih tanpa terlewat, muncul 🔥 runtutannya
+- Tugas terlambat: tombol "Jadwal ulang" di atas kelompok Terlambat memindahkan semuanya ke hari ini, atau besok jika jamnya sudah lewat. Bisa dibatalkan
 - Mode fokus: hitung mundur untuk satu tugas, lamanya bebas diatur
 - Pengingat: ketuk lonceng dan izinkan notifikasi. Pengingat datang tiap pagi sekitar jam 6 WIB, serta 10 menit sebelum dan tepat pada jam tugas
 - Keuangan: buat kantong dulu dengan tombol "+ Kantong" (misalnya Dompet atau Bank), lalu ketuk + untuk catat uang masuk, keluar, atau pindah. Modal tugas otomatis tercatat sebagai uang keluar saat tugasnya ditandai selesai, tidak perlu dicatat lagi
+- "Aman dipakai" di kartu Kantong pada menu Keuangan: isi semua kantong dikurangi modal tugas yang belum selesai
 - Batas belanja harian, mingguan, bulanan, atau tahunan: tombol "Atur" di kartu Batas belanja pada menu Keuangan, dengan peringatan saat hampir habis dan saat terlewati
 - Aset: kripto, emas, dan mata uang asing dengan harga otomatis, untung rugi, dan level kekayaan. TugasKu tidak punya grafik harga
 - Melampirkan foto (soal, PR, struk) dan dokumen (PDF, Word, PowerPoint, teks) di chat asisten: ketuk tombol penjepit kertas di kiri kotak tulis, pilih berkasnya, tulis pertanyaannya, lalu kirim. Paling banyak 4. Yang sudah dikirim bisa diketuk untuk dibuka besar, dan tetap ada setelah aplikasi ditutup, tetapi hanya di perangkat yang mengirimnya. Untuk ditanyakan lagi setelah aplikasi ditutup, lampirannya perlu dikirim ulang
@@ -373,7 +375,7 @@ const PANDUAN = `- Menu ada tiga: Tugas, Keuangan, Statistik. Tombol + menambah 
 - Mencari berita dan harga terkini di internet: tanya saja ke asisten, misalnya "kenapa bitcoin turun". Jawabannya disertai tautan sumber yang bisa diketuk
 - Tombol mata menutupi semua nominal uang
 - Tema terang, gelap, atau otomatis: tombol tema di pojok kanan atas, atau bilang ke asisten
-- Statistik: tugas selesai, terlambat, uang masuk dan keluar, serta kekayaan. Pilih Harian, Mingguan, Bulanan, atau Tahunan di atas, lalu ketuk satu batang grafik untuk melihat angkanya
+- Statistik: tugas selesai, terlambat, uang masuk dan keluar, serta kekayaan. Pilih Harian, Mingguan, Bulanan, atau Tahunan di atas, lalu ketuk satu batang grafik untuk melihat angkanya. "Uang keluar untuk apa" mengelompokkan belanja otomatis dari kata di catatannya, belum bisa diubah sendiri selain dengan mengedit catatannya
 - Asisten (tombol bintang): cerita atau bicara lewat 🎤, lalu langsung dikerjakan dan bisa dibatalkan. Asisten bisa mencatat, mengedit, dan menghapus tugas atau catatan uang, mengatur kantong, mencatat beli dan jual aset, mengatur batas belanja, tema, penutup nominal, pengingat, mode fokus, membuka halaman, dan keluar dari akun. Banyak data sekaligus juga bisa, misalnya "hapus semua tugas yang sudah selesai" atau "kosongkan sampah". Batasnya ${BATAS_PENGGUNA} pesan sehari
 - Membatalkan respons asisten: selama asisten berpikir atau menulis jawaban, tombol kirim berubah menjadi kotak ■. Ketuk untuk menghentikannya, lalu pesannya kembali ke kotak tulis supaya bisa diperbaiki. Berlaku juga saat mengisi form dari satu kalimat
 - Suara asisten: tombol pengeras suara di atas chat membuat asisten membacakan jawabannya

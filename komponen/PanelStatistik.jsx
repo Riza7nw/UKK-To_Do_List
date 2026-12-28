@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { formatTanggal, kunciTanggal } from "../public/js/bantu.js";
 import { hitungKekayaan, hitungLevel, perkiraanHari, selisihUang, totalPerPeriode } from "../public/js/aset.js";
 import { PERIODE, ringkasPeriode } from "../public/js/minggu.js";
+import { belanjaPerKategori } from "../public/js/uang.js";
 
 // jumlah = banyaknya kolom di grafik
 const RENTANG = {
@@ -72,6 +73,7 @@ export default function PanelStatistik() {
           <p className="grafik-info"><span className="legenda batang-masuk" /> Masuk <b id="legendaMasuk">{siap && rupiah(periode.masuk)}</b> <span className="legenda batang-keluar" /> Keluar <b id="legendaKeluar">{siap && rupiah(periode.keluar)}</b></p>
           <Grafik id="grafikUang" jenis={["masuk", "keluar"]} format={rupiah} {...grafik} />
         </section>
+        <IsiBelanja daftar={siap ? belanjaPerKategori(data.transaksi, periode.mulai, periode.sampai) : []} nama={siap ? namaPeriode(jenis, daftar, nomor) : ""} rupiah={rupiah} siap={siap} />
         <section className="card">
           <h2>Total kekayaan</h2>
           <p className="grafik-info" id="infoKekayaan">{siap && infoKekayaan(kekayaan, per)}</p>
@@ -142,6 +144,27 @@ function Grafik({ id, daftar, rentang: periode, jenis, format, angka, dipilih, s
   );
 }
 
+function IsiBelanja({ daftar, nama, rupiah, siap }) {
+  const jumlah = daftar.reduce((n, k) => n + k.jumlah, 0);
+  return (
+    <section className="card">
+      <h2>Uang keluar untuk apa</h2>
+      <p className="grafik-info" id="infoBelanja">{siap && (daftar.length === 0 ? nama + " belum ada uang keluar." : nama + ". Dikelompokkan otomatis dari catatannya.")}</p>
+      <ul id="isiBelanja" className="isi-kekayaan">
+        {daftar.map((k) => (
+          <li key={k.nama}>
+            <span>{k.ikon + " " + k.nama}</span><strong>{rupiah(k.jumlah)}</strong><small>{persenDari(k.jumlah, jumlah)}</small>
+            <span className="level-jalur"><span style={{ width: k.jumlah / jumlah * 100 + "%" }} /></span>
+            {k.catatan.length > 0 && <small className="isi-catatan">{k.catatan.join(", ")}</small>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const persenDari = (nilai, jumlah) => (nilai / jumlah < .01 ? "<1%" : Math.round(nilai / jumlah * 100) + "%");
+
 function IsiKekayaan({ kantong, aset, rupiah, siap }) {
   const isi = [...kantong.map((k) => ({ id: k.id, nama: k.ikon + " " + k.nama, nilai: k.saldo })), ...aset.map((a, i) => ({ ...a, id: "aset-" + i }))]
     .filter((x) => x.nilai > 0).sort((a, b) => b.nilai - a.nilai);
@@ -155,7 +178,7 @@ function IsiKekayaan({ kantong, aset, rupiah, siap }) {
           const persen = x.nilai / jumlah * 100;
           return (
             <li key={x.id}>
-              <span>{x.nama}</span><strong>{rupiah(x.nilai)}</strong><small>{persen < 1 ? "<1%" : Math.round(persen) + "%"}</small>
+              <span>{x.nama}</span><strong>{rupiah(x.nilai)}</strong><small>{persenDari(x.nilai, jumlah)}</small>
               <span className="level-jalur"><span style={{ width: persen + "%" }} /></span>
             </li>
           );

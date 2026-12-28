@@ -4,7 +4,7 @@
 //                   ulangTanggal tanggal asli untuk bulanan (31 tetap diingat walau lewat Februari)
 //                   penerus      id tugas berikutnya, diisi setelah tugas ini selesai
 // =========================================================
-import { kunciTanggal } from "./bantu.js";
+import { kunciTanggal, sudahLewat } from "./bantu.js";
 
 export function berulang(t) {
   return Boolean(t.ulang) && t.ulang !== "tidak";
@@ -51,6 +51,28 @@ function majukan(t, langkah) {
     tanggal.setDate(tanggal.getDate() + langkah);
   }
   return kunciTanggal(tanggal);
+}
+
+// Tanggal baru untuk tugas yang terlambat: hari ini, atau besok jika jamnya sudah lewat.
+// Yang berulang tiap minggu atau Senin–Jumat tetap di harinya sendiri.
+export function jadwalUlang(t, sekarang) {
+  const deadline = kunciTanggal(sekarang);
+  const besok = new Date(sekarang.getFullYear(), sekarang.getMonth(), sekarang.getDate() + 1);
+  const paling = sudahLewat({ deadline, jam: t.jam }, sekarang) ? kunciTanggal(besok) : deadline;
+  return ["mingguan", "harikerja"].includes(t.ulang) ? deadlineBerikutnya(t, paling) : paling;
+}
+
+// Berapa kali berturut-turut tugas berulang selesai tepat waktu sebelum tugas ini, tanpa ada yang terlewat.
+// sebelum = Map dari id penerus ke tugas yang digantikannya, waktuSelesai(t) = Date atau null
+export function hitungRuntutan(t, sebelum, waktuSelesai) {
+  let jumlah = 0;
+  for (let ini = t, lalu; (lalu = sebelum.get(ini.id)) && jumlah < 1000; ini = lalu) {
+    const waktu = waktuSelesai(lalu);
+    const terlewat = ini.deadline > deadlineBerikutnya(lalu, lalu.deadline);
+    if (!lalu.selesai || waktu === null || sudahLewat(lalu, waktu) || terlewat) break;
+    jumlah++;
+  }
+  return jumlah;
 }
 
 // Isi tugas berikutnya: sama, tapi deadline baru dan semua langkah belum dicentang

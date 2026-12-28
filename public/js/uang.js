@@ -55,6 +55,48 @@ export function butuhModal(t) {
   return t.modal > 0 && Boolean(t.modalKantong) && !t.selesai && !t.dihapus;
 }
 
+// Uang di kantong yang tersisa setelah disisihkan untuk semua tugas yang butuh modal: { sisihan, bebas, jumlahTugas }
+export function uangBebas(tugas, totalKantong) {
+  const perlu = tugas.filter(butuhModal);
+  const sisihan = perlu.reduce((jumlah, t) => jumlah + t.modal, 0);
+  return { sisihan, bebas: totalKantong - sisihan, jumlahTugas: perlu.length };
+}
+
+// ---------------- Kategori belanja, ditebak dari catatannya ----------------
+// Yang pertama cocok dipakai, jadi yang kata-katanya paling khusus ditulis lebih dulu.
+const KATEGORI = [
+  ["📱", "Pulsa dan tagihan", "pulsa|kuota|paket data|internet|wi-?fi|listrik|token|pdam|air galon|galon|tagihan|kos|kost|kontrakan|sewa|cicilan|angsuran|pajak|bpjs|asuransi|gas elpiji|elpiji|langganan"],
+  ["🎮", "Hiburan", "game|games|gim|diamond|mobile legends|mlbb|ff|free fire|roblox|steam|nonton|bioskop|film|netflix|spotify|youtube|konser|karaoke|liburan|wisata|jalan-jalan|main|nongkrong|billiard|futsal"],
+  ["📚", "Sekolah", "sekolah|kuliah|kampus|spp|ukt|les|kursus|buku|pulpen|pensil|penghapus|penggaris|alat tulis|atk|fotokopi|fotocopy|print|ngeprint|jilid|seragam|tugas|praktikum|pkl|ujian|kas kelas|uang kas|study tour"],
+  ["🛵", "Transport", "bensin|pertalite|pertamax|solar|parkir|ojek|ojol|gojek|grab|goride|gocar|angkot|bus|bis|kereta|krl|mrt|lrt|busway|transjakarta|tiket|tol|taksi|travel|transport|transportasi|ongkos|servis|service|bengkel|oli|ban|tambal"],
+  ["💊", "Kesehatan", "obat|dokter|klinik|puskesmas|rumah sakit|apotek|apotik|vitamin|masker|periksa|gigi|berobat"],
+  ["🎁", "Berbagi", "sedekah|infak|infaq|zakat|donasi|sumbangan|kado|hadiah|patungan|traktir|nraktir|kondangan|ortu|orang tua|ibu|ayah|adik|kakak"],
+  ["🍜", "Makan dan minum", "makan|makanan|minum|minuman|jajan|sarapan|nasi|mie|mi|bakso|soto|sate|ayam|geprek|seblak|cilok|cireng|batagor|siomay|martabak|gorengan|roti|kue|donat|snack|camilan|cemilan|es|kopi|ngopi|teh|susu|jus|boba|air|buah|warteg|kantin|cafe|kafe|resto|restoran|gofood|grabfood|shopeefood|mcd|kfc|pizza|burger|indomie|warung|sayur|beras|telur|telor"],
+  ["🛍️", "Belanja", "belanja|baju|kaos|celana|jaket|sepatu|sandal|tas|topi|jilbab|kerudung|skincare|sabun|sampo|shampoo|parfum|makeup|potong rambut|cukur|pangkas|laundry|shopee|tokopedia|lazada|tiktok shop|indomaret|alfamart|supermarket|pasar|hp|handphone|laptop|charger|casing|kabel|headset|earphone"]
+].map(([ikon, nama, kata]) => ({ ikon, nama, pola: new RegExp("(?<![\\p{L}\\p{N}])(" + kata + ")(nya)?(?![\\p{L}\\p{N}])", "iu") }));
+const LAINNYA = { ikon: "📦", nama: "Lainnya" };
+
+export function kategoriBelanja(catatan) {
+  const { ikon, nama } = KATEGORI.find((k) => k.pola.test(catatan || "")) || LAINNYA;
+  return { ikon, nama };
+}
+
+// Uang keluar pada mulai <= tanggal <= sampai, per kategori dari yang terbesar: [{ ikon, nama, jumlah, catatan }]
+// catatan = sampai 3 catatan berbeda yang paling besar, supaya jelas isinya apa
+export function belanjaPerKategori(transaksi, mulai, sampai) {
+  const hasil = new Map();
+  transaksi.filter((t) => t.jenis === "keluar" && !t.saldoAwal && t.tanggal >= mulai && t.tanggal <= sampai)
+    .sort((a, b) => b.jumlah - a.jumlah)
+    .forEach((t) => {
+      const k = kategoriBelanja(t.catatan);
+      const isi = hasil.get(k.nama) || { ...k, jumlah: 0, catatan: [] };
+      isi.jumlah += t.jumlah;
+      if (t.catatan && isi.catatan.length < 3 && !isi.catatan.includes(t.catatan)) isi.catatan.push(t.catatan);
+      hasil.set(k.nama, isi);
+    });
+  return [...hasil.values()].sort((a, b) => b.jumlah - a.jumlah);
+}
+
 // Kekurangan modal tiap tugas, contoh: { "0003": 50000 }.
 // Tugas dengan deadline lebih dekat memakai saldo lebih dulu.
 export function hitungKekurangan(tugas, kantong) {

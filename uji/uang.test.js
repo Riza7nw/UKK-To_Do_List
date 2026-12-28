@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bacaFilePindahan, bacaRupiah, formatRupiah, hitungKekurangan, pengaruh, ringkasBulan, bacaPersen, periksaBatas } from "../public/js/uang.js";
+import { bacaFilePindahan, bacaRupiah, formatRupiah, hitungKekurangan, pengaruh, ringkasBulan, bacaPersen, periksaBatas, belanjaPerKategori, kategoriBelanja, uangBebas } from "../public/js/uang.js";
 
 test("format dan baca rupiah", () => {
   assert.equal(formatRupiah(1250000), "Rp1.250.000");
@@ -59,4 +59,25 @@ test("batas belanja: persen peringatan pilihan sendiri", () => {
   assert.equal(periksaBatas(89000, 100000, 90).tingkat, "aman");
   assert.equal(periksaBatas(29000, 100000, 29).tingkat, "hampir");
   assert.deepEqual([undefined, "", 0, 100, 55.5, "abc", "65", 1, 99].map(bacaPersen), [80, 80, 80, 80, 80, 80, 65, 1, 99]);
+});
+
+test("kategori belanja ditebak dari kata utuh di catatan", () => {
+  const nama = (teks) => kategoriBelanja(teks).nama;
+  for (const [teks, harapan] of [["Jajan cilok", "Makan dan minum"], ["Es teh", "Makan dan minum"], ["BENSIN motor", "Transport"], ["Kuota", "Pulsa dan tagihan"],
+    ["top up game", "Hiburan"], ["Fotokopi soal", "Sekolah"], ["Les piano", "Sekolah"], ["Sepatu", "Belanja"], ["kado Budi", "Berbagi"], ["obatnya", "Kesehatan"],
+    ["", "Lainnya"], [undefined, "Lainnya"], ["Lesehan", "Lainnya"], ["Bandung", "Lainnya"], ["Tesla", "Lainnya"]]) assert.equal(nama(teks), harapan, teks);
+});
+
+test("uang keluar per kategori: terbesar dulu, pindah dan saldo awal tidak ikut", () => {
+  const t = [["keluar", 5000, "Cilok", "2026-12-28"], ["keluar", 10000, "Es teh", "2026-12-29"], ["keluar", 5000, "Cilok", "2026-12-29"], ["keluar", 50000, "Bensin", "2026-12-29"],
+    ["keluar", 9, "Kopi", "2026-12-27"], ["pindah", 9, "Kopi", "2026-12-29"], ["masuk", 9, "Kopi", "2026-12-29"]].map(([jenis, jumlah, catatan, tanggal]) => ({ jenis, jumlah, catatan, tanggal }));
+  assert.deepEqual(belanjaPerKategori([...t, { ...t[0], saldoAwal: true }], "2026-12-28", "2026-12-29"), [
+    { ikon: "🛵", nama: "Transport", jumlah: 50000, catatan: ["Bensin"] },
+    { ikon: "🍜", nama: "Makan dan minum", jumlah: 20000, catatan: ["Es teh", "Cilok"] }
+  ]);
+});
+
+test("uang bebas setelah disisihkan untuk tugas", () => {
+  const t = [{ modal: 200, modalKantong: "a", selesai: false }, { modal: 50, modalKantong: "a", selesai: true }, { modal: 100, modalKantong: null, selesai: false }];
+  assert.deepEqual(uangBebas(t, 150), { sisihan: 200, bebas: -50, jumlahTugas: 1 });
 });

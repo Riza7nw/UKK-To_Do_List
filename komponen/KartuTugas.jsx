@@ -66,6 +66,8 @@ function daftarBadge(modul, t, terbuka, berkelompok) {
   // di daftar berkelompok, "Terlambat" sudah tertulis di judul kelompoknya
   if (t.deadline) badge.push([(terlambat && !berkelompok ? "Terlambat: " : "") + waktu, terlambat ? "lewat" : ""]);
   if (t.prioritas === "tinggi" && !t.selesai) badge.push(["Prioritas tinggi", "tinggi"]);
+  const runtutan = t.selesai || terlambat || diSampah(t) ? 0 : modul.runtutan(t);
+  if (runtutan > 1) badge.push(["🔥 " + runtutan + " kali berturut-turut", ""]);
   if (modul.kurangModal(t.id)) badge.push(["Modal kurang " + modul.rupiahLayar(modul.kurangModal(t.id)), "merah"]);
   if (!terbuka) {
     const langkah = t.subtugas || [];

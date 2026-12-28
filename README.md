@@ -26,6 +26,10 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 - **Batas belanja** harian, mingguan, bulanan, atau tahunan — peringatan dan notifikasi saat uang keluar mencapai persen pilihan pengguna dan saat melewati batas.
 - **Sensor nominal** — tombol mata menutupi semua angka uang di layar, dan pilihannya diingat di perangkat.
 - **Statistik** harian, mingguan, bulanan, atau tahunan — tugas selesai, terlambat, uang masuk dan keluar, serta kekayaan selama 7 hari, 6 minggu, 6 bulan, atau 5 tahun terakhir.
+- **Uang keluar per kategori** — dikelompokkan otomatis dari catatannya, di menu Statistik.
+- **Aman dipakai** — isi kantong setelah disisihkan untuk modal tugas yang belum selesai.
+- **Jadwal ulang** — semua tugas terlambat dipindah sekali ketuk, dan bisa dibatalkan.
+- **Runtutan** — tugas berulang yang selesai tepat waktu berturut-turut diberi tanda 🔥.
 - **Mode fokus** — hitung mundur untuk satu tugas dengan lama yang bebas diatur, nada dering dan getaran, serta notifikasi saat waktunya habis walau layar dikunci.
 - **Asisten AI** — tulis atau ucapkan satu kalimat, form tugas atau catatan uangnya terisi otomatis untuk diperiksa sebelum disimpan.
 - **Obrolan asisten** — tombol bintang di semua menu: cukup cerita, lalu tugas dan uangnya langsung tercatat dan bisa dibatalkan. Bisa juga menandai tugas selesai dan menanyakan tugas atau saldo. Jika pengguna mengizinkan, ringkasan tugas dan uangnya ikut dikirim ke AI supaya asisten bisa memberi saran; tanpa izin, datanya tidak dikirim. Jawabannya muncul bertahap, bisa dibatalkan, dan bisa dibacakan. Setiap pesan bisa disalin. Foto dan dokumen yang dikirim bisa dibuka besar, dan salinannya hanya tersimpan di perangkat pengirimnya. Percakapan tersimpan di akun (100 pesan terakhir tiap percakapan) dan bisa dibuka lagi, dicari, disematkan, atau dihapus. Asisten dibatasi 50 pesan sehari per akun.

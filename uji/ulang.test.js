@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { berulang, buatPenerus, deadlineBerikutnya, teksUlang } from "../public/js/ulang.js";
+import { berulang, buatPenerus, deadlineBerikutnya, hitungRuntutan, jadwalUlang, teksUlang } from "../public/js/ulang.js";
 
 const maju = (ulang, deadline, hariIni, ulangTanggal) => deadlineBerikutnya({ ulang, deadline, ulangTanggal }, hariIni);
 
@@ -36,4 +36,22 @@ test("tugas lama tanpa field ulang tidak dianggap berulang", () => {
   assert.equal(berulang({}), false);
   assert.equal(berulang({ ulang: "tidak" }), false);
   assert.equal(teksUlang({ ulang: "mingguan", deadline: "2026-12-28" }), "Tiap Senin");
+});
+
+test("jadwal ulang: hari ini, besok jika jamnya lewat, yang mingguan tetap di harinya", () => {
+  const selasa = new Date(2026, 11, 29, 15, 0);
+  const j = (isi) => jadwalUlang({ deadline: "2026-12-21", ...isi }, selasa);   // 21 Des = Senin
+  assert.deepEqual([j({}), j({ jam: "16:00" }), j({ jam: "09:00" }), j({ ulang: "harian" })], ["2026-12-29", "2026-12-29", "2026-12-30", "2026-12-29"]);
+  assert.deepEqual([j({ ulang: "mingguan" }), j({ ulang: "harikerja" }), j({ ulang: "bulanan", ulangTanggal: 21 })], ["2027-01-04", "2026-12-29", "2026-12-29"]);
+  assert.equal(jadwalUlang({ deadline: "2026-12-29", jam: "09:00", ulang: "harian" }, new Date(2026, 11, 31, 15, 0)), "2027-01-01");
+});
+
+test("runtutan putus saat telat atau terlewat", () => {
+  const buat = (hari, selesaiHari = hari) => hari.map((h, i) => ({ id: "t" + i, penerus: "t" + (i + 1), ulang: "harian", deadline: "2026-12-" + h, selesai: true, waktu: new Date(2026, 11, selesaiHari[i], 20) }));
+  const hitung = (daftar, deadline) => hitungRuntutan({ id: "t" + daftar.length, ulang: "harian", deadline }, new Map(daftar.map((t) => [t.penerus, t])), (t) => t.waktu);
+  assert.equal(hitung(buat([25, 26, 27]), "2026-12-28"), 3);
+  assert.equal(hitung(buat([24, 26, 27]), "2026-12-28"), 2);            // 25 terlewat
+  assert.equal(hitung(buat([25, 26, 27], [25, 27, 27]), "2026-12-28"), 1);   // yang 26 telat
+  assert.equal(hitung(buat([25, 26]), "2026-12-29"), 0);                // yang terakhir terlewat
+  assert.equal(hitung([], "2026-12-29"), 0);
 });
