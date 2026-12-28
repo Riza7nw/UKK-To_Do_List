@@ -11,7 +11,7 @@ const APLIKASI = {
   kelas: "memuat",
   firebase: ["app", "auth"],
   js: ["akun", "basisdata", "kolom", "umum", "penghubung", "app", "keuangan", "kekayaan", "aset", "harga", "data-statistik", "bantu", "uang", "dompet", "sensor", "asisten",
-    "suara", "obrolan", "lampiran", "simpan-lampiran", "pengaturan-obrolan", "pengingat", "kunci-notifikasi", "dering", "libur", "ulang", "minggu", "fokus"],
+    "suara", "obrolan", "lampiran", "simpan-lampiran", "pengaturan-obrolan", "pengingat", "kunci-notifikasi", "dering", "libur", "ulang", "ringkasan", "minggu", "fokus"],
   jalankan: ["panel", "app", "keuangan", "pengaturan-obrolan", "data-statistik"]
 };
 const RANGKA = { "/": MASUK, "/register": MASUK, "/dashboard": APLIKASI };

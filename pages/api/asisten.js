@@ -9,7 +9,7 @@
 // =========================================================
 import Anthropic from "@anthropic-ai/sdk";
 import {
-  MAKS_PESAN, MAKS_UCAPAN, amankanLampiran, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, balasanSementara, banyakPembaruan, catatPemakaian, obrolanJanggal, pakaiJatah, rapikanPercakapan,
+  MAKS_PESAN, MAKS_UCAPAN, amankanLampiran, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, balasanSementara, banyakPembaruan, buangPikiran, catatPemakaian, obrolanJanggal, pakaiJatah, rapikanPercakapan,
   PURA_PURA, mintaPanduan, mintaSaran, perluLengkap, susunPerintah, susunPerintahObrolan, susunPerintahUang
 } from "../../server/asisten.js";
 import { buatDb } from "../../server/basisdata.js";
@@ -22,7 +22,7 @@ import { tanggalWIB } from "../../server/susun.js";
 export const config = { api: { bodyParser: { sizeLimit: "4.5mb" } }, maxDuration: 300 };
 
 const BATAS_LAMPIRAN = 100000;   // ms, membaca foto dan mengerjakan soalnya lebih lama
-const BATAS_WAKTU = 45000;   // ms, sedikit lebih singkat dari kesabaran browser (js/asisten.js)
+const BATAS_WAKTU = 70000;   // ms, sedikit lebih singkat dari kesabaran browser (js/asisten.js)
 
 const KEMAMPUAN = {
   tugas: { perintah: susunPerintah, baca: bacaJawaban },
@@ -138,7 +138,7 @@ export async function mengobrol(kunci, percakapan, waktu, opsi = {}) {
     if (opsi.sinyal?.aborted || err.status < 500 || Date.now() - mulai > 15000) throw err;
     return tanya();
   });
-  if (!obrolanJanggal(pertama, percakapan, Boolean(opsi.data)) || Date.now() - mulai > 8000) return pertama;   // AI sedang lambat
+  if (!obrolanJanggal(pertama, percakapan, Boolean(opsi.data)) || Date.now() - mulai > 20000) return pertama;   // AI sedang lambat
   const kedua = await tanya(true).catch(() => null);
   return kedua !== null && (pertama === null || kedua.aksi.length >= pertama.aksi.length) ? kedua : pertama;
 }
@@ -177,13 +177,13 @@ export async function tanyaAI(kunci, ucapan, waktu, jenis = "tugas", lengkap = j
   const adaLampiran = lampiran.length > 0;
   const perintah = KEMAMPUAN[jenis].perintah(waktu, lengkap, data !== "", undefined, adaLampiran);
   const isi = (data === "" ? "" : "DATA PENGGUNA:\n" + data + "\n\n") + ucapan;
-  const teks = await mintaTeks(kunci, {
-    max_tokens: adaLampiran ? 8000 : jenis === "obrolan" ? 4000 : 1500,
-    // Kalimatnya pendek, jadi tidak perlu berpikir lama. Menimbang dari data pengguna atau mencari di petunjuk butuh lebih teliti.
-    output_config: { effort: adaLampiran || (data !== "" && mintaSaran(ucapan)) || (lengkap && jenis === "obrolan") ? "medium" : "low" },
+  const teks = buangPikiran(await mintaTeks(kunci, {
+    max_tokens: adaLampiran ? 12000 : jenis === "obrolan" ? 8000 : 2000,
+    // Mengisi form dari satu kalimat tidak perlu berpikir lama. Obrolan perlu, dan paling lama untuk saran, hitungan, dan soal.
+    output_config: { effort: jenis !== "obrolan" ? "low" : adaLampiran || mintaSaran(ucapan) ? "high" : "medium" },
     system: perintah,
     messages: [{ role: "user", content: adaLampiran ? [...lampiran, { type: "text", text: isi }] : isi }]
-  }, opsi);
+  }, opsi));
   if (!lengkap && !adaLampiran && mintaPanduan(teks)) return tanyaAI(kunci, ucapan, waktu, jenis, true, opsi);
   return KEMAMPUAN[jenis].baca(teks, waktu, ucapan);
 }
@@ -195,7 +195,7 @@ function kiraToken({ system, messages: [{ content }] }) {
 
 async function mintaTeks(kunci, permintaan, { sinyal, saatTeks, pemakaian = { token: 0 } }) {
   const ai = new Anthropic({
-    apiKey: kunci, authToken: null, baseURL: "https://api.fableaiapi.com", timeout: typeof permintaan.messages[0].content === "string" ? 20000 : 60000, maxRetries: 2   // server AI yang penuh dicoba lagi otomatis
+    apiKey: kunci, authToken: null, baseURL: "https://api.fableaiapi.com", timeout: typeof permintaan.messages[0].content === "string" ? 45000 : 60000, maxRetries: 2   // server AI yang penuh dicoba lagi otomatis
   });
   const aliran = ai.messages.stream({ model: "claude-sonnet-5-6", ...permintaan }, { signal: sinyal });
   if (saatTeks) aliran.on("text", (potongan, teks) => saatTeks(teks));

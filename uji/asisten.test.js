@@ -1,7 +1,7 @@
 import test from "node:test";
 import { dbPalsu } from "./db-palsu.js";
 import assert from "node:assert/strict";
-import { BATAS_PENGGUNA, BATAS_SEMUA, BATAS_TOKEN, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, balasanSementara, catatPemakaian, mintaPanduan, obrolanJanggal, pakaiJatah, perluLengkap, rapikanPercakapan, susunPerintah, susunPerintahObrolan, susunPerintahUang } from "../server/asisten.js";
+import { BATAS_PENGGUNA, BATAS_SEMUA, BATAS_TOKEN, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, bakukan, balasanSementara, catatPemakaian, mintaPanduan, mintaSaran, obrolanJanggal, pakaiJatah, perluLengkap, rapikanPercakapan, susunPerintah, susunPerintahObrolan, susunPerintahUang } from "../server/asisten.js";
 
 const KAMIS = new Date("2026-12-24T08:00:00Z");   // 15.00 WIB
 const baca = (isi) => bacaJawaban(JSON.stringify(isi), KAMIS);
@@ -58,7 +58,7 @@ test("tanggal dihitung server dari nama hari atau angka tanggal", () => {
 test("catatan uang: tanggal ke belakang, isi diperiksa", () => {
   const p = susunPerintahUang(KAMIS);
   assert.match(p, /Rabu = 2026-12-23 \(kemarin\)/);
-  assert.doesNotMatch(p, /besok/);
+  assert.doesNotMatch(p, /\(besok\)/);
 
   const uang = (isi) => bacaJawabanUang(JSON.stringify({ jenis: "keluar", jumlah: 50000, ...isi }), KAMIS);
   assert.deepEqual(uang({ kantong: "Dompet", keKantong: "Bank", catatan: "Bensin", tanggal: "2026-12-23" }),
@@ -276,4 +276,14 @@ test("obrolan: pertanyaan tentang fitur asisten dijawab dari petunjuk", () => {
   }
   assert.ok(!perluLengkap(rapikanPercakapan([{ dari: "aku", teks: "besok les jam 4" }])));
   assert.match(susunPerintahObrolan(KAMIS, true), /Membatalkan respons asisten: .*■/);
+});
+
+test("bahasa sehari-hari dibakukan untuk pemeriksa", () => {
+  assert.equal(bakukan("Bsk brp ya, kemaren lusa ga"), "besok berapa ya, kemarin gak");
+  assert.equal(bakukan("tergantung galon"), "tergantung galon");
+  for (const teks of ["aman ga klo beli sepatu 350", "pusing bgt tugas numpuk", "nyampe jam brp"]) assert.ok(mintaSaran("PESAN TERBARU:\n" + teks), teks);
+  assert.ok(!mintaSaran("PESAN TERBARU:\nbsk les jam 4"));
+  const tugas = (pesan, deadline) => bacaObrolan(JSON.stringify({ balasan: "", aksi: [{ aksi: "tugas", judul: "Les", deadline }] }), KAMIS, "PESAN TERBARU:\n" + pesan).aksi[0].deadline;
+  assert.equal(tugas("bsk les", "2026-12-24"), "2026-12-25");
+  assert.equal(tugas("kemaren lusa lupa, ingetin les", "2026-12-24"), "2026-12-24");   // "lusa" di sini bukan dua hari lagi
 });
