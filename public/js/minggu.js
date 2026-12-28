@@ -1,5 +1,5 @@
 // =========================================================
-// minggu.js — hitungan statistik mingguan dan periode batas belanja (tanpa halaman & database, supaya mudah diuji)
+// minggu.js — hitungan statistik per periode dan batas belanja (tanpa halaman & database, supaya mudah diuji)
 // Minggu dimulai hari Senin.
 // =========================================================
 import { kunciTanggal, sudahLewat } from "./bantu.js";
@@ -21,50 +21,50 @@ export const PERIODE = {
 // Belum pernah memilih = mingguan
 export const bacaPeriode = (nilai) => Object.hasOwn(PERIODE, nilai) ? nilai : "mingguan";
 
+// Hari, minggu, bulan, atau tahun yang memuat tanggal itu: { mulai, sampai }. geser = -1 berarti satu periode sebelumnya.
+export function rentangPeriode(jenis, tanggal, geser = 0) {
+  const t = tanggal.getFullYear(), b = tanggal.getMonth(), h = tanggal.getDate();
+  const hari = (tahun, bulan, tgl) => kunciTanggal(new Date(tahun, bulan, tgl));
+  const [mulai, sampai] = {
+    harian: () => [hari(t, b, h + geser), hari(t, b, h + geser)],
+    mingguan: () => [awalMinggu(tanggal, geser), kunciTanggal(new Date(new Date(awalMinggu(tanggal, geser + 1) + "T00:00:00") - 1))],
+    bulanan: () => [hari(t, b + geser, 1), hari(t, b + geser + 1, 0)],   // tanggal 0 = hari terakhir bulan sebelumnya
+    tahunan: () => [hari(t + geser, 0, 1), hari(t + geser, 11, 31)]
+  }[jenis]();
+  return { mulai, sampai };
+}
+
 // Periode yang sedang berjalan beserta uang keluarnya: { mulai, sampai, keluar }
 export function belanjaPeriode(jenis, transaksi, sekarang) {
-  const t = sekarang.getFullYear(), b = sekarang.getMonth();
-  const hari = (tahun, bulan, tanggal) => kunciTanggal(new Date(tahun, bulan, tanggal));
-  const senin = new Date(awalMinggu(sekarang) + "T00:00:00");
-  const [mulai, sampai] = {
-    harian: () => [kunciTanggal(sekarang), kunciTanggal(sekarang)],
-    mingguan: () => [kunciTanggal(senin), hari(senin.getFullYear(), senin.getMonth(), senin.getDate() + 6)],
-    bulanan: () => [hari(t, b, 1), hari(t, b + 1, 0)],   // tanggal 0 = hari terakhir bulan sebelumnya
-    tahunan: () => [hari(t, 0, 1), hari(t, 11, 31)]
-  }[jenis]();
+  const { mulai, sampai } = rentangPeriode(jenis, sekarang);
   const keluar = transaksi
     .filter((x) => x.jenis === "keluar" && !x.saldoAwal && x.tanggal >= mulai && x.tanggal <= sampai)
     .reduce((jumlah, x) => jumlah + x.jumlah, 0);
   return { mulai, sampai, keluar };
 }
 
-// Ringkasan beberapa minggu terakhir, yang terlama lebih dulu. Minggu ini ada di paling akhir.
-// tugas.waktuSelesai = Date atau null
-export function ringkasMinggu(tugas, transaksi, sekarang, jumlahMinggu) {
-  const daftar = [];
-  for (let i = jumlahMinggu - 1; i >= 0; i--) {
-    const mulai = awalMinggu(sekarang, -i);
-    const senin = new Date(mulai + "T00:00:00");
-    const sampai = kunciTanggal(new Date(senin.getFullYear(), senin.getMonth(), senin.getDate() + 6));
-    daftar.push({ mulai: mulai, sampai: sampai, selesai: 0, terlambat: 0, masuk: 0, keluar: 0 });
-  }
+// Ringkasan beberapa periode terakhir, yang terlama lebih dulu. Periode yang sedang berjalan ada di paling akhir.
+// jenis = salah satu PERIODE, tugas.waktuSelesai = Date atau null
+export function ringkasPeriode(jenis, tugas, transaksi, sekarang, jumlah) {
+  const daftar = Array.from({ length: jumlah }, (_, i) =>
+    ({ ...rentangPeriode(jenis, sekarang, i - jumlah + 1), selesai: 0, terlambat: 0, masuk: 0, keluar: 0 }));
   const cari = (tanggal) => daftar.find((m) => tanggal >= m.mulai && tanggal <= m.sampai);
 
   tugas.filter((t) => !t.dihapus).forEach((t) => {
     if (t.selesai && t.waktuSelesai) {
-      const minggu = cari(kunciTanggal(t.waktuSelesai));
-      if (minggu) minggu.selesai++;
+      const periode = cari(kunciTanggal(t.waktuSelesai));
+      if (periode) periode.selesai++;
     }
-    // Terlambat dihitung di minggu deadline-nya: belum selesai, atau selesainya sesudah deadline
+    // Terlambat dihitung di periode deadline-nya: belum selesai, atau selesainya sesudah deadline
     const diperiksa = t.selesai ? t.waktuSelesai : sekarang;
-    const minggu = t.deadline ? cari(t.deadline) : undefined;
-    if (minggu && diperiksa && sudahLewat(t, diperiksa)) minggu.terlambat++;
+    const periode = t.deadline ? cari(t.deadline) : undefined;
+    if (periode && diperiksa && sudahLewat(t, diperiksa)) periode.terlambat++;
   });
 
   // Pindah kantong dan saldo awal bukan pemasukan / pengeluaran
   transaksi.filter((t) => t.jenis !== "pindah" && !t.saldoAwal).forEach((t) => {
-    const minggu = cari(t.tanggal);
-    if (minggu) minggu[t.jenis] += t.jumlah;
+    const periode = cari(t.tanggal);
+    if (periode) periode[t.jenis] += t.jumlah;
   });
   return daftar;
 }

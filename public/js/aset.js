@@ -92,9 +92,9 @@ export function hitungKekayaan(kantong, aset, harga) {
   return { uang, nilaiAset, total: uang + nilaiAset, aset: milik, lengkap: milik.every((a) => a.nilai !== null) };
 }
 
-// Total kekayaan di akhir tiap minggu, dihitung mundur dari total sekarang.
+// Total kekayaan di akhir tiap periode, dihitung mundur dari total sekarang.
 // Harga aset masa lalu tidak disimpan, jadi yang dipakai harga sekarang.
-export function totalPerMinggu(daftar, totalSekarang, transaksi, idKantong, harga) {
+export function totalPerPeriode(daftar, totalSekarang, transaksi, idKantong, harga) {
   const perubahan = (t) => {
     let jumlah = Object.entries(pengaruh(t)).reduce((n, [id, x]) => n + (idKantong.includes(id) ? x : 0), 0);
     const a = pengaruhAset(t);

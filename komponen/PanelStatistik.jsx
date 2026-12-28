@@ -1,27 +1,35 @@
-// Panel Statistik (dashboard.html#statistik): ringkasan satu minggu dan grafik beberapa minggu terakhir.
+// Panel Statistik (dashboard.html#statistik): ringkasan satu hari, minggu, bulan, atau tahun, dan grafik beberapa periode terakhir.
 // Datanya dari public/js/data-statistik.js, hitungannya di public/js/minggu.js dan aset.js.
 import { useEffect, useState } from "react";
 import { formatTanggal, kunciTanggal } from "../public/js/bantu.js";
-import { hitungKekayaan, hitungLevel, perkiraanHari, selisihUang, totalPerMinggu } from "../public/js/aset.js";
-import { awalMinggu, ringkasMinggu } from "../public/js/minggu.js";
+import { hitungKekayaan, hitungLevel, perkiraanHari, selisihUang, totalPerPeriode } from "../public/js/aset.js";
+import { PERIODE, ringkasPeriode } from "../public/js/minggu.js";
 
-const JUMLAH_MINGGU = 6;
+// jumlah = banyaknya kolom di grafik
+const RENTANG = {
+  harian: { teks: "Harian", jumlah: 7 },
+  mingguan: { teks: "Mingguan", jumlah: 6 },
+  bulanan: { teks: "Bulanan", jumlah: 6 },
+  tahunan: { teks: "Tahunan", jumlah: 5 }
+};
 const KOSONG = { selesai: 0, terlambat: 0, masuk: 0, keluar: 0 };
 
 export default function PanelStatistik() {
   const data = usePotret();
+  const [jenis, setJenis] = useState("mingguan");
   const [pilihan, setPilihan] = useState({ mulai: null, hari: null });
+  const { per } = PERIODE[jenis];   // "hari", "minggu", "bulan", atau "tahun"
 
   const siap = data !== null;
   const rupiah = siap ? data.rupiah : (jumlah) => "Rp" + jumlah;
-  const { daftar, kekayaan } = siap ? hitung(data) : { daftar: [], kekayaan: null };
-  // Pilihan kembali ke minggu ini setelah berganti hari
+  const { daftar, kekayaan } = siap ? hitung(data, jenis) : { daftar: [], kekayaan: null };
+  // Pilihan kembali ke periode yang berjalan setelah berganti hari
   const dicari = daftar.findIndex((m) => m.mulai === pilihan.mulai && data.hariIni === pilihan.hari);
-  const nomor = dicari === -1 ? daftar.findIndex((m) => m.mulai === awalMinggu(new Date())) : dicari;
-  const minggu = daftar[nomor] || KOSONG;
-  const sebelumnya = daftar[nomor - 1];   // undefined untuk minggu paling lama
+  const nomor = dicari === -1 ? daftar.length - 1 : dicari;
+  const periode = daftar[nomor] || KOSONG;
+  const sebelumnya = daftar[nomor - 1];   // undefined untuk periode paling lama
   const banding = (jenis, format) => sebelumnya ? "Sebelumnya " + format(sebelumnya[jenis]) : "";
-  const grafik = { daftar, dipilih: minggu.mulai, saatPilih: (mulai) => setPilihan({ mulai, hari: data.hariIni }) };
+  const grafik = { daftar, rentang: jenis, dipilih: periode.mulai, saatPilih: (mulai) => setPilihan({ mulai, hari: data.hariIni }) };
 
   // "hidden", tombol sensor, dan pita offline diatur panel.js, sensor.js, dan umum.js
   return (
@@ -29,19 +37,25 @@ export default function PanelStatistik() {
       <section className="hero">
         <div className="hero-teks">
           <div className="baris-total">
-            <h1 id="namaMinggu">{siap ? namaMinggu(daftar, nomor) : "Minggu ini"}</h1>
+            <h1 id="namaMinggu">{siap ? namaPeriode(jenis, daftar, nomor) : "Minggu ini"}</h1>
             <button type="button" className="btn-tema btn-sensor" aria-label="Sembunyikan nominal" aria-pressed="false" suppressHydrationWarning><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /><path className="coret" d="M4 4l16 16" /></svg></button>
           </div>
-          <p id="rentangMinggu">{siap ? rentang(minggu) : ""}</p>
+          <p id="rentangMinggu">{siap ? rentang(jenis, periode) : ""}</p>
         </div>
       </section>
 
-      <section aria-label="Ringkasan minggu" aria-live="polite">
+      <div className="pilih-tampilan pilih-rentang" role="group" aria-label="Rentang statistik" style={{ "--pilihan": Object.keys(RENTANG).indexOf(jenis) }}>
+        {Object.entries(RENTANG).map(([nama, { teks }]) => (
+          <button key={nama} type="button" data-rentang={nama} aria-pressed={nama === jenis} onClick={() => { setJenis(nama); setPilihan({ mulai: null, hari: null }); }}>{teks}</button>
+        ))}
+      </div>
+
+      <section aria-label={"Ringkasan " + per} aria-live="polite">
         <dl className="stats stats-minggu">
-          <Angka id="selesai" judul="Tugas selesai" isi={String(minggu.selesai)} banding={banding("selesai", String)} />
-          <Angka id="terlambat" judul="Terlambat" isi={String(minggu.terlambat)} banding={banding("terlambat", String)} />
-          <Angka id="masuk" judul="Uang masuk" isi={rupiah(minggu.masuk)} banding={banding("masuk", rupiah)} />
-          <Angka id="keluar" judul="Uang keluar" isi={rupiah(minggu.keluar)} banding={banding("keluar", rupiah)} />
+          <Angka id="selesai" judul="Tugas selesai" isi={String(periode.selesai)} banding={banding("selesai", String)} />
+          <Angka id="terlambat" judul="Terlambat" isi={String(periode.terlambat)} banding={banding("terlambat", String)} />
+          <Angka id="masuk" judul="Uang masuk" isi={rupiah(periode.masuk)} banding={banding("masuk", rupiah)} />
+          <Angka id="keluar" judul="Uang keluar" isi={rupiah(periode.keluar)} banding={banding("keluar", rupiah)} />
         </dl>
       </section>
       <p className="pita-offline tersembunyi" role="status" suppressHydrationWarning>Sedang offline. Data terakhir bisa dilihat, tapi belum bisa diubah.</p>
@@ -49,18 +63,18 @@ export default function PanelStatistik() {
       <div className="grid-statistik">
         <section className="card">
           <h2>Tugas selesai</h2>
-          <p className="grafik-info">Per minggu. Ketuk satu minggu untuk melihat angkanya di atas.</p>
+          <p className="grafik-info">Per {per}. Ketuk satu {per} untuk melihat angkanya di atas.</p>
           <Grafik id="grafikTugas" jenis={["selesai"]} format={String} angka={String} {...grafik} />
         </section>
         <section className="card">
           <h2>Uang masuk dan keluar</h2>
           {/* Angkanya diulang di sini, karena di HP ringkasannya jauh di atas grafik */}
-          <p className="grafik-info"><span className="legenda batang-masuk" /> Masuk <b id="legendaMasuk">{siap && rupiah(minggu.masuk)}</b> <span className="legenda batang-keluar" /> Keluar <b id="legendaKeluar">{siap && rupiah(minggu.keluar)}</b></p>
+          <p className="grafik-info"><span className="legenda batang-masuk" /> Masuk <b id="legendaMasuk">{siap && rupiah(periode.masuk)}</b> <span className="legenda batang-keluar" /> Keluar <b id="legendaKeluar">{siap && rupiah(periode.keluar)}</b></p>
           <Grafik id="grafikUang" jenis={["masuk", "keluar"]} format={rupiah} {...grafik} />
         </section>
         <section className="card">
           <h2>Total kekayaan</h2>
-          <p className="grafik-info" id="infoKekayaan">{siap && infoKekayaan(kekayaan)}</p>
+          <p className="grafik-info" id="infoKekayaan">{siap && infoKekayaan(kekayaan, per)}</p>
           <Grafik id="grafikKekayaan" jenis={["total"]} format={rupiah} angka={(n) => data.disensor ? "" : ringkasAngka(n)} {...grafik} />
           <p className="grafik-info info-laju" id="infoLaju">{siap && kalimatLaju(kekayaan, data)}</p>
         </section>
@@ -71,10 +85,10 @@ export default function PanelStatistik() {
         <summary>Lihat semua angka</summary>
         <div className="tabel-geser" tabIndex={0} role="region" aria-label="Tabel semua angka">
           <table>
-            <thead><tr><th scope="col">Minggu</th><th scope="col">Selesai</th><th scope="col">Terlambat</th><th scope="col">Masuk</th><th scope="col">Keluar</th></tr></thead>
+            <thead><tr><th scope="col">{per[0].toUpperCase() + per.slice(1)}</th><th scope="col">Selesai</th><th scope="col">Terlambat</th><th scope="col">Masuk</th><th scope="col">Keluar</th></tr></thead>
             <tbody id="isiTabel">
               {[...daftar].reverse().map((m) => (
-                <tr key={m.mulai}><th scope="row">{rentang(m)}</th><td>{m.selesai}</td><td>{m.terlambat}</td><td>{rupiah(m.masuk)}</td><td>{rupiah(m.keluar)}</td></tr>
+                <tr key={m.mulai}><th scope="row">{rentang(jenis, m)}</th><td>{m.selesai}</td><td>{m.terlambat}</td><td>{rupiah(m.masuk)}</td><td>{rupiah(m.keluar)}</td></tr>
               ))}
             </tbody>
           </table>
@@ -106,21 +120,21 @@ function Angka({ id, judul, isi, banding }) {
   return <div className="stat"><dt>{judul}</dt><dd id={id}>{isi}</dd><dd id={id + "Banding"} className="banding">{banding}</dd></div>;
 }
 
-// Satu kolom per minggu, satu batang per jenis. Tinggi batang dibandingkan dengan angka terbesar.
+// Satu kolom per periode, satu batang per jenis. Tinggi batang dibandingkan dengan angka terbesar.
 // angka (opsional) = tulisan di atas batang, hanya muat jika batangnya satu
-function Grafik({ id, daftar, jenis, format, angka, dipilih, saatPilih }) {
+function Grafik({ id, daftar, rentang: periode, jenis, format, angka, dipilih, saatPilih }) {
   const terbesar = Math.max(1, ...daftar.flatMap((m) => jenis.map((j) => m[j])));
   return (
-    <div id={id} className="grafik">
+    <div id={id} className="grafik" style={{ "--kolom-grafik": daftar.length || 6 }}>
       {daftar.map((m, nomor) => {
-        const isi = rentang(m) + ": " + jenis.map((j) => j + " " + format(m[j])).join(", ");
+        const isi = rentang(periode, m) + ": " + jenis.map((j) => j + " " + format(m[j])).join(", ");
         return (
           <button key={m.mulai} type="button" className="grafik-minggu" data-minggu={m.mulai} title={isi}
-            aria-label={namaMinggu(daftar, nomor) + ", " + isi} aria-pressed={m.mulai === dipilih} onClick={() => saatPilih(m.mulai)}>
+            aria-label={namaPeriode(periode, daftar, nomor) + ", " + isi} aria-pressed={m.mulai === dipilih} onClick={() => saatPilih(m.mulai)}>
             <span className="grafik-batang">
               {jenis.map((j) => <span key={j} className={"batang batang-" + j} style={{ height: (Math.max(m[j], 0) / terbesar) * 100 + "%" }} data-angka={angka?.(m[j])} />)}
             </span>
-            <span className="grafik-tanggal">{tanggalPendek(m.mulai)}</span>
+            <span className="grafik-tanggal">{labelKolom(periode, m.mulai)}</span>
           </button>
         );
       })}
@@ -152,16 +166,16 @@ function IsiKekayaan({ kantong, aset, rupiah, siap }) {
 }
 
 // ---------------- Hitungan & tulisan ----------------
-function hitung({ tugas, transaksi, kantong, aset, harga }) {
-  const minggu = ringkasMinggu(tugas, transaksi, new Date(), JUMLAH_MINGGU);
+function hitung({ tugas, transaksi, kantong, aset, harga }, jenis) {
+  const daftar = ringkasPeriode(jenis, tugas, transaksi, new Date(), RENTANG[jenis].jumlah);
   const kekayaan = hitungKekayaan(kantong, aset, harga);
-  const total = totalPerMinggu(minggu, kekayaan.total, transaksi, kantong.map((k) => k.id), harga);
-  return { daftar: minggu.map((m, nomor) => ({ ...m, total: total[nomor] })), kekayaan };
+  const total = totalPerPeriode(daftar, kekayaan.total, transaksi, kantong.map((k) => k.id), harga);
+  return { daftar: daftar.map((m, nomor) => ({ ...m, total: total[nomor] })), kekayaan };
 }
 
-function infoKekayaan(kekayaan) {
+function infoKekayaan(kekayaan, per) {
   if (!kekayaan.lengkap) return "Harga aset belum termuat, jadi nilainya belum ikut dihitung.";
-  return "Akhir tiap minggu." + (kekayaan.aset.length > 0 ? " Nilai aset memakai harga sekarang." : "");
+  return "Akhir tiap " + per + "." + (kekayaan.aset.length > 0 ? " Nilai aset memakai harga sekarang." : "");
 }
 
 // Uang yang bertambah 30 hari terakhir, dan kapan level berikutnya tercapai dengan laju itu
@@ -181,18 +195,34 @@ function hariLalu(jumlah) {
   return kunciTanggal(new Date(d.getFullYear(), d.getMonth(), d.getDate() - jumlah));
 }
 
-function namaMinggu(daftar, nomor) {
+function namaPeriode(jenis, daftar, nomor) {
+  const { per, ini } = PERIODE[jenis];
   const lalu = daftar.length - 1 - nomor;
-  return lalu === 0 ? "Minggu ini" : lalu === 1 ? "Minggu lalu" : lalu + " minggu lalu";
+  if (lalu > 1) return lalu + " " + per + " lalu";
+  if (lalu === 1) return jenis === "harian" ? "Kemarin" : per[0].toUpperCase() + per.slice(1) + " lalu";
+  return ini[0].toUpperCase() + ini.slice(1);
+}
+
+function tulisTanggal(tanggal, pilihan) {
+  return new Date(tanggal + "T00:00:00").toLocaleDateString("id-ID", pilihan);
 }
 
 // "2026-12-21" → "21 Des"
-function tanggalPendek(tanggal) {
-  return new Date(tanggal + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+const tanggalPendek = (tanggal) => tulisTanggal(tanggal, { day: "numeric", month: "short" });
+
+// "Senin, 21 Desember" | "21 Des – 27 Des" | "Desember 2026" | "2026"
+function rentang(jenis, { mulai, sampai }) {
+  if (jenis === "harian") return tulisTanggal(mulai, { weekday: "long", day: "numeric", month: "long" });
+  if (jenis === "bulanan") return tulisTanggal(mulai, { month: "long", year: "numeric" });
+  if (jenis === "tahunan") return mulai.slice(0, 4);
+  return tanggalPendek(mulai) + " – " + tanggalPendek(sampai);
 }
 
-function rentang(minggu) {
-  return tanggalPendek(minggu.mulai) + " – " + tanggalPendek(minggu.sampai);
+// Tulisan di bawah batang, harus muat di kolom HP yang sempit: "Sen" | "21 Des" | "Des" | "2026"
+function labelKolom(jenis, mulai) {
+  if (jenis === "harian") return tulisTanggal(mulai, { weekday: "short" });
+  if (jenis === "bulanan") return tulisTanggal(mulai, { month: "short" });
+  return jenis === "tahunan" ? mulai.slice(0, 4) : tanggalPendek(mulai);
 }
 
 // 1495000 → "1,5 jt", supaya muat di atas batang

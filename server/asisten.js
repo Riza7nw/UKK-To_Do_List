@@ -373,7 +373,7 @@ const PANDUAN = `- Menu ada tiga: Tugas, Keuangan, Statistik. Tombol + menambah 
 - Mencari berita dan harga terkini di internet: tanya saja ke asisten, misalnya "kenapa bitcoin turun". Jawabannya disertai tautan sumber yang bisa diketuk
 - Tombol mata menutupi semua nominal uang
 - Tema terang, gelap, atau otomatis: tombol tema di pojok kanan atas, atau bilang ke asisten
-- Statistik: tugas selesai, uang masuk dan keluar, serta kekayaan per minggu
+- Statistik: tugas selesai, terlambat, uang masuk dan keluar, serta kekayaan. Pilih Harian, Mingguan, Bulanan, atau Tahunan di atas, lalu ketuk satu batang grafik untuk melihat angkanya
 - Asisten (tombol bintang): cerita atau bicara lewat 🎤, lalu langsung dikerjakan dan bisa dibatalkan. Asisten bisa mencatat, mengedit, dan menghapus tugas atau catatan uang, mengatur kantong, mencatat beli dan jual aset, mengatur batas belanja, tema, penutup nominal, pengingat, mode fokus, membuka halaman, dan keluar dari akun. Banyak data sekaligus juga bisa, misalnya "hapus semua tugas yang sudah selesai" atau "kosongkan sampah". Batasnya ${BATAS_PENGGUNA} pesan sehari
 - Membatalkan respons asisten: selama asisten berpikir atau menulis jawaban, tombol kirim berubah menjadi kotak ■. Ketuk untuk menghentikannya, lalu pesannya kembali ke kotak tulis supaya bisa diperbaiki. Berlaku juga saat mengisi form dari satu kalimat
 - Suara asisten: tombol pengeras suara di atas chat membuat asisten membacakan jawabannya

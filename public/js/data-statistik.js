@@ -10,10 +10,10 @@ import { hargaTerakhir, muatHarga, saatHargaBerubah } from "./harga.js";
 import { koleksiUang } from "./dompet.js";
 import { rupiahLayar, sedangDisensor, siapkanSensor } from "./sensor.js";
 import { bukaHalaman, tampilkanToast } from "./umum.js";
-import { doc, onSnapshot, query, where } from "./basisdata.js";
+import { doc, onSnapshot } from "./basisdata.js";
 
 let tugas = [];
-let transaksi = [];      // sejak 60 hari lalu, cukup untuk 6 minggu dan laju 30 hari
+let transaksi = [];      // semuanya, karena statistik tahunan melihat beberapa tahun ke belakang
 let kantong = [];
 let aset;                // users/{uid}.aset
 let siap = false;        // tugas atau transaksi sudah termuat
@@ -62,9 +62,7 @@ bukaHalaman((user) => {
   }, gagalMuat);
   saatHargaBerubah(umumkan);
 
-  const d = new Date();
-  const sejak = kunciTanggal(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 60));
-  onSnapshot(query(koleksiUang(user.uid, "transaksi"), where("tanggal", ">=", sejak)), (snap) => {
+  onSnapshot(koleksiUang(user.uid, "transaksi"), (snap) => {
     transaksi = snap.docs.map((x) => x.data());
     siap = true;
     umumkan();

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DAFTAR_ASET, bacaHarga, bacaUnit, formatUnit, hitungKekayaan, hitungLevel, kodeAset, modalTerjual, nilaiUnit, pengaruhAset, perkiraanHari, selisihUang, susunAset, totalPerMinggu } from "../public/js/aset.js";
+import { DAFTAR_ASET, bacaHarga, bacaUnit, formatUnit, hitungKekayaan, hitungLevel, kodeAset, modalTerjual, nilaiUnit, pengaruhAset, perkiraanHari, selisihUang, susunAset, totalPerPeriode } from "../public/js/aset.js";
 import { KODE_ASET } from "../server/asisten.js";
-import { ringkasMinggu } from "../public/js/minggu.js";
+import { ringkasPeriode } from "../public/js/minggu.js";
 import { ringkasBulan } from "../public/js/uang.js";
 
 const beli = { jenis: "pindah", kantong: "a", keKantong: "aset:BTC", jumlah: 900, unit: 1e8, tanggal: "2026-12-22" };
@@ -48,14 +48,14 @@ test("kekayaan = kantong + aset, dan ketahuan jika harganya belum ada", () => {
 test("beli dan jual aset bukan belanja: tidak masuk ringkasan bulan dan batas mingguan", () => {
   const punya = { jenis: "masuk", kantong: "aset:BTC", jumlah: 5, unit: 1, saldoAwal: true, tanggal: "2026-12-22" };
   assert.deepEqual(ringkasBulan([beli, jual, punya], "2026-12"), { masuk: 0, keluar: 0 });
-  assert.equal(ringkasMinggu([], [beli, jual, punya], new Date(2026, 11, 24), 1)[0].keluar, 0);
+  assert.equal(ringkasPeriode("mingguan", [], [beli, jual, punya], new Date(2026, 11, 24), 1)[0].keluar, 0);
 });
 
 test("total per minggu dihitung mundur, kantong yang sudah dihapus dilewati", () => {
   const daftar = [{ sampai: "2026-12-13" }, { sampai: "2026-12-20" }, { sampai: "2026-12-27" }];
   const t = [{ jenis: "masuk", kantong: "a", jumlah: 100, tanggal: "2026-12-15" }, { jenis: "keluar", kantong: "hilang", jumlah: 9, tanggal: "2026-12-22" }, beli];
   // sekarang: kantong 200 + 1 BTC seharga 1000. Sebelum beli: 1100. Sebelum masuk 100: 1000.
-  assert.deepEqual(totalPerMinggu(daftar, 1200, t, ["a"], { BTC: 1000 }), [1000, 1100, 1200]);
+  assert.deepEqual(totalPerPeriode(daftar, 1200, t, ["a"], { BTC: 1000 }), [1000, 1100, 1200]);
 });
 
 test("level mengikuti total sekarang", () => {

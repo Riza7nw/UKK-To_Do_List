@@ -1148,6 +1148,7 @@ option {
 .auth-card,
 .card,
 .stats,
+.pilih-tampilan.pilih-rentang,
 .menu,
 .pasang,
 .btn-tema,
@@ -3060,11 +3061,15 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
 
 
 /* =========================================================
-   13d. STATISTIK MINGGUAN (statistik.html)
+   13d. STATISTIK (statistik.html)
    Warna batang dipilih supaya tetap terbedakan oleh orang buta warna.
    ========================================================= */
 :root                    { --batang-masuk: #0f7a53; --batang-keluar: #cf7a1c; }
 :root[data-tema="gelap"] { --batang-masuk: #148a5f; --batang-keluar: #c98500; }
+
+.pilih-rentang         { grid-template-columns: repeat(4, 1fr); max-width: 440px; margin-bottom: 14px; }
+.pilih-rentang::before { width: calc((100% - 6px) / 4); background: var(--tinta-muda); box-shadow: none; }
+.pilih-rentang button  { min-height: 44px; padding-inline: 4px; }
 
 .stats-minggu dd         { font-size: 1.45rem; }
 .stats-minggu dd.banding { color: var(--teks-pudar); font-size: var(--ukuran-xs); font-weight: var(--tebal-biasa); letter-spacing: 0; }
@@ -3074,7 +3079,7 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
 .legenda        { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 10px; border-radius: 3px; }
 .legenda:first-child { margin-left: 0; }
 
-.grafik { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.grafik { display: grid; grid-template-columns: repeat(var(--kolom-grafik, 6), minmax(0, 1fr)); gap: 4px; }
 .grafik-minggu {
   padding: 24px 0 6px;
   border: 0;
