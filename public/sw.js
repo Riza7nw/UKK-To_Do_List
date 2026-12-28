@@ -8,7 +8,7 @@ const SIMPANAN = "tugasku-1";
 const HALAMAN = ["index.html", "register.html", "dashboard.html"];
 const FILE_APLIKASI = [
   ...HALAMAN, "keuangan.html", "statistik.html", "css/style.css",
-  "js/tema.js", "js/latar.js", "js/pasang.js", "js/akun.js", "js/basisdata.js", "js/kolom.js", "js/auth.js", "js/sambutan.js",
+  "js/tema.js", "js/latar.js", "js/pasang.js", "js/akun.js", "js/basisdata.js", "js/kolom.js", "js/siaran.js", "js/auth.js", "js/sambutan.js",
   "js/panel.js", "js/app.js", "js/penghubung.js", "js/bantu.js", "js/libur.js", "js/ulang.js", "js/ringkasan.js", "js/pengingat.js", "js/kunci-notifikasi.js",
   "js/umum.js", "js/uang.js", "js/sensor.js", "js/dompet.js", "js/utang.js", "js/kategori.js", "js/tujuan.js", "js/keuangan.js", "js/kekayaan.js", "js/aset.js", "js/harga.js", "js/asisten.js", "js/obrolan.js", "js/percakapan.js", "js/lampiran.js", "js/simpan-lampiran.js", "js/suara.js", "js/pengaturan-obrolan.js", "js/minggu.js", "js/fokus.js", "js/dering.js", "js/data-statistik.js",
   "pustaka/0197519f37/firebase-app.js", "pustaka/0197519f37/firebase-auth.js",

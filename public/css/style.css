@@ -2975,6 +2975,14 @@ body:not([data-panel="keuangan"]) #btnBukaCatat, [data-panel="keuangan"] #btnTam
 .aset-rincian .aksi { display: flex; justify-content: flex-start; gap: 4px; margin: 4px 0 0 -8px; }
 .aset small.tempo { display: block; }
 
+/* perubahan dari perangkat lain sedang dimuat, lihat muatDariLain() di basisdata.js */
+body::after {
+  content: "Menyinkronkan…"; position: fixed; top: calc(var(--aman-atas) + 78px); left: 50%; z-index: 95;
+  padding: 7px 14px; border-radius: var(--radius-pil); background: var(--tinta); color: var(--teks-tombol); font-size: var(--ukuran-sm); font-weight: var(--tebal);
+  opacity: 0; visibility: hidden; transform: translate(-50%, -12px); transition: opacity .25s, transform .25s, visibility .25s; pointer-events: none;
+}
+body.sinkron::after { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+
 /* tujuan tabungan: cincin kemajuan */
 .cincin        { flex: none; width: 52px; height: 52px; }
 .cincin circle { fill: none; stroke: var(--panel-fokus); stroke-width: 5; }

@@ -5,10 +5,12 @@
 //   .../kategori → kategori, .../tujuan → tujuan,
 //   .../obrolan → obrolan (isi percakapannya, kolom pesan, baru diambil getDoc saat dibuka)
 // Semua baris milik pengguna dimuat ke perangkat. Perubahan langsung tampil, lalu dikirim ke server.
+// Perubahan dari perangkat lain diberitahukan lewat siaran.js, lalu datanya dimuat ulang.
 // Tanpa internet data terakhir masih bisa dilihat, tetapi tidak bisa diubah.
 // =========================================================
 import { auth } from "./akun.js";
 import { ALAMAT, KUNCI, keKolom, keNama } from "./kolom.js";
+import { dengarkanSiaran } from "./siaran.js";
 
 export { auth };
 export const db = {};
@@ -20,7 +22,9 @@ const OBROLAN_DISALIN = 5;     // percakapan terbaru yang isinya bisa dibuka tan
 const WAKTU = ["created_at", "updated_at", "selesai_pada", "dihapus_pada"];
 const DIGABUNG = ["perangkat", "capaian_level"];   // kolom JSON di profil yang isinya ditambahkan, bukan diganti
 const SALINAN = "tugasku-data";
-const JEDA_PERIKSA = 15000;    // ms, seberapa cepat perubahan dari perangkat lain terlihat
+const JEDA_PERIKSA = 15000;    // ms, dipakai selama siarannya tidak tersambung
+const JEDA_CADANGAN = 60000;   // ms, selama tersambung, untuk siaran yang mungkin terlewat
+const JEDA_KABAR = 400;        // ms, tulisan "Menyinkronkan" hanya muncul jika memuatnya lebih lama dari ini
 const BATAS_JAWAB = 15000;
 const PER_HALAMAN = 1000;      // paling banyak baris per permintaan di Supabase
 
@@ -31,6 +35,10 @@ let menunggu = [];       // perubahan yang sudah tampil tetapi belum dijawab ser
 let antrean = Promise.resolve();
 let sedangMemuat = null;
 let selesaiMenulis = 0;  // naik setiap ada perubahan yang selesai
+let siaran = null;       // penghubung Supabase Realtime
+let sedangMenulis = 0;   // perubahan yang belum dijawab server. Siarannya bisa tiba lebih dulu daripada jawabannya
+let versiTerdengar = -1; // versi terbaru yang disiarkan server
+let terakhirDiperiksa = 0;
 let ditutup = false;
 const pendengar = [];
 
@@ -217,12 +225,14 @@ function muat() {
       dariServer = true;
       umumkan();
       simpanSalinan();
+      mulaiSiaran();
     } catch (err) {
       if (asli === null) pendengar.forEach((p) => p.gagal?.(err));
       throw err;
     } finally {
       sedangMemuat = null;
     }
+    susul();
   })();
   return sedangMemuat;
 }
@@ -231,15 +241,45 @@ function muat() {
 async function periksa() {
   if (ditutup || pendengar.length === 0 || menunggu.length > 0) return;
   if (!dariServer) return muat();
+  terakhirDiperiksa = Date.now();
   const [profil] = await minta("pengguna?select=versi&id=eq." + encodeURIComponent(auth.currentUser.uid));
-  if (profil && profil.versi > versi) await muat();
+  if (profil && profil.versi > versi) await muatDariLain();
 }
 
-// ponytail: ditanyakan berkala. Jika perlu seketika, pakai Supabase Realtime (butuh klaim "role" di token Firebase).
+// Memuat perubahan perangkat lain. Tulisannya di css: body.sinkron
+async function muatDariLain() {
+  const kabar = setTimeout(() => document.body?.classList.add("sinkron"), JEDA_KABAR);
+  try {
+    await muat();
+  } finally {
+    clearTimeout(kabar);
+    document.body?.classList.remove("sinkron");
+  }
+}
+
+function mulaiSiaran() {
+  if (siaran !== null || ditutup || !asli.profil?.kanal || !globalThis.WebSocket) return;
+  siaran = dengarkanSiaran(asli.profil.kanal, (nomor) => {
+    versiTerdengar = Math.max(versiTerdengar, nomor);
+    susul();
+  }, periksaDiam);
+}
+
+// Ada versi yang lebih baru dan tidak sedang sibuk? Jika sibuk, dipanggil lagi setelah selesai.
+function susul() {
+  if (versiTerdengar > versi && dariServer && sedangMenulis === 0 && sedangMemuat === null && !ditutup && !document.hidden && navigator.onLine) {
+    muatDariLain().catch(() => {});
+  }
+}
+
 const periksaDiam = () => { if (!document.hidden && navigator.onLine) periksa().catch(() => {}); };
-setInterval(periksaDiam, JEDA_PERIKSA);
-document.addEventListener("visibilitychange", periksaDiam);
-window.addEventListener("online", periksaDiam);
+const bangun = () => {
+  if (!document.hidden && navigator.onLine) siaran?.sambung();
+  periksaDiam();
+};
+setInterval(() => { if (!siaran?.siap() || Date.now() - terakhirDiperiksa >= JEDA_CADANGAN) periksaDiam(); }, JEDA_PERIKSA);
+document.addEventListener("visibilitychange", bangun);
+window.addEventListener("online", bangun);
 
 // ---------------- Menyimpan ----------------
 // Perubahan dikirim satu per satu sesuai urutannya. Jika ditolak, tampilannya kembali seperti semula.
@@ -260,17 +300,21 @@ function kirim(daftar) {
 }
 
 function berurutan(jalankan, berhasil, gagal = () => {}) {
+  sedangMenulis++;
   const janji = antrean.then(async () => {
     try {
       const jawaban = await jalankan();
       selesaiMenulis++;
+      sedangMenulis--;
       const versiBaru = berhasil(jawaban);
       if (versiBaru === versi + 1) versi = versiBaru;
       else if (versiBaru > versi && dariServer) muat().catch(() => {});   // perangkat lain juga baru mengubah sesuatu
       simpanSalinan();
+      susul();
       return jawaban;
     } catch (err) {
       selesaiMenulis++;
+      sedangMenulis--;
       gagal();
       if (dariServer) muat().catch(() => {});   // jawabannya bisa hilang di jalan padahal sudah tersimpan
       throw err;
@@ -385,6 +429,7 @@ function hapusSalinan() {
 export async function hapusSalinanLokal() {
   await Promise.race([antrean, new Promise((lanjut) => setTimeout(lanjut, 3000))]);
   ditutup = true;
+  siaran?.tutup();
   hapusSalinan();
   indexedDB.databases?.().then((semua) => semua.filter((d) => d.name?.startsWith("firestore/")).forEach((d) => indexedDB.deleteDatabase(d.name))).catch(() => {});   // sisa versi lama
 }

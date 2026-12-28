@@ -43,7 +43,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 - **Pengingat deadline** — notifikasi setiap pagi (sekitar 06.00 WIB), walau aplikasinya ditutup.
 - **Konfirmasi hapus** — jendela Batal / Konfirmasi sebelum tugas dihapus.
 - **Latar mengikuti waktu** — pagi, siang, sore, dan malam sesuai jam perangkat, atau dikunci terang / gelap.
-- **Realtime** — perubahan data langsung tampil tanpa refresh.
+- **Realtime** — perubahan data langsung tampil tanpa refresh, juga di perangkat lain yang sedang terbuka.
 - **Responsif** — nyaman dipakai di HP maupun laptop.
 
 ## Memasang di HP
@@ -82,6 +82,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── public/js/sambutan.js → pop-up sambutan untuk pengguna baru
 ├── public/js/basisdata.js → koneksi ke database: membaca, menyimpan, dan salinan untuk dilihat tanpa internet
 ├── public/js/kolom.js → alamat database dan nama kolomnya
+├── public/js/siaran.js → mendengarkan perubahan dari perangkat lain (Supabase Realtime)
 ├── server/basisdata.js → koneksi database dari sisi server
 ├── server/pindahan.js → menyalin data lama dari Firestore ke Supabase
 ├── public/js/auth.js → logika login & daftar
@@ -115,7 +116,10 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── manifest.webmanifest → nama, warna, dan ikon aplikasi
 ├── ikon/             → ikon aplikasi
 ├── supabase/001_awal.sql → tabel, fungsi, dan aturan keamanan database
-└── supabase/002_obrolan.sql → tabel riwayat percakapan asisten
+├── supabase/002_obrolan.sql → tabel riwayat percakapan asisten
+├── supabase/003_utang.sql → tabel utang piutang
+├── supabase/004_kategori_tujuan.sql → tabel kategori uang dan tujuan tabungan
+└── supabase/005_siaran.sql → memberi tahu perangkat lain setiap ada perubahan
 ```
 
 ## Struktur Database (Supabase)
@@ -141,7 +145,7 @@ Keamanan dijaga oleh aturan di `supabase/001_awal.sql`: setiap pengguna hanya bi
    - **Authentication** → aktifkan **Email/Password** dan **Google**, lalu tambahkan alamat situsmu di Settings → Authorized domains.
    - **Project settings** → **Your apps** → tambahkan Web app, lalu salin `firebaseConfig` ke `public/js/akun.js`.
 3. **Siapkan Supabase** di [supabase.com](https://supabase.com):
-   - Buat project baru, lalu jalankan isi `supabase/001_awal.sql` dan `002_obrolan.sql` di **SQL Editor** (ganti `todolist-5d913` dengan Project ID Firebase-mu).
+   - Buat project baru, lalu jalankan isi semua file di folder `supabase/` sesuai urutan nomornya di **SQL Editor** (ganti `todolist-5d913` dengan Project ID Firebase-mu).
    - **Authentication** → **Third-Party Auth** → tambahkan Firebase dengan Project ID yang sama.
    - Salin alamat dan *publishable key* ke `public/js/kolom.js`. *Secret key* hanya untuk server: simpan di Vercel sebagai `SUPABASE_SECRET_KEY`.
 4. **Jalankan** dengan `npm install`, lalu `npm run dev`, dan buka http://localhost:3000.
