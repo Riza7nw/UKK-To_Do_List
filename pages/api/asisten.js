@@ -10,7 +10,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import {
   MAKS_PESAN, MAKS_UCAPAN, amankanLampiran, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, balasanSementara, banyakPembaruan, buangPikiran, catatPemakaian, obrolanJanggal, pakaiJatah, rapikanPercakapan,
-  PURA_PURA, mintaPanduan, mintaSaran, perluLengkap, susunPerintah, susunPerintahObrolan, susunPerintahUang
+  PURA_PURA, SEKARANG, mintaPanduan, mintaSaran, perluLengkap, susunPerintah, susunPerintahObrolan, susunPerintahUang
 } from "../../server/asisten.js";
 import { buatDb } from "../../server/basisdata.js";
 import { cariBerita, kataBerita, susunBahanBerita, susunPerintahBerita, tambahSumber } from "../../server/berita.js";
@@ -78,7 +78,7 @@ export default async function handler(req, res) {
 
 // Tanya AI lalu kirim jawabannya. Hasilnya { token, gagal }, dan res.end() dipanggil oleh pemanggilnya.
 // alir = jawabannya dikirim sedikit demi sedikit, satu objek JSON per baris:
-//   { potong } tambahan balasan, { ulang } balasan tadi diganti (dengan "mencari" jika beritanya sedang dicari), lalu { obrolan, sisa } atau { pesan } di akhir
+//   { potong } tambahan balasan, { ulang } balasan tadi diganti (dengan "mencari" jika beritanya sedang dicari, "berpikir" jika AI sedang menimbang), lalu { obrolan, sisa } atau { pesan } di akhir
 export async function jawab(res, { jenis, ucapan, waktu, sisa, kunci, data, alir, lampiran = [] }) {
   const pemutus = new AbortController();
   res.on("close", () => { if (!res.writableEnded) pemutus.abort(); });   // pengguna membatalkan: AI ikut berhenti, jadi tidak terus dibayar
@@ -92,7 +92,15 @@ export async function jawab(res, { jenis, ucapan, waktu, sisa, kunci, data, alir
   if (alir) {
     res.writeHead(200, { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" });
     let terkirim = "";
-    opsi.saatTeks = (teks) => opsi.saatBalasan(balasanSementara(teks));
+    let berpikir = false;
+    opsi.saatTeks = (teks) => {
+      if (!berpikir && /"pikir"\s*:\s*"[^"]/.test(teks)) {   // supaya pengguna tahu jawabannya sedang dihitung, bukan macet
+        berpikir = true;
+        kirim({ ulang: true, berpikir: true });
+        terkirim = "";
+      }
+      opsi.saatBalasan(balasanSementara(teks));
+    };
     opsi.saatMencari = () => {
       kirim({ ulang: true, mencari: true });
       terkirim = "";
@@ -171,29 +179,75 @@ export async function carikan(kunci, percakapan, waktu, hasil, opsi = {}) {
   return { balasan: tambahSumber(teks.replace(/\*\*|^#+ /gm, ""), temuan.berita), aksi };
 }
 
+// Tanpa ini AI kadang menulis pertimbangannya sebagai kalimat biasa, lalu harus ditanya ulang
+const INGATKAN_BENTUK = '\n\n(Balas hanya satu objek JSON, langsung diawali {. Pertimbanganmu ditulis di dalam "pikir", bukan di luar JSON.)';
+
 // opsi = { data: ringkasan tugas dan uang, sinyal: untuk membatalkan, saatTeks(teks sejauh ini), pemakaian: { token } }
 export async function tanyaAI(kunci, ucapan, waktu, jenis = "tugas", lengkap = jenis !== "obrolan" || perluLengkap(ucapan), opsi = {}) {
   const { data = "", lampiran = [] } = opsi;
   const adaLampiran = lampiran.length > 0;
   const perintah = KEMAMPUAN[jenis].perintah(waktu, lengkap, data !== "", undefined, adaLampiran);
-  const isi = (data === "" ? "" : "DATA PENGGUNA:\n" + data + "\n\n") + ucapan;
+  const isi = (data === "" ? "" : "DATA PENGGUNA:\n" + data + "\n\n") + ucapan + (jenis === "obrolan" ? INGATKAN_BENTUK : "");
   const teks = buangPikiran(await mintaTeks(kunci, {
     max_tokens: adaLampiran ? 12000 : jenis === "obrolan" ? 8000 : 2000,
     // Mengisi form dari satu kalimat tidak perlu berpikir lama. Obrolan perlu, dan paling lama untuk saran, hitungan, dan soal.
     output_config: { effort: jenis !== "obrolan" ? "low" : adaLampiran || mintaSaran(ucapan) ? "high" : "medium" },
-    system: perintah,
+    system: ingatkan(perintah),
     messages: [{ role: "user", content: adaLampiran ? [...lampiran, { type: "text", text: isi }] : isi }]
   }, opsi));
   if (!lengkap && !adaLampiran && mintaPanduan(teks)) return tanyaAI(kunci, ucapan, waktu, jenis, true, opsi);
   return KEMAMPUAN[jenis].baca(teks, waktu, ucapan);
 }
 
-function kiraToken({ system, messages: [{ content }] }) {
-  const bagian = typeof content === "string" ? [{ text: content }] : content;
-  return Math.round(bagian.reduce((n, b) => n + (b.text?.length ?? 20000), system.length) / 3.5);
+// Bagian perintah yang selalu sama ditandai supaya diingat AI selama beberapa menit
+function ingatkan(perintah) {
+  const batas = perintah.indexOf(SEKARANG);
+  if (batas < 0) return perintah;
+  return [{ type: "text", text: perintah.slice(0, batas), cache_control: { type: "ephemeral" } }, { type: "text", text: perintah.slice(batas) }];
 }
 
-async function mintaTeks(kunci, permintaan, { sinyal, saatTeks, pemakaian = { token: 0 } }) {
+function kiraToken({ system, messages: [{ content }] }) {
+  const bagian = typeof content === "string" ? [{ text: content }] : content;
+  return Math.round(bagian.reduce((n, b) => n + (b.text?.length ?? 20000), JSON.stringify(system).length) / 3.5);
+}
+
+// AI tidak menentu: biasanya mulai menjawab dalam 1 sampai 2 detik, tetapi kadang macet belasan detik, juga di tengah tulisan.
+// Jika diam terlalu lama, pertanyaan yang sama dikirim sekali lagi. Yang lebih dulu selesai dipakai, yang lain dihentikan.
+const TELAT = 3000;   // ms tanpa kata baru
+
+export function mintaTeks(kunci, permintaan, opsi, telat = TELAT, minta = mintaSekali) {
+  if (typeof permintaan.messages[0].content !== "string") return minta(kunci, permintaan, opsi);   // lampiran memang lama dibaca
+  const pemutus = new AbortController();
+  const sinyal = AbortSignal.any([opsi.sinyal, pemutus.signal].filter(Boolean));
+  return new Promise((selesai, batal) => {
+    let jam, berjalan = 0, cadangan = false, terpanjang = 0;
+    const akhiri = (cara, isi) => {
+      cara(isi);
+      clearTimeout(jam);
+      pemutus.abort();
+    };
+    const awasi = () => {
+      clearTimeout(jam);
+      if (!cadangan && !pemutus.signal.aborted) jam = setTimeout(() => { cadangan = true; jalankan(); }, telat);
+    };
+    const jalankan = () => {
+      berjalan++;
+      minta(kunci, permintaan, {
+        ...opsi, sinyal,
+        saatTeks: (teks) => {
+          awasi();
+          if (pemutus.signal.aborted || teks.length <= terpanjang) return;   // yang ditampilkan selalu yang paling jauh
+          terpanjang = teks.length;
+          opsi.saatTeks?.(teks);
+        }
+      }).then((teks) => akhiri(selesai, teks), (err) => { if (--berjalan === 0) akhiri(batal, err); });
+    };
+    jalankan();
+    awasi();
+  });
+}
+
+async function mintaSekali(kunci, permintaan, { sinyal, saatTeks, pemakaian = { token: 0 } }) {
   const ai = new Anthropic({
     apiKey: kunci, authToken: null, baseURL: "https://api.fableaiapi.com", timeout: typeof permintaan.messages[0].content === "string" ? 45000 : 60000, maxRetries: 2   // server AI yang penuh dicoba lagi otomatis
   });

@@ -1,7 +1,7 @@
 import test from "node:test";
 import { dbPalsu } from "./db-palsu.js";
 import assert from "node:assert/strict";
-import { BATAS_PENGGUNA, BATAS_SEMUA, BATAS_TOKEN, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, bakukan, balasanSementara, catatPemakaian, mintaPanduan, mintaSaran, obrolanJanggal, pakaiJatah, perluLengkap, rapikanPercakapan, susunPerintah, susunPerintahObrolan, susunPerintahUang } from "../server/asisten.js";
+import { SEKARANG, BATAS_PENGGUNA, BATAS_SEMUA, BATAS_TOKEN, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, bakukan, balasanSementara, catatPemakaian, mintaPanduan, mintaSaran, obrolanJanggal, pakaiJatah, perluLengkap, rapikanPercakapan, susunPerintah, susunPerintahObrolan, susunPerintahUang } from "../server/asisten.js";
 
 const KAMIS = new Date("2026-12-24T08:00:00Z");   // 15.00 WIB
 const baca = (isi) => bacaJawaban(JSON.stringify(isi), KAMIS);
@@ -124,7 +124,9 @@ test("obrolan: percakapan dirapikan, aksi diperiksa satu per satu", () => {
   for (const teks of ["besok les jam 4", "tadi beli bensin 20 ribu", "hapus semua tugas yang selesai"]) assert.ok(!perluLengkap("PESAN TERBARU:\n" + teks), teks);
   assert.ok(mintaPanduan('{"aksi":[{"aksi":"perluPanduan"}]}') && mintaPanduan('{"balasan":"TugasKu belum bisa mencatat aset itu","aksi":[]}'));
   assert.ok(!mintaPanduan('{"balasan":"Jajannya habis berapa?","aksi":[]}'));
-  assert.match(penuh, /Rabu = 2026-12-23 \(kemarin\)[\s\S]*"kategori"[\s\S]*"keKantong"/);
+  assert.match(penuh, /"kategori"[\s\S]*"keKantong"[\s\S]*Rabu = 2026-12-23 \(kemarin\)/);
+  const tetap = (waktu) => susunPerintahObrolan(waktu).split(SEKARANG)[0];   // tidak boleh memuat jam atau tanggal, supaya diingat AI
+  assert.equal(tetap(KAMIS), tetap(new Date(KAMIS.getTime() + 40 * 86400000)));
 });
 
 test("obrolan: hari yang disebut pengguna mengalahkan tanggal dari AI", () => {
@@ -286,4 +288,19 @@ test("bahasa sehari-hari dibakukan untuk pemeriksa", () => {
   const tugas = (pesan, deadline) => bacaObrolan(JSON.stringify({ balasan: "", aksi: [{ aksi: "tugas", judul: "Les", deadline }] }), KAMIS, "PESAN TERBARU:\n" + pesan).aksi[0].deadline;
   assert.equal(tugas("bsk les", "2026-12-24"), "2026-12-25");
   assert.equal(tugas("kemaren lusa lupa, ingetin les", "2026-12-24"), "2026-12-24");   // "lusa" di sini bukan dua hari lagi
+});
+
+test("obrolan: gumaman AI ditanyakan ulang, kemarin lusa dihitung pasti", () => {
+  for (const teks of ["This is a simple request. Let me note it.", "Cukup hitung dari jadwal.\n\n..."]) assert.equal(bacaObrolan(teks, KAMIS), null, teks);
+  assert.equal(bacaObrolan("Halo! Mau catat apa?", KAMIS).balasan, "Halo! Mau catat apa?");
+  const uang = JSON.stringify({ balasan: "", aksi: [{ aksi: "uang", jenis: "keluar", jumlah: 55000, catatan: "Kuota", tanggal: "2026-12-23" }] });
+  assert.equal(bacaObrolan(uang, KAMIS, rapikanPercakapan([{ dari: "aku", teks: "kemaren lusa beli kuota 55k" }])).aksi[0].tanggal, "2026-12-22");
+});
+
+test("obrolan: tugas yang hanya punya jam tidak perlu ditanyakan ulang", () => {
+  const baca = (teks, jam) => bacaObrolan(JSON.stringify({ balasan: "", aksi: jam.map((j) => ({ aksi: "tugas", judul: "Les " + j, jam: j })) }), KAMIS, rapikanPercakapan([{ dari: "aku", teks }])).aksi.map((a) => a.deadline);
+  assert.deepEqual(baca("ntar abis maghrib les, trs abis isya main", ["23:58", "23:59"]), ["2026-12-24", "2026-12-24"]);
+  assert.deepEqual(baca("ntar les", ["00:00"]), ["2026-12-25"]);
+  assert.deepEqual(baca("besok les jam 4 sama rapat jam 5", ["16:00", "17:00"]), [null, null]);   // harinya disebut: biar ditanyakan ulang
+  assert.match(susunPerintahObrolan(KAMIS), /satu aksi uang sendiri/);
 });

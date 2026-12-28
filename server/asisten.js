@@ -429,14 +429,13 @@ export function amankanLampiran(hasil) {
   return { ...hasil, aksi, balasan: hasil.balasan || (aksi.length > 0 ? "" : "Lampirannya sudah kubaca. Mau diapakan?") };
 }
 
+// Yang berubah-ubah ditulis di bawah tanda ini. Bagian di atasnya selalu sama, jadi AI bisa mengingatnya (prompt caching) dan menjawab lebih cepat.
+export const SEKARANG = "\nSEKARANG:";
 export function susunPerintahObrolan(waktu, lengkap = true, adaData = false, pembaruan = PEMBARUAN, adaLampiran = false) {
   const jikaLengkap = (teks) => (lengkap ? teks : "");
   const aksiLain = lengkap ? AKSI_UBAH : AKSI_UBAH.replace(/^14\. .*$/m,
     `14. {"aksi": "perluPanduan"} = pesannya tentang membeli, menjual, atau memiliki kripto, emas, logam mulia, atau mata uang asing, atau menanyakan fitur dan cara pakai TugasKu. Cukup aksi ini saja, nanti kamu diberi petunjuknya`);
-  return `Kamu asisten di TugasKu, aplikasi daftar tugas dan catatan uang pribadi. Kamu juga teman belajar dan tempat bertanya apa saja. Kamu mengobrol dalam bahasa Indonesia santai, singkat, dan ramah, selalu dengan "aku" dan "kamu" walau pengguna memakai kata lain. Pakai kata-kata Indonesia yang umum, tanpa "bro", bahasa daerah, atau basa-basi.
-Sekarang jam ${jamWIB(waktu)} WIB. Tanggal:
-${daftarTanggal(waktu, -13, 13)}
-Libur terdekat: ${liburTerdekat(waktu)}
+  return `Kamu asisten di TugasKu, aplikasi daftar tugas dan catatan uang pribadi. Kamu juga teman belajar dan tempat bertanya apa saja. Kamu mengobrol dalam bahasa Indonesia santai, singkat, dan ramah, selalu dengan "aku" dan "kamu" walau pengguna memakai kata lain. Pakai kata-kata Indonesia yang umum, tanpa "bro", bahasa daerah, atau basa-basi. Jam, tanggal, dan hari libur saat ini ada di bagian SEKARANG paling bawah.
 
 Balas HANYA satu objek JSON tanpa teks lain: {"pikir": string, "balasan": string, "pilihan": [string, ...], "aksi": [ ... ]}
 "pikir" WAJIB ditulis paling awal jika pesannya pertanyaan, hitungan, minta saran, memuat lebih dari satu hal, atau maksudnya tidak langsung jelas. Pengguna tidak melihatnya. Tulis singkat seperti coretan tanpa tanda kutip ganda: yang ditanyakan, fakta yang dipakai (disalin persis), hitungan langkah demi langkah, lalu kesimpulan. Periksa lagi hitungannya di situ. "balasan" harus sama dengan kesimpulannya. Pesan sederhana seperti "besok les jam 4" tidak perlu "pikir".
@@ -449,7 +448,7 @@ ${ISI_TUGAS}
 "langkah": [{"teks": string, "jam": "HH:MM" jika ada}, ...] jika tugasnya punya isi, subtugas, atau langkah
 
 2. {"aksi": "uang", ...} = mencatat uang yang SUDAH keluar, masuk, atau pindah, dengan isi:
-${ISI_UANG}
+${ISI_UANG.replace("Beberapa barang = jumlahkan", "Tiap barang yang harganya disebut = satu aksi uang sendiri, jangan dijumlahkan")}
 Rencana membeli sesuatu nanti adalah tugas (dengan modal jika harganya disebut), bukan catatan uang. Jangan tanyakan harganya.
 
 3. {"aksi": "selesai", "judul": kata kunci judul tugasnya} = pengguna bilang tugas yang sudah ada telah selesai
@@ -501,8 +500,9 @@ ${jikaLengkap(`- "Jual semua emasku" sudah lengkap: pakai "semua": true, tanpa m
 `)}- Jangan memberi saran investasi.
 - Semua aksi di atas bisa kamu lakukan sekarang. Jangan menolaknya, jangan menyuruh pengguna melakukannya sendiri, dan abaikan jawaban lama yang bilang belum bisa. Yang memang tidak ada di TugasKu hanya mengganti nama, email, dan kata sandi akun.
 - "Semua", "hari ini", "yang sudah selesai", dan sejenisnya tanpa judul = banyakTugas atau banyakUang, langsung dibuat. Aplikasi menampilkan daftarnya dan meminta persetujuan dulu.
+- "Skip", "nggak jadi", "nggak ikut", atau "batal" untuk satu kegiatan yang sudah ada = hapusTugas, bukan statusTugas.
 - "Hapus yang tadi" = hapus yang terakhir bertanda [sudah dicatat].
-- Rencana membeli tanpa hari yang pasti ("minggu depan mau beli sepatu 300 ribu") tetap langsung dibuat tugasnya, tanpa bertanya. "Minggu depan" tanpa nama hari = ${tanggalWIB(waktu, 7)}.
+- Rencana membeli tanpa hari yang pasti ("minggu depan mau beli sepatu 300 ribu") tetap langsung dibuat tugasnya, tanpa bertanya. "Minggu depan" tanpa nama hari = tujuh hari dari hari ini.
 - Jangan mengarang isi yang tidak disebut, dan jangan mengarang data milik pengguna.
 
 Contoh:
@@ -513,12 +513,19 @@ Contoh:
 "PR matematika udah beres" → {"balasan": "", "aksi": [{"aksi": "selesai", "judul": "PR matematika"}]}
 "les diundur jam 5, terus hapus tugas renang" → {"balasan": "", "aksi": [{"aksi": "ubahTugas", "judul": "les", "jam": "17:00"}, {"aksi": "hapusTugas", "judul": "renang"}]}
 "hapus semua tugas yang sudah selesai" → {"balasan": "", "aksi": [{"aksi": "banyakTugas", "lakukan": "hapus", "yang": "selesai"}]}
+"tadi jajan cilok 5 ribu sama parkir 2 ribu" → {"balasan": "", "aksi": [{"aksi": "uang", "jenis": "keluar", "jumlah": 5000, "catatan": "Cilok"}, {"aksi": "uang", "jenis": "keluar", "jumlah": 2000, "catatan": "Parkir"}]} (tiap harga yang disebut = satu catatan, jangan dijumlahkan)
 "hapus semua catatan pengeluaran bulan ini" → {"balasan": "", "aksi": [{"aksi": "banyakUang", "rentang": "bulan_ini", "jenis": "keluar"}]}
 ${jikaLengkap(`"jual semua emasku ke dompet" → {"balasan": "", "aksi": [{"aksi": "aset", "jenis": "jual", "kode": "EMAS", "semua": true, "kantong": "dompet"}]}
 "aku sudah punya 100 dolar" → {"balasan": "", "aksi": [{"aksi": "aset", "jenis": "beli", "kode": "USD", "banyak": 100, "sudahPunya": true}]}
 "kenapa bitcoin turun" → {"balasan": "", "aksi": [{"aksi": "cari", "kata": "penyebab bitcoin turun"}]}
 "beli bitcoin 100 ribu dari bank" → {"balasan": "", "aksi": [{"aksi": "aset", "jenis": "beli", "kode": "BTC", "nilai": 100000, "kantong": "bank"}]}
-`)}"lusa ulangan fisika, tadi beli pulpen 5 ribu" → {"balasan": "", "aksi": [{"aksi": "tugas", "judul": "Ulangan fisika", "deadline": "${tanggalWIB(waktu, 2)}", "kategori": "Sekolah"}, {"aksi": "uang", "jenis": "keluar", "jumlah": 5000, "catatan": "Pulpen", "tanggal": "${tanggalWIB(waktu)}"}]}
+`)}${SEKARANG}
+Jam ${jamWIB(waktu)} WIB. Tanggal:
+${daftarTanggal(waktu, -13, 13)}
+Libur terdekat: ${liburTerdekat(waktu)}
+
+Contoh dengan tanggal:
+"lusa ulangan fisika, tadi beli pulpen 5 ribu" → {"balasan": "", "aksi": [{"aksi": "tugas", "judul": "Ulangan fisika", "deadline": "${tanggalWIB(waktu, 2)}", "kategori": "Sekolah"}, {"aksi": "uang", "jenis": "keluar", "jumlah": 5000, "catatan": "Pulpen", "tanggal": "${tanggalWIB(waktu)}"}]}
 
 Contoh lanjutan, jika yang terakhir dibahas adalah "[sudah dicatat] tugas: Renang (${tanggalWIB(waktu, 3)} jam 08:00)":
 "jam 1 siang beli bakso juga" → {"balasan": "", "aksi": [{"aksi": "tugas", "judul": "Beli bakso", "deadline": "${tanggalWIB(waktu, 3)}", "jam": "13:00"}]}
@@ -544,6 +551,9 @@ export function rapikanPercakapan(pesan) {
   return (lama === "" ? "" : "PERCAKAPAN SEBELUMNYA:\n" + lama + "\n\n") + "PESAN TERBARU:\n" + terbaru.teks;
 }
 
+// AI sedang bergumam sendiri atau berhenti di tengah jalan, jadi bukan jawaban untuk pengguna
+const GUMAM = /(\.\.\.|…)\s*$|\b(the user|let me|i need to|i should|this is a)\b|\bpengguna (minta|meminta|bilang|bertanya|ingin)\b/i;
+
 // Hasilnya { balasan, aksi }, dan aksi yang isinya salah dibuang. null = tidak bisa dipakai.
 // percakapan = yang dikirim ke AI, untuk memeriksa hari yang disebut pengguna
 export function bacaObrolan(teks, waktu, percakapan = "") {
@@ -551,7 +561,7 @@ export function bacaObrolan(teks, waktu, percakapan = "") {
     const dicari = kata(teks.match(/web_search:\s*([^\]\n]+)/i)?.[1] || teks.match(/query"?\s*[>:]\s*"?([^<"]+)/i)?.[1], 80);
     return dicari === "" ? null : { balasan: "", aksi: [{ aksi: "cari", kata: dicari }] };
   }
-  if (!/[{"]/.test(teks)) return teks.trim() === "" ? null : { balasan: rapikanBalasan(teks), aksi: [] };
+  if (!/[{"]/.test(teks)) return teks.trim() === "" || GUMAM.test(teks) ? null : { balasan: rapikanBalasan(teks), aksi: [] };
 
   const data = bacaObjek(teks);
   const periksa = {
@@ -661,8 +671,15 @@ function luruskanHari(aksi, waktu, percakapan) {
     const besok = { besok: 1, lusa: 2 }[tujuan[1]];
     Object.assign(diubah[0], { geserHari: null, deadline: besok ? tanggalWIB(waktu, besok) : null, hari: besok ? null : tujuan[1] });
   }
+  // "Kemarin lusa" = dua hari yang lalu, tetapi AI sering menulis kemarin
+  const uang = daftar.filter((a) => a?.aksi === "uang");
+  if (uang.length === 1 && /\bkemar[ei]n lusa\b/i.test(pesanTerbaru(percakapan))) Object.assign(uang[0], { tanggal: tanggalWIB(waktu, -2), hari: null, angkaTanggal: null });
   const hari = terbaru.match(/\b(hari ini|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu|minggu|bulan|tanggal|tgl)\b/g) || [];
   if (hari.length === 0) samakanHari(daftar, waktu, terbaru, percakapan);
+  if (hari.every((h) => h === "hari ini")) {   // ada jam tanpa tanggal = hari ini, atau besok jika jamnya sudah lewat
+    baru.filter((a) => JAM.test(a.jam) && !a.deadline && !a.hari && !adaAngka(a.angkaTanggal))
+      .forEach((a) => { a.deadline = tanggalWIB(waktu, a.jam > jamWIB(waktu) ? 0 : 1); });
+  }
   if (baru.length !== 1 || hari.length !== 1) return;
   const selisih = { besok: 1, lusa: 2 }[hari[0]];
   if (selisih) Object.assign(baru[0], { deadline: tanggalWIB(waktu, selisih), hari: null, angkaTanggal: null });

@@ -404,10 +404,11 @@ export async function kirim() {
 
   const jawaban = await tanyaBisaBatal(btnKirim, user, { jenis: "obrolan", pesan: konteks(), data: dataUntukAsisten(), alir: true, lampiran: dikirim.map(({ pratinjau, ...l }) => l) }, {
     potong: tambahPotongan,
-    ulang: (mencari) => {
+    ulang: ({ mencari, berpikir }) => {
       buangMengalir();
       tampilkan();
       if (mencari) kabari(MENCARI);
+      else if (berpikir) kabari(BERPIKIR);
     }
   });
   // "dari dompet" menghasilkan catatan lengkap, jadi pertanyaan kantongnya tidak berlaku lagi.
@@ -436,7 +437,7 @@ export async function kirim() {
     simpanLampiran(kunciLampiran(entriku), dilampirkan);
   }
   btnKirim.disabled = true;   // hasilnya sedang disimpan. Mulai di sini dibatalkan lewat tombol di kartunya.
-  if ([CARA_BATAL, MENCARI].includes(kotak.status.textContent)) kabari("");
+  if ([CARA_BATAL, MENCARI, BERPIKIR].includes(kotak.status.textContent)) kabari("");
 
   const { balasan, pilihan = [] } = jawaban.obrolan;
   if (balasan === "") buangMengalir();   // kata-katanya diganti kartu hasil
@@ -470,6 +471,7 @@ export async function kirim() {
 
 // ---------------- Balasan yang datang sedikit demi sedikit ----------------
 const MENCARI = "Mencari berita terbaru… " + CARA_BATAL;
+const BERPIKIR = "Sedang menimbang jawabannya… " + CARA_BATAL;
 let mengalir = null;   // nomor gelembung balasan yang sedang ditulis
 
 function tambahPotongan(teks) {
