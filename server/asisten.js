@@ -8,7 +8,7 @@ export const MAKS_PESAN = 1200;   // huruf di obrolan, termasuk nama lampirannya
 export const MAKS_PERCAKAPAN = 30; // pesan terakhir yang ikut dikirim sebagai konteks
 export const BATAS_PENGGUNA = 50; // permintaan per hari untuk satu akun
 export const BATAS_SEMUA = 100;   // permintaan per hari untuk semua akun, supaya saldo AI tidak terkuras
-export const BATAS_TOKEN = 500000; // kata (token) AI per hari untuk semua akun, sekitar 6,5 dolar
+export const BATAS_TOKEN = 1000000; // kata (token) AI per hari untuk semua akun, sekitar 13 dolar (kira-kira 65 pesan)
 const MAKS_DATA = 8000;           // huruf ringkasan tugas dan uang
 
 const PILIHAN = {
