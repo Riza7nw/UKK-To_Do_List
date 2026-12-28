@@ -4,20 +4,21 @@
 // Alurnya: pesan → /api/asisten → daftar aksi → app.js / keuangan.js yang menyimpannya → kartu hasil.
 // Kartu hasil selalu ditulis dari data yang benar-benar tersimpan, bukan dari kata-kata AI.
 // Ringkasan tugas dan uang ikut dikirim ke AI hanya jika pengguna mengizinkannya (users/{uid}.asistenLihatData).
-// Riwayatnya ada di profil pengguna, users/{uid}.riwayatObrolan, berisi pesan-pesan terakhir:
+// Tiap percakapan satu dokumen, users/{uid}/obrolan/{id}: { judul, disematkan, diubah, pesan }. Isi pesan:
 //   { waktu, dari: "aku" | "asisten", teks, lampiran: [nama] }   (isi lampirannya di simpan-lampiran.js)
 //   { waktu, dari: "kartu", judul, rincian, gagal, daftar, keadaan, sebutan }
 // =========================================================
 import { CARA_BATAL, bangunkanAsisten, siapkanMikrofon, tanyaBisaBatal } from "./asisten.js";
-import { formatWaktuDekat, kunciTanggal, pecahTautan, tanyaYakin } from "./bantu.js";
+import { formatWaktuDekat, kunciTanggal, pecahTautan } from "./bantu.js";
 import { db } from "./basisdata.js";
 import { siapkanLampiran } from "./lampiran.js";
 import { buatPenghubung } from "./penghubung.js";
 import { siapkanSensor, tutupiNominal } from "./sensor.js";
-import { ambilLampiran, simpanLampiran, sisakanLampiran } from "./simpan-lampiran.js";
+import { judulDari, rapikanJudul } from "./percakapan.js";
+import { ambilLampiran, buangLampiran, hapusSemuaLampiran, simpanLampiran } from "./simpan-lampiran.js";
 import { bacakan, diam, izinkanSuara, siapkanSuara } from "./suara.js";
 import { bukaHalaman } from "./umum.js";
-import { doc, onSnapshot, setDoc } from "./basisdata.js";
+import { collection, deleteDoc, doc, getDoc, onSnapshot, setDoc, updateDoc, writeBatch } from "./basisdata.js";
 
 export { sedangDisensor, tutupiNominal } from "./sensor.js";
 export { diam } from "./suara.js";
@@ -44,14 +45,21 @@ let lampiranTerakhir = [];
 const MAKS_DIKIRIM = 30;    // pesan terakhir yang dikirim sebagai konteks
 const SISA_DIKABARI = 5;    // sisa jatah ditampilkan mulai angka ini
 const LAMA_KELUAR = 200;    // ms, sama dengan gerakBatal di komponen/gerakObrolan.js
-const MAKS_RIWAYAT = 100;   // pesan dan kartu yang disimpan
+const MAKS_RIWAYAT = 100;   // pesan dan kartu yang disimpan di satu percakapan
+const TUNGGU = "Tunggu jawabannya dulu ya";
 const penangan = {};        // nama aksi → fungsi yang mengerjakannya
 let user = null;
-let riwayat = [];
-let termuat = false;        // riwayat lama sudah dibaca, jadi aman ditulis ulang
+let percakapan = [];        // semua percakapan tanpa isinya: { id, judul, disematkan, diubah }
+let idAktif = null;         // percakapan yang sedang dibuka, null = baru dan belum ada isinya
+let diubahAktif = 0;
+let riwayat = [];           // isi percakapan yang sedang dibuka
+let termuat = false;        // daftar percakapan sudah dibaca
+let otomatis = true;        // pengguna belum memilih atau memulai percakapan, jadi yang terakhir hari ini dibukakan
+let pembukaan = 0;          // naik setiap berpindah, supaya isi yang terlambat datang diabaikan
+const sesi = new Map();     // id → tampilan yang ditinggalkan, supaya tombol Batalkan di kartunya masih ada
 let tergambar = null;       // riwayat yang sedang tampil di layar
-let bisaDihapus = false;    // tombol "Hapus riwayat" ditampilkan
 let sibuk = false;          // pesan sedang dijawab atau dikerjakan
+let izinTermuat = false;
 let izin;                   // true / false = jawaban pengguna, undefined = belum ditanya
 
 // ---------------- Yang tampil di layar ----------------
@@ -64,7 +72,7 @@ let butir = [];
 let nomorTerakhir = 0;
 let cara = {};   // cara menampilkan perubahan berikutnya: { halus, gulir: "bawah" | "baca" | "ikuti", nomor }
 
-export const isiLayar = () => ({ butir, bisaDihapus });
+export const isiLayar = () => ({ butir, percakapan, idAktif });
 
 // Dibaca sekali, tepat saat perubahannya ditampilkan
 export function ambilCara() {
@@ -125,7 +133,7 @@ function dataUntukAsisten() {
 
 // Ditanyakan sekali. Tidak masuk riwayat, supaya tidak ikut dibaca AI.
 function tanyaIzin() {
-  if (!termuat || izin !== undefined || butir.some((b) => b.jenis === "izin")) return;
+  if (!izinTermuat || izin !== undefined || butir.some((b) => b.jenis === "izin")) return;
   tambah("izin");
   tampilkan({ gulir: "bawah" });
 }
@@ -136,62 +144,176 @@ export function jawabIzin(nilai) {
 }
 
 daftarkanAksi({
-  hapusObrolan: async () => tanyaYakin("Hapus riwayat chat?", "Tugas dan catatan uangmu tidak ikut terhapus.", [], "Ya, hapus", async () => {
-    riwayat = [];
-    lampiranTerakhir = [];
-    gambarRiwayat();
-    return { judul: "Riwayat chat dihapus" };
+  hapusObrolan: async () => ({
+    judul: "Hapus percakapan yang mana?", rincian: "Tugas dan catatan uangmu tidak ikut terhapus.",
+    pilihan: [
+      { teks: "Yang ini saja", pilih: async () => { await hapusPercakapan(idAktif); return { judul: "Percakapan dihapus" }; } },
+      ...(percakapan.length > 1 ? [{ teks: "Semua percakapan", pilih: async () => { await hapusSemua(); return { judul: "Semua percakapan dihapus" }; } }] : []),
+      { teks: "Jangan", pilih: async () => ({ judul: "Tidak jadi. Tidak ada yang berubah" }) }
+    ]
   })
 });
 
 bukaHalaman((u) => {
   user = u;
-  // Hanya diganti jika isinya memang berbeda (misal dari perangkat lain), supaya tombol di kartu tidak hilang
   onSnapshot(doc(db, "users", user.uid), (snap) => {
     const data = snap.data();
     if (!data && snap.metadata?.fromCache) return;   // perangkat baru: tunggu jawaban server
+    izinTermuat = true;
     izin = (data || {}).asistenLihatData;
-    const tersimpan = (data || {}).riwayatObrolan || [];
-    if (!termuat) {
-      termuat = true;
-      if (riwayat.length > 0) {   // sudah mengobrol sebelum riwayat lama datang: gabungkan
-        riwayat = tersimpan.concat(riwayat).slice(-MAKS_RIWAYAT);
-        simpanRiwayat();
-        return;
-      }
-    }
     if (izin !== undefined && butir.some((b) => b.jenis === "izin")) {   // sudah dijawab di perangkat lain
       buangJenis("izin");
       tampilkan();
     }
-    if (sibuk || tandai(tersimpan) === tandai(riwayat)) {
-      if (dialog.open && !sibuk) tanyaIzin();
-      return;
+    if (dialog.open && !sibuk) tanyaIzin();
+  }, (err) => console.warn("Izin data tidak termuat:", err));
+
+  onSnapshot(koleksi(), (snap) => {
+    percakapan = snap.docs.map((d) => {
+      const { judul, disematkan, diubah } = d.data();
+      return { id: d.id, judul, disematkan, diubah };
+    });
+    umumkan();
+    if (!termuat) {
+      termuat = true;
+      if (riwayat.length > 0 && !sibuk) simpanRiwayat();   // sudah mengobrol sebelum daftarnya datang
     }
-    riwayat = tersimpan;
-    if (dialog.open) gambarRiwayat();
+    if (sibuk) return;
+    const terbaru = percakapan.reduce((a, b) => (a && a.diubah > b.diubah ? a : b), null);
+    if (otomatis && terbaru && terbaru.id !== idAktif && kunciTanggal(new Date(terbaru.diubah)) === kunciTanggal(new Date())) muatPercakapan(terbaru.id);
+    else if (percakapan.some((p) => p.id === idAktif && p.diubah > diubahAktif)) muatPercakapan(idAktif);   // dilanjutkan di perangkat lain
   }, (err) => console.warn("Riwayat obrolan tidak termuat:", err));
 });
 
-// ---------------- Riwayat ----------------
-const tandai = (daftar) => daftar.map((r) => r.waktu + (r.keadaan || "")).join();
+// ---------------- Berpindah percakapan ----------------
+const koleksi = () => collection(db, "users", user.uid, "obrolan");
+const dokumen = (id) => doc(db, "users", user.uid, "obrolan", id);
 
+function tinggalkan() {
+  if (idAktif !== null && tergambar === riwayat) {
+    // gerak dan versi dikosongkan supaya animasinya tidak terulang semua saat dibuka lagi
+    sesi.set(idAktif, { riwayat, diubah: diubahAktif, lampiranTerakhir, butir: butir.map((b) => ({ ...b, gerak: undefined, versi: null })) });
+  }
+  pembukaan++;
+}
+
+function pakai(id, isi) {
+  idAktif = id;
+  riwayat = isi.riwayat;
+  diubahAktif = isi.diubah;
+  lampiranTerakhir = isi.lampiranTerakhir || [];
+  if (isi.butir) {
+    butir = isi.butir;
+    tergambar = riwayat;
+    buangJenis("izin");
+    tanyaIzin();
+    tampilkan({ gulir: "bawah" });
+  } else if (dialog.open) gambarRiwayat();
+  else umumkan();
+}
+
+// Hasilnya true jika sudah tampil
+async function muatPercakapan(id) {
+  tinggalkan();
+  const urutan = pembukaan;
+  const tersimpan = sesi.get(id);
+  if (tersimpan && tersimpan.diubah >= (percakapan.find((p) => p.id === id)?.diubah || 0)) {
+    pakai(id, tersimpan);
+    return true;
+  }
+  try {
+    const data = (await getDoc(dokumen(id))).data();
+    if (urutan !== pembukaan) return false;   // sudah berpindah lagi, atau mulai mengirim pesan
+    if (!data?.pesan) throw new Error("Percakapannya sudah tidak ada");
+    pakai(id, { riwayat: [...data.pesan], diubah: data.diubah });
+    return true;
+  } catch (err) {
+    console.warn("Percakapan:", err);
+    if (urutan === pembukaan) kabari(navigator.onLine ? "Percakapan belum bisa dibuka. Coba lagi" : "Butuh internet untuk membuka percakapan ini");
+    return false;
+  }
+}
+
+function bolehPindah() {
+  if (sibuk) kabari(TUNGGU);
+  else {
+    diam();
+    kabari("");
+    otomatis = false;
+  }
+  return !sibuk;
+}
+
+export async function bukaPercakapan(id) {
+  if (!bolehPindah()) return false;
+  return id === idAktif || muatPercakapan(id);
+}
+
+export function percakapanBaru() {
+  if (!bolehPindah()) return false;
+  tinggalkan();
+  kosongkan();
+  return true;
+}
+
+function kosongkan() {
+  idAktif = null;
+  riwayat = [];
+  diubahAktif = 0;
+  lampiranTerakhir = [];
+  gambarRiwayat();
+}
+
+// ---------------- Mengatur percakapan ----------------
+export const gantiJudul = (id, judul) => updateDoc(dokumen(id), { judul: rapikanJudul(judul) });
+export const sematkan = (id, nilai) => updateDoc(dokumen(id), { disematkan: nilai });
+
+export async function hapusPercakapan(id) {
+  const pesan = id === idAktif ? riwayat : await getDoc(dokumen(id)).then((d) => d.data()?.pesan || [], () => []);
+  await deleteDoc(dokumen(id));
+  sesi.delete(id);
+  buangLampiran(pesan.filter((r) => r.lampiran).map(kunciLampiran));
+  if (id === idAktif) lupakanAktif();
+}
+
+export async function hapusSemua() {
+  const batch = writeBatch(db);
+  percakapan.forEach((p) => batch.delete(dokumen(p.id)));
+  await batch.commit();
+  sesi.clear();
+  hapusSemuaLampiran();
+  lupakanAktif();
+}
+
+function lupakanAktif() {
+  otomatis = false;
+  pembukaan++;
+  kosongkan();
+}
+
+// ---------------- Riwayat ----------------
 function catat(entri) {
   entri.waktu = Date.now();
   riwayat.push(entri);
-  if (riwayat.length > MAKS_RIWAYAT) riwayat.shift();
+  if (riwayat.length > MAKS_RIWAYAT) {
+    const terlama = riwayat.shift();
+    if (terlama.lampiran) buangLampiran([kunciLampiran(terlama)]);
+  }
   return entri;
 }
 
 const kunciLampiran = (entri) => user.uid + "/" + entri.waktu;
 
 function simpanRiwayat() {
-  bisaDihapus = riwayat.length > 0;
   umumkan();
-  if (!termuat) return;   // disimpan nanti, saat riwayat lama sudah datang
-  sisakanLampiran(user.uid, riwayat.filter((r) => r.lampiran).map(kunciLampiran));
-  // Saat offline janjinya baru selesai setelah tersambung, jadi tidak ditunggu
-  setDoc(doc(db, "users", user.uid), { riwayatObrolan: JSON.parse(JSON.stringify(riwayat)) }, { merge: true })
+  if (!termuat || riwayat.length === 0) return;   // belum termuat: disimpan nanti, saat daftarnya sudah datang
+  // Dilanjutkan di perangkat lain dan isinya belum sempat terbaca di sini: simpan terpisah, supaya yang di sana tidak tertimpa
+  if (percakapan.some((p) => p.id === idAktif && p.diubah > diubahAktif)) idAktif = null;
+  const isi = { diubah: diubahAktif = Math.max(Date.now(), diubahAktif + 1), pesan: JSON.parse(JSON.stringify(riwayat)) };
+  const sudahAda = percakapan.some((p) => p.id === idAktif);
+  idAktif ??= doc(koleksi()).id;
+  // Saat jaringan lambat janjinya lama selesai, jadi tidak ditunggu
+  (sudahAda ? updateDoc(dokumen(idAktif), isi) : setDoc(dokumen(idAktif), { judul: judulDari(riwayat), disematkan: false, ...isi }))
     .catch((err) => {
       console.warn("Riwayat obrolan:", err);
       kabari("Riwayat chat belum tersimpan");
@@ -201,7 +323,6 @@ function simpanRiwayat() {
 function gambarRiwayat() {
   tergambar = riwayat;
   butir = [];
-  bisaDihapus = riwayat.length > 0;
   if (riwayat.length === 0) {
     tambah("gelembung", { dari: "asisten", teks: "Halo! Cerita saja, nanti aku yang catat. Misalnya:\n"
       + "• besok les jam 4 sore\n• tadi beli bensin 20 ribu\n• les diundur jadi jam 5\n• buat kantong Tabungan" });
@@ -232,25 +353,15 @@ async function lengkapiLampiran(nomor, kunci) {
   tampilkan({ gulir: "ikuti" });
 }
 
-// Percakapan tiga hari terakhir, dalam bentuk yang dibaca AI. Tanggalnya ikut, karena "besok" kemarin adalah hari ini.
 // Alamat web panjang dan tidak berguna bagi AI, cukup namanya
 const tanpaAlamat = (teks) => pecahTautan(teks.split("\n\nSumber:\n")[0]).map((b) => b.teks ?? b).join("");
 
+// Pesan-pesan terakhir dalam bentuk yang dibaca AI. Tanggalnya ikut, karena "besok" kemarin adalah hari ini.
 function konteks() {
-  const batas = new Date();
-  batas.setDate(batas.getDate() - 2);
-  const mulai = kunciTanggal(batas);
-  return riwayat.map((r) => ({ ...r, tanggal: kunciTanggal(new Date(r.waktu)) }))
-    .filter((r) => r.tanggal >= mulai).slice(-MAKS_DIKIRIM)
-    .map((r) => (r.dari === "kartu" ? { dari: "asisten", teks: "[" + r.keadaan + "] " + r.sebutan, tanggal: r.tanggal }
-      : { dari: r.dari, teks: (r.lampiran ? "[lampiran: " + r.lampiran.join(", ") + "] " : "") + tanpaAlamat(r.teks), tanggal: r.tanggal }));
-}
-
-export function hapusRiwayat() {
-  if (sibuk) return;   // jawaban masih ditunggu
-  riwayat = [];
-  simpanRiwayat();
-  gambarRiwayat();
+  return riwayat.slice(-MAKS_DIKIRIM).map((r) => ({
+    dari: r.dari === "aku" ? "aku" : "asisten", tanggal: kunciTanggal(new Date(r.waktu)),
+    teks: r.dari === "kartu" ? "[" + r.keadaan + "] " + r.sebutan : (r.lampiran ? "[lampiran: " + r.lampiran.join(", ") + "] " : "") + tanpaAlamat(r.teks)
+  }));
 }
 
 // ---------------- Buka ----------------
@@ -275,6 +386,8 @@ export async function kirim() {
   if (teks === "" || sibuk || btnKirim.disabled || !user) return;
 
   sibuk = true;
+  otomatis = false;
+  pembukaan++;
   izinkanSuara();
   buangJenis("cepat");
   kabari(CARA_BATAL);

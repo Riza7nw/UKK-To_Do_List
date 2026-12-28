@@ -245,7 +245,7 @@ Untuk beberapa tugas tertentu ("jadwal yang baru kita buat", "dua-duanya"), gant
 
 20. {"aksi": "buka", "halaman": ${HALAMAN.map((x) => '"' + x + '"').join(", ")}} = membuka halaman itu
 
-21. {"aksi": "hapusObrolan"} = menghapus riwayat chat ini
+21. {"aksi": "hapusObrolan"} = menghapus percakapan di chat ini, atau semua riwayat chat (aplikasi yang menanyakan mana)
 
 22. {"aksi": "keluar"} = logout dari akun
 
@@ -367,6 +367,7 @@ const PANDUAN = `- Menu ada tiga: Tugas, Keuangan, Statistik. Tombol + menambah 
 - Batas belanja harian, mingguan, bulanan, atau tahunan: tombol "Atur" di kartu Batas belanja pada menu Keuangan, dengan peringatan saat hampir habis dan saat terlewati
 - Aset: kripto, emas, dan mata uang asing dengan harga otomatis, untung rugi, dan level kekayaan. TugasKu tidak punya grafik harga
 - Melampirkan foto (soal, PR, struk) dan dokumen (PDF, Word, PowerPoint, teks) di chat asisten: ketuk tombol penjepit kertas di kiri kotak tulis, pilih berkasnya, tulis pertanyaannya, lalu kirim. Paling banyak 4. Yang sudah dikirim bisa diketuk untuk dibuka besar, dan tetap ada setelah aplikasi ditutup, tetapi hanya di perangkat yang mengirimnya. Untuk ditanyakan lagi setelah aplikasi ditutup, lampirannya perlu dikirim ulang
+- Riwayat percakapan di chat asisten: ikon jam di kiri atas chat membuka semua percakapan lama. Ketuk judulnya untuk melanjutkan, atau titik tiga di sampingnya untuk menyematkan, mengganti judul, atau menghapus. Ikon pensil di kanan atas memulai percakapan baru
 - Menyalin pesan di chat asisten: ketuk ikon salin di samping pesannya
 - Bertanya apa saja di luar tugas dan uang, misalnya soal pelajaran
 - Mencari berita dan harga terkini di internet: tanya saja ke asisten, misalnya "kenapa bitcoin turun". Jawabannya disertai tautan sumber yang bisa diketuk

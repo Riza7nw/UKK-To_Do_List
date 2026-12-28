@@ -23,6 +23,7 @@ const server = {
   tugas: [{ pengguna: "u", id: "0001", judul: "Lama", selesai: false, jam: null, created_at: "2026-12-01T00:00:00+00:00" }],
   kantong: [{ pengguna: "u", id: "k1", nama: "Dompet", saldo: 1000, created_at: "2026-12-01T00:00:00+00:00" }],
   transaksi: Array.from({ length: 1500 }, (_, i) => ({ pengguna: "u", id: "t" + String(i).padStart(4, "0"), jenis: "masuk", jumlah: 1, kantong: "k1", tanggal: i < 1490 ? "2026-01-01" : "2026-12-" + (i - 1470) })),
+  obrolan: Array.from({ length: 7 }, (_, i) => ({ pengguna: "u", id: "o" + i, judul: "Chat " + i, disematkan: false, diubah: 1000 + i, pesan: [{ waktu: i, dari: "aku", teks: "isi " + i }] })),
   diminta: [], tolak: null, jeda: 0
 };
 globalThis.fetch = async (alamat, { body, headers }) => {
@@ -37,6 +38,10 @@ globalThis.fetch = async (alamat, { body, headers }) => {
   if (jalur === "rpc/simpan") return jawab(++server.profil.versi);
   if (jalur === "rpc/tambah_tugas") return jawab({ id: "0002", versi: ++server.profil.versi });
   if (jalur === "pengguna") return jawab([server.profil]);
+  if (jalur === "obrolan") {
+    const kolom = url.searchParams.get("select").split(","), id = url.searchParams.get("id")?.slice(3);
+    return jawab(server.obrolan.filter((b) => !id || b.id === id).map((b) => Object.fromEntries(kolom.map((k) => [k, b[k]]))));
+  }
   const mulai = Number(url.searchParams.get("offset"));
   return jawab(server[jalur].slice(mulai, mulai + 1000));
 };
@@ -130,6 +135,29 @@ test("perubahan dari perangkat lain ikut termuat, dan tanpa perubahan tidak dimu
   periksaBerkala();
   await jeda(30);
   assert.equal(server.diminta.length - setelah, 1);
+});
+
+test("isi percakapan baru diambil saat dibuka, sekali saja, dan yang terbaru ikut disalin", async () => {
+  let daftar;
+  onSnapshot(kol("obrolan"), (x) => { daftar = x.docs.map((d) => d.data()); });
+  await jeda(5);
+  assert.deepEqual([daftar.length, daftar[0].judul, daftar[0].pesan], [7, "Chat 0", undefined]);
+  const buka = async (id) => (await getDoc(doc(db, "users", "u", "obrolan", id))).data();
+  const diambil = () => server.diminta.filter(([j]) => j === "obrolan").length;
+  const awal = diambil();
+  for (let i = 0; i < 7; i++) assert.equal((await buka("o" + i)).pesan[0].teks, "isi " + i);
+  await buka("o3");
+  assert.equal(diambil(), awal + 7);
+  await jeda(350);
+  assert.equal(JSON.parse(simpanan.get("tugasku-data")).obrolan.filter((b) => b.pesan).length, 5);
+
+  server.obrolan[3] = { ...server.obrolan[3], diubah: 5000, pesan: [{ waktu: 9, dari: "aku", teks: "dari HP" }] };   // dilanjutkan di perangkat lain
+  server.profil.versi++;
+  periksaBerkala();
+  await jeda(30);
+  assert.equal((await buka("o3")).pesan[0].teks, "dari HP");
+  assert.equal((await buka("o4")).pesan[0].teks, "isi 4");
+  assert.equal((await buka("tidak-ada")), undefined);
 });
 
 test("tanpa internet perubahan ditolak, datanya tetap tersimpan di perangkat sampai logout", async () => {

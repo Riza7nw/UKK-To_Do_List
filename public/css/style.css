@@ -1917,7 +1917,27 @@ main[hidden] { display: none; }
 #isiLampiran iframe { width: 100%; height: calc(100dvh - 180px); border: 0; }
 .teks-lampiran { white-space: pre-wrap; overflow-wrap: anywhere; }
 .tanggal-obrolan { align-self: center; color: var(--teks-pudar); font-size: var(--ukuran-xs); }
-#btnHapusObrolan { margin-left: auto; }
+#btnRiwayat { margin-left: -10px; }
+.obrolan > .list-header, .riwayat-obrolan > .list-header { flex-wrap: nowrap; align-items: center; gap: 8px; margin-bottom: 0; }
+
+/* riwayat percakapan: meluncur dari kiri, menutupi chatnya */
+.obrolan { position: relative; }
+.riwayat-obrolan { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: 8px; padding: inherit; border-radius: inherit; background: var(--panel); transform: translateX(-101%); visibility: hidden; transition: transform .38s cubic-bezier(.22, 1, .36, 1), visibility 0s .38s; }
+.riwayat-obrolan.terbuka { transform: none; visibility: visible; transition-delay: 0s; }
+.daftar-percakapan { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.daftar-percakapan h3 { margin: 12px 0 4px; color: var(--teks-pudar); font-size: var(--ukuran-sm); }
+.daftar-percakapan ul { margin: 0; padding: 0; list-style: none; }
+.percakapan { display: flex; align-items: center; border-radius: 14px; }
+.percakapan.aktif { background: var(--tinta-muda); }
+.judul-percakapan { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; overflow: hidden; border: 0; background: none; color: var(--teks); font: inherit; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.percakapan .btn-suara svg { stroke-width: 3; }
+@media (hover: hover) { .percakapan:not(.aktif):hover { background: var(--panel-fokus); } }
+.pilihan-percakapan { display: flex; flex-wrap: wrap; padding-bottom: 6px; }
+.ganti-judul { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.ganti-judul input { flex: 1; min-width: 0; margin: 0; }
+.riwayat-kosong { padding: 24px 12px; color: var(--teks-pudar); text-align: center; }
+#btnHapusSemua { align-self: center; }
+@media (prefers-reduced-motion: reduce) { .riwayat-obrolan { transition: none; } }
 .gelembung.asisten { align-self: flex-start; transform-origin: left bottom; border-bottom-left-radius: 6px; background: var(--tinta-muda); }
 .gelembung a { overflow-wrap: anywhere; }
 .gelembung.aku a { color: inherit; }

@@ -92,6 +92,7 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── public/js/umum.js → login, logout, konfirmasi, dan toast untuk semua halaman
 ├── public/js/asisten.js → kotak asisten AI
 ├── public/js/obrolan.js → data dan aturan obrolan dengan asisten AI, tanpa tampilan
+├── komponen/RiwayatObrolan.jsx, public/js/percakapan.js → daftar percakapan di chat asisten: tampilan, serta judul dan urutannya
 ├── public/js/simpan-lampiran.js → salinan foto dan dokumen chat di perangkat ini
 ├── pages/api/asisten.js    → server asisten AI (kuncinya hanya ada di server)
 ├── public/js/ulang.js → hitungan tugas berulang
@@ -106,7 +107,8 @@ Tampilannya memakai konsep **Matahari Progres**: pemandangan sekolah yang berger
 ├── sw.js             → service worker (mode offline)
 ├── manifest.webmanifest → nama, warna, dan ikon aplikasi
 ├── ikon/             → ikon aplikasi
-└── supabase/001_awal.sql → tabel, fungsi, dan aturan keamanan database
+├── supabase/001_awal.sql → tabel, fungsi, dan aturan keamanan database
+└── supabase/002_obrolan.sql → tabel riwayat percakapan asisten
 ```
 
 ## Struktur Database (Supabase)
@@ -132,7 +134,7 @@ Keamanan dijaga oleh aturan di `supabase/001_awal.sql`: setiap pengguna hanya bi
    - **Authentication** → aktifkan **Email/Password** dan **Google**, lalu tambahkan alamat situsmu di Settings → Authorized domains.
    - **Project settings** → **Your apps** → tambahkan Web app, lalu salin `firebaseConfig` ke `public/js/akun.js`.
 3. **Siapkan Supabase** di [supabase.com](https://supabase.com):
-   - Buat project baru, lalu jalankan isi `supabase/001_awal.sql` di **SQL Editor** (ganti `todolist-5d913` dengan Project ID Firebase-mu).
+   - Buat project baru, lalu jalankan isi `supabase/001_awal.sql` dan `002_obrolan.sql` di **SQL Editor** (ganti `todolist-5d913` dengan Project ID Firebase-mu).
    - **Authentication** → **Third-Party Auth** → tambahkan Firebase dengan Project ID yang sama.
    - Salin alamat dan *publishable key* ke `public/js/kolom.js`. *Secret key* hanya untuk server: simpan di Vercel sebagai `SUPABASE_SECRET_KEY`.
 4. **Jalankan** dengan `npm install`, lalu `npm run dev`, dan buka http://localhost:3000.

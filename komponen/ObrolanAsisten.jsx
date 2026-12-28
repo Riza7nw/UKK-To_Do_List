@@ -3,15 +3,17 @@ import { useEffect, useRef, useState } from "react";
 import DialogLampiran from "./DialogLampiran";
 import { gerakRiwayat } from "./gerakObrolan";
 import IsiObrolan, { Lampiran } from "./IsiObrolan";
+import RiwayatObrolan from "./RiwayatObrolan";
 import { useDiminta, useObrolan } from "./useData";
 
 const TERIMA = "image/*,.pdf,.docx,.pptx,.txt,.md,.csv";
-const KOSONG = { butir: [], bisaDihapus: false };
+const KOSONG = { butir: [], percakapan: [], idAktif: null };
 
 export default function ObrolanAsisten() {
   const modul = useObrolan();
   const dialog = useRef(null);
-  const { butir, bisaDihapus } = modul?.isiLayar() ?? KOSONG;
+  const [riwayatTerbuka, setRiwayatTerbuka] = useState(false);
+  const { butir, percakapan, idAktif } = modul?.isiLayar() ?? KOSONG;
 
   useEffect(() => { modul?.siapkanKotak(); }, [modul]);
 
@@ -23,6 +25,24 @@ export default function ObrolanAsisten() {
     gerakRiwayat(isi);
     if (matchMedia("(hover: hover)").matches) document.getElementById("ucapanObrolan").focus();   // di HP, keyboard jangan langsung muncul
   });
+
+  function tutupRiwayat() {
+    setRiwayatTerbuka(false);
+    document.getElementById("btnRiwayat").focus({ preventScroll: true });
+  }
+  function mulaiBaru() {
+    if (modul?.percakapanBaru() && matchMedia("(hover: hover)").matches) document.getElementById("ucapanObrolan").focus();
+  }
+  // Escape atau tombol kembali di Android menutup riwayatnya dulu, baru chatnya
+  function saatEscape(e) {
+    if (!riwayatTerbuka || (e.type === "keydown" ? e.key !== "Escape" : e.target !== dialog.current)) return;
+    e.preventDefault();
+    tutupRiwayat();
+  }
+  function saatDitutup() {
+    setRiwayatTerbuka(false);
+    modul?.diam();
+  }
 
   // Keyboard iPhone menutupi bagian bawah halaman tanpa mengecilkannya, jadi tingginya diikuti sendiri
   useEffect(() => {
@@ -44,15 +64,17 @@ export default function ObrolanAsisten() {
   return (
     <>
       <button type="button" id="btnObrolan" className="btn btn-ghost tombol-logo tombol-asisten" aria-label="Asisten" title="Asisten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4c.8 5 2.5 6.7 7.5 7.5-5 .8-6.7 2.5-7.5 7.5-.8-5-2.5-6.7-7.5-7.5 5-.8 6.7-2.5 7.5-7.5zM18.5 3v5M16 5.5h5" /></svg></button>
-      <dialog ref={dialog} id="dialogObrolan" className="lembar obrolan" aria-labelledby="judulObrolan" onClose={() => modul?.diam()}>
+      <dialog ref={dialog} id="dialogObrolan" className="lembar obrolan" aria-labelledby="judulObrolan" onKeyDown={saatEscape} onCancel={saatEscape} onClose={saatDitutup}>
         <div className="list-header">
+          <button type="button" id="btnRiwayat" className="btn-suara" aria-label="Riwayat percakapan" title="Riwayat percakapan" aria-expanded={riwayatTerbuka} onClick={() => setRiwayatTerbuka(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.3l3 1.8" /></svg></button>{" "}
           <h2 id="judulObrolan">Asisten</h2>
           <button type="button" id="btnSuaraObrolan" className="btn-suara tersembunyi" aria-label="Bacakan jawaban asisten" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" /><path className="nyala" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /><path className="mati" d="M16 9.5l5 5M21 9.5l-5 5" /></svg></button>{" "}
-          <TombolHapus tampil={bisaDihapus} hapus={() => modul.hapusRiwayat()} />{" "}
+          <button type="button" id="btnObrolanBaru" className="btn-suara" aria-label="Percakapan baru" title="Percakapan baru" onClick={mulaiBaru}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5H6.5A2.5 2.5 0 0 0 4 7.5v10A2.5 2.5 0 0 0 6.5 20h10a2.5 2.5 0 0 0 2.5-2.5V13M18.4 3.6a1.8 1.8 0 0 1 2.5 2.5L12.5 14.5 9 15.5l1-3.5z" /></svg></button>{" "}
           <button type="button" id="btnTutupObrolan" className="btn-kecil btn-edit" onClick={() => dialog.current.close()}>Tutup</button>
         </div>
         <IsiObrolan butir={butir} modul={modul} ditutup={modul?.sedangDisensor()} />
         <FormObrolan modul={modul} />
+        <RiwayatObrolan modul={modul} percakapan={percakapan} idAktif={idAktif} terbuka={riwayatTerbuka} tutup={tutupRiwayat} />
       </dialog>
       <DialogLampiran modul={modul} />
     </>
@@ -68,22 +90,6 @@ function aturTinggi(dialog) {
   if (!dialog.open || !window.visualViewport) return;
   dialog.style.setProperty("--layar-tinggi", visualViewport.height + "px");
   dialog.style.setProperty("--layar-atas", visualViewport.offsetTop + "px");
-}
-
-// Ketuk dua kali supaya tidak terhapus tanpa sengaja
-function TombolHapus({ tampil, hapus }) {
-  const [yakin, setYakin] = useState(false);
-  useEffect(() => {
-    if (!yakin) return;
-    const batal = setTimeout(() => setYakin(false), 4000);
-    return () => clearTimeout(batal);
-  }, [yakin]);
-
-  function ketuk() {
-    if (yakin) hapus();
-    setYakin(!yakin);
-  }
-  return <button type="button" id="btnHapusObrolan" className={tampil ? "btn-kecil btn-hapus" : "btn-kecil btn-hapus tersembunyi"} onClick={ketuk}>{yakin ? "Yakin hapus?" : "Hapus riwayat"}</button>;
 }
 
 // Isi kotak tulis, status, serta tombol bicara dan kirim diatur langsung oleh public/js/asisten.js dan obrolan.js,

@@ -31,23 +31,23 @@ async function kerjakan(cara, aksi) {
 // Penyimpanan bisa penuh atau diblokir. Chatnya tetap jalan, hanya fotonya tidak ada lagi nanti.
 const cobaSaja = (janji) => janji.catch((err) => console.warn("Salinan lampiran:", err));
 
+const MAKS_PESAN = 100;   // pesan berlampiran yang disimpan di perangkat ini
+
 export function simpanLampiran(kunci, daftar) {
   const isi = daftar.map(({ data, ...l }) => (l.pratinjau ? l : { ...l, data }));   // data foto sama dengan pratinjaunya
-  return cobaSaja(kerjakan("readwrite", (tempat) => tempat.put(isi, kunci)));
+  const milik = kunci.slice(0, kunci.lastIndexOf("/") + 1);
+  return cobaSaja(kerjakan("readwrite", (tempat) => {
+    tempat.put(isi, kunci);
+    const semua = tempat.getAllKeys();
+    semua.onsuccess = () => semua.result.filter((k) => k.startsWith(milik)).sort().slice(0, -MAKS_PESAN).forEach((k) => tempat.delete(k));   // yang terlama
+  }));
 }
 
 // Hasilnya undefined jika tidak ada di perangkat ini
 export const ambilLampiran = (kunci) => cobaSaja(kerjakan("readonly", (tempat) => tempat.get(kunci)));
 
-// Buang lampiran pesan yang sudah tidak ada di riwayat pengguna ini
-export function sisakanLampiran(uid, kunciDipakai) {
-  return cobaSaja(kerjakan("readwrite", (tempat) => {
-    const semua = tempat.getAllKeys();
-    semua.onsuccess = () => semua.result.forEach((kunci) => {
-      if (kunci.startsWith(uid + "/") && !kunciDipakai.includes(kunci)) tempat.delete(kunci);
-    });
-  }));
-}
+// Buang lampiran dari pesan yang dihapus
+export const buangLampiran = (daftarKunci) => cobaSaja(kerjakan("readwrite", (tempat) => daftarKunci.forEach((kunci) => tempat.delete(kunci))));
 
 // Saat logout, supaya tidak tertinggal di perangkat yang dipakai bersama
 export const hapusSemuaLampiran = () => cobaSaja(kerjakan("readwrite", (tempat) => tempat.clear()));

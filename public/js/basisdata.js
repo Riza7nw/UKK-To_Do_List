@@ -1,7 +1,8 @@
 // =========================================================
 // basisdata.js — menyimpan dan membaca data di Supabase, dipakai halaman setelah login
 // Nama fungsinya mengikuti Firestore (onSnapshot, writeBatch, ...), jadi panel tidak perlu tahu databasenya.
-//   users/{uid} → tabel pengguna, users/{uid}/tasks → tugas, .../kantong → kantong, .../transaksi → transaksi
+//   users/{uid} → tabel pengguna, users/{uid}/tasks → tugas, .../kantong → kantong, .../transaksi → transaksi,
+//   .../obrolan → obrolan (isi percakapannya, kolom pesan, baru diambil getDoc saat dibuka)
 // Semua baris milik pengguna dimuat ke perangkat. Perubahan langsung tampil, lalu dikirim ke server.
 // Tanpa internet data terakhir masih bisa dilihat, tetapi tidak bisa diubah.
 // =========================================================
@@ -11,8 +12,10 @@ import { ALAMAT, KUNCI, keKolom, keNama } from "./kolom.js";
 export { auth };
 export const db = {};
 
-const TABEL = { tasks: "tugas", kantong: "kantong", transaksi: "transaksi" };
-const DAFTAR = ["tugas", "kantong", "transaksi"];
+const TABEL = { tasks: "tugas", kantong: "kantong", transaksi: "transaksi", obrolan: "obrolan" };
+const DAFTAR = ["tugas", "kantong", "transaksi", "obrolan"];
+const PILIH = { obrolan: "&select=pengguna,id,judul,disematkan,diubah" };   // tanpa isinya, supaya tetap cepat dimuat
+const OBROLAN_DISALIN = 5;     // percakapan terbaru yang isinya bisa dibuka tanpa internet
 const WAKTU = ["created_at", "updated_at", "selesai_pada", "dihapus_pada"];
 const DIGABUNG = ["perangkat", "capaian_level"];   // kolom JSON di profil yang isinya ditambahkan, bukan diganti
 const SALINAN = "tugasku-data";
@@ -20,7 +23,7 @@ const JEDA_PERIKSA = 15000;    // ms, seberapa cepat perubahan dari perangkat la
 const BATAS_JAWAB = 15000;
 const PER_HALAMAN = 1000;      // paling banyak baris per permintaan di Supabase
 
-let asli = null;         // isi terakhir dari server: { profil, tugas: Map, kantong: Map, transaksi: Map }
+let asli = null;         // isi terakhir dari server: { profil, tugas: Map, kantong: Map, transaksi: Map, obrolan: Map }
 let versi = -1;
 let dariServer = false;  // false = asli masih salinan di perangkat
 let menunggu = [];       // perubahan yang sudah tampil tetapi belum dijawab server
@@ -191,8 +194,13 @@ async function ambilSemua() {
     await minta("/api/pindahan", {});   // pertama kali: data lama disalin dari Firestore
     [profil] = await minta("pengguna?id=eq." + uid);
   }
-  const isi = await Promise.all(DAFTAR.map((t) => ambilTabel(t, "pengguna=eq." + uid)));
-  return { profil, ...Object.fromEntries(DAFTAR.map((t, i) => [t, new Map(isi[i].map(({ pengguna, ...b }) => [b.id, b]))])) };
+  const isi = await Promise.all(DAFTAR.map((t) => ambilTabel(t, "pengguna=eq." + uid + (PILIH[t] || ""))));
+  const hasil = { profil, ...Object.fromEntries(DAFTAR.map((t, i) => [t, new Map(isi[i].map(({ pengguna, ...b }) => [b.id, b]))])) };
+  hasil.obrolan.forEach((b) => {   // yang sudah pernah dibuka dan belum berubah tidak perlu diambil lagi
+    const lama = asli?.obrolan.get(b.id);
+    if (lama?.pesan && lama.diubah === b.diubah) b.pesan = lama.pesan;
+  });
+  return hasil;
 }
 
 function muat() {
@@ -312,7 +320,21 @@ export const tungguTerkirim = () => antrean;
 export async function getDoc(ref) {
   if (asli === null) bacaSalinan();
   if (!asli?.profil && !dariServer) await muat();
+  if (ref.tabel === "obrolan") await lengkapiObrolan(ref.id);
   return potret(ref, sekarang());
+}
+
+async function lengkapiObrolan(id) {
+  const ada = sekarang().obrolan.get(id);
+  if (!ada || ada.pesan) return;
+  const [baris] = await minta("obrolan?select=pesan,diubah&pengguna=eq." + encodeURIComponent(auth.currentUser.uid) + "&id=eq." + encodeURIComponent(id));
+  const kini = asli.obrolan.get(id);
+  if (!kini) return;
+  const isi = new Map(asli.obrolan);
+  if (baris) isi.set(id, { ...kini, ...baris });
+  else isi.delete(id);   // sudah dihapus di perangkat lain
+  asli = { ...asli, obrolan: isi };
+  simpanSalinan();
 }
 
 // Masih adakah baris ini? Jika server tidak segera menjawab, dilihat dari yang ada di perangkat.
@@ -330,7 +352,7 @@ function simpanSalinan() {
     if (ditutup || asli === null) return;
     try {
       localStorage.setItem(SALINAN, JSON.stringify({ uid: auth.currentUser.uid, profil: asli.profil,
-        ...Object.fromEntries(DAFTAR.map((t) => [t, [...asli[t].values()]])) }));
+        ...Object.fromEntries(DAFTAR.map((t) => [t, [...asli[t].values()]])), obrolan: salinanObrolan() }));
     } catch (err) {
       console.warn("Salinan di perangkat:", err);   // penyimpanan penuh → hanya tidak bisa dibuka tanpa internet
       hapusSalinan();
@@ -338,12 +360,17 @@ function simpanSalinan() {
   }, 300);
 }
 
+function salinanObrolan() {
+  return [...asli.obrolan.values()].sort((a, b) => b.diubah - a.diubah)
+    .map(({ pesan, ...b }, i) => (pesan && i < OBROLAN_DISALIN ? { ...b, pesan } : b));
+}
+
 function bacaSalinan() {
   try {
     const s = JSON.parse(localStorage.getItem(SALINAN));
     if (s === null) return;
     if (s.uid !== auth.currentUser.uid) return hapusSalinan();
-    asli = { profil: s.profil, ...Object.fromEntries(DAFTAR.map((t) => [t, new Map(s[t].map((b) => [b.id, b]))])) };
+    asli = { profil: s.profil, ...Object.fromEntries(DAFTAR.map((t) => [t, new Map((s[t] || []).map((b) => [b.id, b]))])) };
   } catch (err) {
     hapusSalinan();
   }
