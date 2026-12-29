@@ -23,3 +23,8 @@ test("semua alamat yang dihubungi halaman ada di daftar", () => {
   const boleh = Object.values(csp).flat();
   for (const alamat of new Set(semua)) assert.ok(boleh.includes(alamat), alamat);
 });
+
+// Turbopack menaruh skrip penyala React di dalam halaman. Skrip itu ditolak aturan di atas, jadi panelnya terus "Memuat tugas...".
+test("halaman dibuat dengan webpack, tanpa skrip sisipan", () => {
+  assert.match(JSON.parse(readFileSync("package.json", "utf8")).scripts.build, /next build --webpack/);
+});

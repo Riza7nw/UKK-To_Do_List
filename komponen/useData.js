@@ -12,7 +12,7 @@ function useModul(alamat) {
   useEffect(() => {
     let berhenti = null;
     let dilepas = false;
-    import(/* turbopackIgnore: true */ alamat).then((modul) => {
+    import(/* webpackIgnore: true */ alamat).then((modul) => {
       if (dilepas) return;
       const perbarui = () => setKeadaan({ modul });
       berhenti = modul.pantau(perbarui);

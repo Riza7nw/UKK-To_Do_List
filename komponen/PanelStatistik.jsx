@@ -107,7 +107,7 @@ function usePotret() {
   useEffect(() => {
     let berhenti = null;
     let dilepas = false;
-    import(/* turbopackIgnore: true */ "/js/data-statistik.js").then(({ pantauStatistik }) => {
+    import(/* webpackIgnore: true */ "/js/data-statistik.js").then(({ pantauStatistik }) => {
       if (!dilepas) berhenti = pantauStatistik(setPotret);
     });
     return () => {
@@ -145,7 +145,7 @@ function Grafik({ id, daftar, rentang: periode, jenis, format, angka, dipilih, s
 }
 
 // Dialognya di DialogKeuangan.jsx
-const aturKategori = async () => (await import(/* turbopackIgnore: true */ "/js/keuangan.js")).bukaFormulir("kategori");
+const aturKategori = async () => (await import(/* webpackIgnore: true */ "/js/keuangan.js")).bukaFormulir("kategori");
 
 function IsiBelanja({ daftar, nama, rupiah, siap }) {
   const jumlah = daftar.reduce((n, k) => n + k.jumlah, 0);

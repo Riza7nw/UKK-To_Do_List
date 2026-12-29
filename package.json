@@ -5,7 +5,7 @@
   "scripts": {
     "pustaka": "node pustaka/susun.mjs",
     "dev": "npm run pustaka && next dev",
-    "build": "npm run pustaka && next build",
+    "build": "npm run pustaka && next build --webpack",
     "start": "next start",
     "test": "node --test",
     "tayang": "npm test && node alat/pembaruan.js && npx --yes vercel deploy --prod --yes"

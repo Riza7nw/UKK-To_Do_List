@@ -2,7 +2,7 @@
 // ringkasan.js — ringkasan tugas dan uangnya untuk asisten AI (tanpa halaman, supaya mudah diuji)
 // Yang bisa dihitung pasti (nama hari, total saldo, sisa uang) dihitung di sini, supaya AI tidak menebak.
 // =========================================================
-import { bandingkanWaktu, cekTerlambat, diSampah, kunciTanggal, sedangDikerjakan } from "./bantu.js";
+import { bandingkanWaktu, diSampah, kunciTanggal, sedangDikerjakan, sudahLewat } from "./bantu.js";
 import { berulang } from "./ulang.js";
 import { formatRupiah } from "./uang.js";
 
@@ -21,7 +21,7 @@ export function ringkasTugas(semuaTugas, kantong, sekarang) {
   const aktif = semuaTugas.filter((t) => !t.selesai && !diSampah(t)).sort(bandingkanWaktu);
   const selesai = semuaTugas.filter((t) => t.selesai && !diSampah(t)).sort(bandingkanWaktu).slice(-5);
   const baris = aktif.slice(0, MAKS_TUGAS).map((t) => "- " + [
-    t.judul, waktu(t), "prioritas " + t.prioritas, t.kategori, cekTerlambat(t) && "TERLAMBAT", sedangDikerjakan(t) && "sedang dikerjakan",
+    t.judul, waktu(t), "prioritas " + t.prioritas, t.kategori, sudahLewat(t, sekarang) && "TERLAMBAT", sedangDikerjakan(t) && "sedang dikerjakan",
     berulang(t) && "berulang " + t.ulang, t.modal > 0 && "butuh " + formatRupiah(t.modal), t.deskripsi && "catatan: " + t.deskripsi.slice(0, 80),
     (t.subtugas || []).length > 0 && "langkah: " + t.subtugas.slice(0, 12).map((s) => (s.selesai ? "[x] " : "[ ] ") + s.teks + (s.jam ? " jam " + s.jam : "")).join("; ")
   ].filter(Boolean).join(" | "));
