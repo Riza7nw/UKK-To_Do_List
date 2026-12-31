@@ -10,7 +10,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import {
   MAKS_PESAN, MAKS_UCAPAN, amankanLampiran, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, balasanSementara, banyakPembaruan, buangPikiran, cadanganToken, catatPemakaian, obrolanJanggal, pakaiJatah, rapikanPercakapan,
-  PURA_PURA, SEKARANG, mintaPanduan, mintaSaran, perluLengkap, susunPerintah, susunPerintahObrolan, susunPerintahUang
+  PURA_PURA, SEKARANG, lengkapiJam, merujuk, mintaPanduan, mintaSaran, perluLengkap, susunPerintah, susunPerintahObrolan, susunPerintahUang
 } from "../../server/asisten.js";
 import { buatDb } from "../../server/basisdata.js";
 import { cariBerita, kataBerita, susunBahanBerita, susunPerintahBerita, tambahSumber } from "../../server/berita.js";
@@ -191,13 +191,14 @@ export async function tanyaAI(kunci, ucapan, waktu, jenis = "tugas", lengkap = j
   const isi = (data === "" ? "" : "DATA PENGGUNA:\n" + data + "\n\n") + ucapan + (jenis === "obrolan" ? INGATKAN_BENTUK : "");
   const teks = buangPikiran(await mintaTeks(kunci, {
     max_tokens: adaLampiran ? 12000 : jenis === "obrolan" ? 8000 : 2000,
-    // Mengisi form dari satu kalimat tidak perlu berpikir lama. Obrolan perlu, dan paling lama untuk saran, hitungan, dan soal.
-    output_config: { effort: jenis !== "obrolan" ? "low" : adaLampiran || mintaSaran(ucapan) ? "high" : "medium" },
+    // Mengisi form dari satu kalimat tidak perlu berpikir lama. Obrolan perlu, dan paling lama untuk saran, hitungan, soal, dan rujukan seperti "kayak kemarin".
+    output_config: { effort: jenis !== "obrolan" ? "low" : adaLampiran || mintaSaran(ucapan) || merujuk(ucapan) ? "high" : "medium" },
     system: ingatkan(perintah),
     messages: [{ role: "user", content: adaLampiran ? [...lampiran, { type: "text", text: isi }] : isi }]
   }, opsi));
   if (!lengkap && !adaLampiran && mintaPanduan(teks)) return tanyaAI(kunci, ucapan, waktu, jenis, true, opsi);
-  return KEMAMPUAN[jenis].baca(teks, waktu, ucapan);
+  const hasil = KEMAMPUAN[jenis].baca(teks, waktu, ucapan);
+  return jenis === "obrolan" ? lengkapiJam(hasil, ucapan, data, waktu) : hasil;
 }
 
 // Bagian perintah yang selalu sama ditandai supaya diingat AI selama beberapa menit

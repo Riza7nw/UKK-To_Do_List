@@ -1,7 +1,7 @@
 import test from "node:test";
 import { dbPalsu } from "./db-palsu.js";
 import assert from "node:assert/strict";
-import { SEKARANG, BATAS_PENGGUNA, BATAS_SEMUA, BATAS_TOKEN, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, bakukan, balasanSementara, catatPemakaian, mintaPanduan, mintaSaran, obrolanJanggal, cadanganToken, pakaiJatah, perluLengkap, rapikanPercakapan, susunPerintah, susunPerintahObrolan, susunPerintahUang } from "../server/asisten.js";
+import { SEKARANG, BATAS_PENGGUNA, BATAS_SEMUA, BATAS_TOKEN, bacaData, bacaJawaban, bacaJawabanUang, bacaObrolan, bakukan, balasanSementara, catatPemakaian, mintaPanduan, mintaSaran, merujuk, lengkapiJam, obrolanJanggal, cadanganToken, pakaiJatah, perluLengkap, rapikanPercakapan, susunPerintah, susunPerintahObrolan, susunPerintahUang } from "../server/asisten.js";
 
 const KAMIS = new Date("2026-12-24T08:00:00Z");   // 15.00 WIB
 const baca = (isi) => bacaJawaban(JSON.stringify(isi), KAMIS);
@@ -336,4 +336,29 @@ test("obrolan: utang piutang", () => {
   assert.deepEqual(satu({ aksi: "ubahUtang", orang: "Budi", jumlahBaru: 70000 }).ubah, { jumlah: 70000 });
   assert.equal(satu({ aksi: "ubahUtang", orang: "Budi" }), null);
   assert.deepEqual([satu({ aksi: "hapusUtang" }), satu({ aksi: "lihat", tentang: "utang" })], [null, { aksi: "lihat", tentang: "utang" }]);
+});
+
+test("rujukan ke yang pernah ada dipikirkan lebih lama, dan tugasnya untuk hari ini", () => {
+  const W = new Date("2026-12-31T03:00:00Z");
+  const buat = (teks, isi = {}) => bacaObrolan(JSON.stringify({ balasan: "", aksi: [{ aksi: "tugas", judul: "Harian", langkah: ["Riset"], ...isi }] }), W, "PESAN TERBARU:\n" + teks).aksi[0].deadline;
+  assert.equal(buat("seperti kemaren"), "2026-12-31");
+  assert.equal(buat("seperti kemaren", { deadline: "2027-01-02" }), "2027-01-02");
+  assert.equal(buat("besok kayak kemarin"), "2027-01-01");
+  assert.equal(buat("catat harian"), null);
+  const p = (teks) => "PESAN TERBARU:\n" + teks;
+  for (const teks of ["Buatkan jadwal seperti kemaren", "pakai yang kmrn", "kayak biasanya aja", "bikin lagi dong", "samain kayak senin"]) assert.ok(merujuk(p(teks)), teks);
+  for (const teks of ["besok les jam 4", "tadi beli bensin sama parkir 7 ribu", "kemarin jajan 5 ribu"]) assert.ok(!merujuk(p(teks)), teks);
+});
+
+test("jam yang lupa disalin dari kemarin diambil dari data", () => {
+  const W = new Date("2026-12-31T03:20:00Z");   // jam 10:20 WIB
+  const data = "Sudah selesai, terbaru dulu:\n- Les Inggris | 2026-12-30 (kemarin, Rabu) jam 16:00 | prioritas sedang | Pribadi\n- Senam | 2026-12-30 (kemarin, Rabu) jam 06:00 | prioritas sedang\n- Harian | 2026-12-29 (2 hari lalu, Selasa) jam 14:10 | prioritas sedang";
+  const jam = (judul, teks = "jadwal seperti kemaren", isi = {}) =>
+    lengkapiJam({ balasan: "", aksi: [{ aksi: "tugas", judul, jam: null, deadline: "2026-12-31", ...isi }] }, "PESAN TERBARU:\n" + teks, data, W).aksi[0].jam;
+  assert.equal(jam("Les inggris"), "16:00");
+  assert.equal(jam("Senam"), null);   // jam 6 pagi ini sudah lewat
+  assert.equal(jam("Senam", "besok kayak kemarin", { deadline: "2027-01-01" }), "06:00");
+  assert.equal(jam("Harian"), null);  // jam dari hari lain tidak dicampur
+  assert.equal(jam("Les Inggris", "seperti kemarin tapi tanpa jam"), null);
+  assert.equal(jam("Les Inggris", "les inggris"), null);
 });
